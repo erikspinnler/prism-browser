@@ -126,17 +126,32 @@
     if (isInstalled()) register();
   }
 
-  /** Ist Prism Standard für https? (alte und neue Programm-ID) */
-  function isDefault() {
+  /** Liest eine ProgId unter HKCU (oder null) */
+  function readProgId(path) {
     try {
       const key = regKey();
-      key.open(key.ROOT_KEY_CURRENT_USER, ASSOC, key.ACCESS_READ);
+      key.open(key.ROOT_KEY_CURRENT_USER, path, key.ACCESS_READ);
       const id = key.readStringValue('ProgId');
       key.close();
-      return id === 'PrismURL' || id === progIds().url;
+      return id;
     } catch (e) {
-      return false;
+      return null;
     }
+  }
+
+  /**
+   * Ist Prism Standard für https? Zuerst Windows selbst fragen (wie Firefox). Zur Sicherheit auch die
+   * Registry lesen: Neuere Windows-Versionen speichern die Wahl in „UserChoiceLatest\ProgId“
+   * statt in „UserChoice“.
+   */
+  function isDefault() {
+    try {
+      const shell = Cc['@mozilla.org/browser/shell-service;1'].getService(Ci.nsIShellService);
+      if (shell.isDefaultBrowser(false, false)) return true;
+    } catch (e) { /* weiter mit der Registry */ }
+    const mine = ['PrismURL', progIds().url];
+    return [ASSOC.replace(/UserChoice$/, 'UserChoiceLatest\\ProgId'), ASSOC]
+      .some((path) => mine.includes(readProgId(path)));
   }
 
   /** Genau wie Firefox: Prisms Seite in den Windows-Einstellungen öffnen („Als Standard festlegen“) */
