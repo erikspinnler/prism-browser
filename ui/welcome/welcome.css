@@ -9,6 +9,7 @@ body { overflow: auto; }
   gap: 18px;
   max-width: 620px;
   min-height: 100%;
+  align-content: center;
   margin: 0 auto;
   padding: 64px 16px 48px;
   text-align: center;

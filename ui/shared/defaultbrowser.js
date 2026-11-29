@@ -16,7 +16,9 @@
 
   const Cc = Components.classes;
   const Ci = Components.interfaces;
-  const S = global.Services || ChromeUtils.importESModule('resource://gre/modules/Services.sys.mjs').Services;
+  // eslint-disable-next-line no-undef
+  const S = global.Services || (typeof Services !== 'undefined' ? Services : null);
+  if (!S) return;
   const ASSOC = 'Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice';
 
   function regKey() {
