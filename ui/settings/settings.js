@@ -1178,6 +1178,8 @@
         h('div', { class: 'list-foot' }, h('button', { class: 'btn', onClick: check }, icon('updates'), 'Nach Updates suchen'), action),
         status,
       ], 'Ohne „Beim Start nachschauen“ fragt Prism nie von selbst. Dann kontaktiert erst dieser Knopf GitHub.'),
+      group('Ersteinrichtung', [row('Ersteinrichtung erneut starten', 'Darstellung, Standardbrowser und Passwörter in drei Schritten.',
+        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), 'Starten'))]),
       group('Für Profis', [row('Erweiterte Einstellungen', 'Seltenes wie Proxy, Zertifikate, Schriftgrössen von Webseiten oder Barrierefreiheit.',
         h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('about:preferences#privacy', 'tab') }, icon('external'), 'Öffnen'))]));
   }

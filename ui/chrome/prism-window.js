@@ -482,6 +482,7 @@
         { title: 'Erweiterungen verwalten', icon: 'puzzle', run: () => win.BrowserAddonUI.openAddonsMgr('addons://list/extension') },
         { title: 'Lesezeichen verwalten', icon: 'bookmark', run: () => win.PlacesCommandHook.showPlacesOrganizer('AllBookmarks') },
         { title: 'Downloads', sub: 'Strg+J', icon: 'command', run: () => win.DownloadsPanel.showDownloadsHistory() },
+        { title: 'Ersteinrichtung starten', sub: 'Darstellung, Standardbrowser, Passwörter', icon: 'settings', run: () => win.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') },
         { title: 'Chronik', sub: 'Seiten dieser Sitzung · Strg+H', icon: 'clock', run: () => win.openTrustedLinkIn('chrome://prism/content/history/index.html', 'tab') },
         { title: 'Erweiterte Einstellungen', sub: 'Proxy, Zertifikate, Barrierefreiheit …', icon: 'settings', run: () => win.openTrustedLinkIn('about:preferences#privacy', 'tab') },
       ];
