@@ -12,37 +12,49 @@
 <body>
   <div class="backdrop" aria-hidden="true"></div>
 
-  <main class="welcome">
-    <img class="welcome__logo" src="../assets/prism-logo.png" alt="" width="88" height="88">
-    <ol class="steps" aria-label="Schritte">
-      <li class="steps__dot is-active"></li><li class="steps__dot"></li><li class="steps__dot"></li>
-    </ol>
+  <main class="setup" aria-labelledby="step-title">
+    <header class="setup__head">
+      <span class="setup__brand"><img src="../assets/prism-mark.svg" alt="" width="20" height="20"> Prism</span>
+      <span class="setup__count" id="count">Schritt 1 von 3</span>
+    </header>
+    <div class="setup__progress" aria-hidden="true"><span id="progress"></span></div>
 
-    <section class="step is-active" data-step="0">
-      <h1>Willkommen bei Prism</h1>
-      <p class="lead">Dein Browser – schnell, dunkel und ohne Datensammeln. Wähle zuerst einen Look. Alles lässt sich später unter „Prism anpassen“ ändern.</p>
-      <div class="looks" id="looks"></div>
-      <div class="step__actions"><button class="btn btn--primary" data-next type="button">Weiter</button></div>
+    <section class="step is-active" data-title="Darstellung wählen">
+      <h1 id="step-title">Darstellung wählen</h1>
+      <p class="step__lead">Farben und Hintergrund lassen sich später jederzeit unter „Prism anpassen“ ändern.</p>
+      <div class="themes" id="themes" role="radiogroup" aria-label="Darstellung"></div>
     </section>
 
-    <section class="step" data-step="1">
-      <h1>Prism als Standardbrowser?</h1>
-      <p class="lead">Dann öffnen sich Links aus Mails, Discord &amp; Co. direkt in Prism.</p>
-      <div class="step__card">
-        <button class="btn btn--primary" id="set-default" type="button">Als Standard festlegen</button>
-        <p class="status" id="default-status" role="status"></p>
+    <section class="step" data-title="Standardbrowser">
+      <h1>Standardbrowser</h1>
+      <p class="step__lead">Links aus E-Mails, Chats und anderen Programmen öffnen sich dann in Prism.</p>
+      <div class="option">
+        <div class="option__text">
+          <strong>Prism als Standardbrowser verwenden</strong>
+          <span id="default-status">Windows öffnet dazu die passende Einstellung. Dort auf „Als Standard festlegen“ klicken.</span>
+        </div>
+        <button class="btn btn--primary" id="set-default" type="button">Festlegen</button>
       </div>
-      <div class="step__actions"><button class="btn btn--quiet" data-next type="button">Überspringen</button><button class="btn" data-next type="button">Weiter</button></div>
     </section>
 
-    <section class="step" data-step="2">
-      <h1>Passwörter sicher speichern</h1>
-      <p class="lead">Prism speichert absichtlich keine Passwörter. Proton Pass macht das besser: kostenlos, verschlüsselt, Open Source und aus der Schweiz – auch auf dem Handy.</p>
-      <div class="step__card">
-        <button class="btn" id="proton" type="button">Proton Pass ansehen</button>
+    <section class="step" data-title="Passwörter">
+      <h1>Passwörter</h1>
+      <p class="step__lead">Prism speichert keine Passwörter. Für sichere Logins auf allen Geräten empfiehlt sich ein Passwort-Manager.</p>
+      <div class="option">
+        <div class="option__text">
+          <strong>Proton Pass</strong>
+          <span>Kostenlos, Ende-zu-Ende-verschlüsselt, Open Source, aus der Schweiz.</span>
+        </div>
+        <button class="btn" id="proton" type="button">Erweiterung ansehen</button>
       </div>
-      <div class="step__actions"><button class="btn btn--primary" id="finish" type="button">Los geht's</button></div>
     </section>
+
+    <footer class="setup__foot">
+      <button class="btn btn--quiet" id="back" type="button">Zurück</button>
+      <span class="setup__spacer"></span>
+      <button class="btn btn--quiet" id="skip" type="button">Überspringen</button>
+      <button class="btn btn--primary" id="next" type="button">Weiter</button>
+    </footer>
   </main>
 
   <script src="../shared/theme.js"></script>

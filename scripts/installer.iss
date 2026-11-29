@@ -53,37 +53,16 @@ Name: "{autoprograms}\Prism"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\
 Name: "{autodesktop}\Prism"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\prism\prism.ico"; Tasks: desktopicon
 
 #if Phase == "B"
-; Bei Windows als Browser anmelden (nur fuer diesen Benutzer). Danach erscheint Prism unter
-; Einstellungen -> Apps -> Standard-Apps und kann dort als Standardbrowser gewaehlt werden.
+; Die Anmeldung bei Windows als Browser macht Prism beim Start selbst (ui/shared/defaultbrowser.js),
+; unter dem Namen, den Firefox' Code fuer "Als Standard festlegen" erwartet. Alte Eintraege
+; aus Versionen bis 0.7.0 ("Prism", PrismURL, PrismHTML) werden hier entfernt.
 [Registry]
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism"; ValueType: string; ValueData: "Prism"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"""
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Prism"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Prism - privater Browser"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\{#AppExe},0"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\StartMenu"; ValueType: string; ValueName: "StartMenuInternet"; ValueData: "Prism"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "PrismURL"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "PrismURL"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\FileAssociations"; ValueType: string; ValueName: ".htm"; ValueData: "PrismHTML"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\FileAssociations"; ValueType: string; ValueName: ".html"; ValueData: "PrismHTML"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\FileAssociations"; ValueType: string; ValueName: ".xhtml"; ValueData: "PrismHTML"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\FileAssociations"; ValueType: string; ValueName: ".svg"; ValueData: "PrismHTML"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Prism\Capabilities\FileAssociations"; ValueType: string; ValueName: ".pdf"; ValueData: "PrismHTML"
-Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Prism"; ValueData: "Software\Clients\StartMenuInternet\Prism\Capabilities"; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\PrismURL"; ValueType: string; ValueData: "Prism URL"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\PrismURL"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKCU; Subkey: "Software\Classes\PrismURL"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Prism URL"
-Root: HKCU; Subkey: "Software\Classes\PrismURL\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"
-Root: HKCU; Subkey: "Software\Classes\PrismURL\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" -osint -url ""%1"""
-Root: HKCU; Subkey: "Software\Classes\PrismHTML"; ValueType: string; ValueData: "Prism HTML-Dokument"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\PrismHTML"; ValueType: string; ValueName: "FriendlyTypeName"; ValueData: "Prism HTML-Dokument"
-Root: HKCU; Subkey: "Software\Classes\PrismHTML\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},1"
-Root: HKCU; Subkey: "Software\Classes\PrismHTML\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" -osint -url ""%1"""
-; Fuer "Oeffnen mit": Prism als moegliches Programm fuer diese Dateitypen eintragen
-Root: HKCU; Subkey: "Software\Classes\.html\OpenWithProgids"; ValueType: string; ValueName: "PrismHTML"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\.htm\OpenWithProgids"; ValueType: string; ValueName: "PrismHTML"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueType: string; ValueName: "PrismHTML"; ValueData: ""; Flags: uninsdeletevalue
+; Merkt sich den Programmordner: nur die installierte Prism-Version meldet sich bei Windows an
+Root: HKCU; Subkey: "Software\Prism"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
+
+[InstallDelete]
+; Firefox-Hilfsprogramm aus alten Versionen (meldete sich als "Mozilla Developer Preview" an)
+Type: filesandordirs; Name: "{app}\uninstall"
 #endif
 
 [Run]
@@ -92,20 +71,25 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,Prism}"; Flags: now
 ; Windows-Icon-Cache auffrischen, damit Taskleiste und Startmenue sofort das neue Logo zeigen
 Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden nowait skipifdoesntexist
 
-[InstallDelete]
-; Firefox-Hilfsprogramm aus alten Versionen (meldete sich als "Mozilla Developer Preview" an)
-Type: filesandordirs; Name: "{app}\uninstall"
-
 [Code]
-{ Alte Eintraege "Firefox-<Hash>" entfernen, die Firefox' helper.exe fuer diese Prism-Installation
-  angelegt hat. Sonst zeigt Windows Prism doppelt (einmal als "Mozilla Developer Preview"). }
-procedure CleanFirefoxRegistrations();
+{ Windows-Anmeldungen dieser Prism-Installation entfernen.
+  OnlyLegacy = True: nur alte Eintraege ("Prism", PrismURL/PrismHTML) - beim Installieren.
+  OnlyLegacy = False: alles, auch Firefox-<Hash> und FirefoxURL-<Hash> usw. - beim Deinstallieren. }
+procedure CleanRegistrations(OnlyLegacy: Boolean);
 var
   Names: TArrayOfString;
   I: Integer;
-  Cmd, Key, App: String;
+  Cmd, Key, Hash, App: String;
 begin
   App := Lowercase(ExpandConstant('{app}'));
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Clients\StartMenuInternet\Prism');
+  RegDeleteValue(HKCU, 'Software\RegisteredApplications', 'Prism');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\PrismURL');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\PrismHTML');
+  RegDeleteValue(HKCU, 'Software\Classes\.html\OpenWithProgids', 'PrismHTML');
+  RegDeleteValue(HKCU, 'Software\Classes\.htm\OpenWithProgids', 'PrismHTML');
+  RegDeleteValue(HKCU, 'Software\Classes\.pdf\OpenWithProgids', 'PrismHTML');
+  if OnlyLegacy then Exit;
   if not RegGetSubkeyNames(HKCU, 'Software\Clients\StartMenuInternet', Names) then Exit;
   for I := 0 to GetArrayLength(Names) - 1 do
   begin
@@ -113,15 +97,25 @@ begin
     Key := 'Software\Clients\StartMenuInternet\' + Names[I];
     if not RegQueryStringValue(HKCU, Key + '\shell\open\command', '', Cmd) then Continue;
     if Pos(App, Lowercase(Cmd)) = 0 then Continue;
+    Hash := Copy(Names[I], 9, 64);
     RegDeleteKeyIncludingSubkeys(HKCU, Key);
     RegDeleteValue(HKCU, 'Software\RegisteredApplications', Names[I]);
-    { Die Programm-IDs FirefoxURL-<Hash> usw. bleiben: Prism nutzt sie fuer "Standardbrowser mit einem Klick"
-      und setzt sie bei jedem Start selbst auf den Prism-Ordner (ui/shared/defaultbrowser.js). }
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\FirefoxURL-' + Hash);
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\FirefoxHTML-' + Hash);
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\FirefoxPDF-' + Hash);
+    RegDeleteValue(HKCU, 'Software\Classes\.html\OpenWithProgids', 'FirefoxHTML-' + Hash);
+    RegDeleteValue(HKCU, 'Software\Classes\.htm\OpenWithProgids', 'FirefoxHTML-' + Hash);
+    RegDeleteValue(HKCU, 'Software\Classes\.pdf\OpenWithProgids', 'FirefoxPDF-' + Hash);
   end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then CleanFirefoxRegistrations();
+  if CurStep = ssPostInstall then CleanRegistrations(True);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then CleanRegistrations(False);
 end;
 #endif
