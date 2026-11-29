@@ -1,0 +1,36 @@
+# Prism — Build-Optionen für den Firefox-ESR-Quellcode
+# Wird von scripts/build-engine.ps1 nach C:\prism-src\firefox\mozconfig kopiert.
+
+ac_add_options --enable-application=browser
+
+# Eigener Name und eigenes Branding: prism.exe, Profil unter %APPDATA%\Prism
+ac_add_options --with-app-name=prism
+ac_add_options --with-app-basename=Prism
+ac_add_options --with-branding=browser/branding/prism
+
+# Optimierter Release-Build ohne Test-/Debug-Ballast
+ac_add_options --enable-release
+ac_add_options --enable-optimize
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+
+# Kein Absturzbericht-Programm, kein Mozilla-Updater, keine Hintergrunddienste
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --disable-maintenance-service
+# Der "Default Browser Agent" bleibt eingebaut: Nur er kann Prism mit einem Klick als Standardbrowser
+# eintragen (UserChoice-Hash, auch mit Windows' UCPD-Schutz). Seine Hintergrund-Aufgabe mit Statistik
+# wird nie eingerichtet (kein NSIS-Installer), die Pref default-browser-agent.enabled ist gesperrt und
+# package.ps1 entfernt default-browser-agent.exe.
+
+# Erweiterungen ohne Mozilla-Signatur erlauben (für den späteren Chrome-Umwandler)
+ac_add_options --with-unsigned-addon-scopes=app,system
+ac_add_options --allow-addon-sideload
+export MOZ_REQUIRE_SIGNING=
+
+# Telemetrie-Upload gar nicht erst einbauen (offizielle Mozilla-Builds setzen das auf 1).
+# Normandy und Health-Report sind im Browser fest eingeschaltet (browser/moz.configure);
+# sie werden zur Laufzeit von prism.cfg gesperrt, statt den Build-Code zu patchen.
+export MOZ_TELEMETRY_REPORTING=
+
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-prism

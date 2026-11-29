@@ -1,0 +1,16 @@
+diff --git a/browser/components/profiles/SelectableProfileService.sys.mjs b/browser/components/profiles/SelectableProfileService.sys.mjs
+index 4a887f9fb5..1a129c350e 100644
+--- a/browser/components/profiles/SelectableProfileService.sys.mjs
++++ b/browser/components/profiles/SelectableProfileService.sys.mjs
+@@ -58,7 +58,10 @@ const PROFILES_CRYPTO_SALT_LENGTH_BYTES = 16;
+ const COMMAND_LINE_UPDATE = "profiles-updated";
+ const COMMAND_LINE_ACTIVATE = "profiles-activate";
+ 
+-const gSupportsBadging = "nsIMacDockSupport" in Ci || "nsIWinTaskbar" in Ci;
++// Prism: keine Profil-Plakette auf dem Taskleisten-Symbol, das Prism-Logo bleibt immer sauber
++const gSupportsBadging =
++  Services.prefs.getBoolPref("prism.profiles.taskbarBadge", false) &&
++  ("nsIMacDockSupport" in Ci || "nsIWinTaskbar" in Ci);
+ 
+ // Bug 1922374: Move themes to remote settings
+ export const PROFILE_THEMES_MAP = new Map([

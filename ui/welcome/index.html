@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Willkommen bei Prism</title>
+  <link rel="icon" href="../assets/prism-mark.svg">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../settings/settings.css">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <main class="welcome">
+    <img class="welcome__logo" src="../assets/prism-logo.png" alt="" width="88" height="88">
+    <ol class="steps" aria-label="Schritte">
+      <li class="steps__dot is-active"></li><li class="steps__dot"></li><li class="steps__dot"></li>
+    </ol>
+
+    <section class="step is-active" data-step="0">
+      <h1>Willkommen bei Prism</h1>
+      <p class="lead">Dein Browser – schnell, dunkel und ohne Datensammeln. Wähle zuerst einen Look. Alles lässt sich später unter „Prism anpassen“ ändern.</p>
+      <div class="looks" id="looks"></div>
+      <div class="step__actions"><button class="btn btn--primary" data-next type="button">Weiter</button></div>
+    </section>
+
+    <section class="step" data-step="1">
+      <h1>Prism als Standardbrowser?</h1>
+      <p class="lead">Dann öffnen sich Links aus Mails, Discord &amp; Co. direkt in Prism.</p>
+      <div class="step__card">
+        <button class="btn btn--primary" id="set-default" type="button">Als Standard festlegen</button>
+        <p class="status" id="default-status" role="status"></p>
+      </div>
+      <div class="step__actions"><button class="btn btn--quiet" data-next type="button">Überspringen</button><button class="btn" data-next type="button">Weiter</button></div>
+    </section>
+
+    <section class="step" data-step="2">
+      <h1>Passwörter sicher speichern</h1>
+      <p class="lead">Prism speichert absichtlich keine Passwörter. Proton Pass macht das besser: kostenlos, verschlüsselt, Open Source und aus der Schweiz – auch auf dem Handy.</p>
+      <div class="step__card">
+        <button class="btn" id="proton" type="button">Proton Pass ansehen</button>
+      </div>
+      <div class="step__actions"><button class="btn btn--primary" id="finish" type="button">Los geht's</button></div>
+    </section>
+  </main>
+
+  <script src="../shared/theme.js"></script>
+  <script src="../shared/assets.js"></script>
+  <script src="../shared/defaultbrowser.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+content prism ui/
+
+# Fuchs-Bilder und Firefox-Symbole von Firefox durch Prism-Grafiken ersetzen (gilt überall im Browser)
+override chrome://global/skin/illustrations/kit-happy.svg chrome://prism/content/assets/prism-illustration.svg
+override chrome://global/skin/illustrations/kit-concerned.svg chrome://prism/content/assets/prism-illustration.svg
+override chrome://global/skin/illustrations/kit-in-circle.svg chrome://prism/content/assets/prism-illustration.svg
+override chrome://browser/skin/preferences/fox-ai.svg chrome://prism/content/assets/prism-illustration.svg
+override chrome://browser/skin/privatebrowsing/fox-tail.svg chrome://prism/content/assets/prism-illustration.svg
+override chrome://browser/content/controlcenter/assets/fox-concern.svg chrome://prism/content/assets/prism-illustration.svg
+override chrome://browser/skin/trustpanel-graphic-enabled.svg chrome://prism/content/assets/prism-shield-enabled.svg
+override chrome://browser/skin/trustpanel-graphic-warning.svg chrome://prism/content/assets/prism-shield-warning.svg
+override chrome://browser/skin/trustpanel-graphic-disabled.svg chrome://prism/content/assets/prism-shield-disabled.svg
+override chrome://browser/content/controlcenter/assets/breach-alert-shield-check.svg chrome://prism/content/assets/prism-shield-enabled.svg
+override chrome://browser/content/controlcenter/assets/breach-alert-shield-warning.svg chrome://prism/content/assets/prism-shield-warning.svg
+override chrome://browser/content/controlcenter/assets/breach-alert-shield-cross.svg chrome://prism/content/assets/prism-shield-disabled.svg
+override chrome://browser/skin/sidebar/firefox.svg chrome://prism/content/assets/prism-icon-16.svg
+override chrome://browser/skin/sidebar/foxy.svg chrome://prism/content/assets/prism-icon-16.svg
+
+# Fehlerseiten (Keine Verbindung, Sicherheitsproblem, ungültige Adresse)
+override chrome://global/skin/illustrations/no-connection.svg chrome://prism/content/assets/prism-error-offline.svg
+override chrome://global/skin/illustrations/error-malformed-url.svg chrome://prism/content/assets/prism-error-offline.svg
+override chrome://global/skin/illustrations/security-error.svg chrome://prism/content/assets/prism-error-security.svg

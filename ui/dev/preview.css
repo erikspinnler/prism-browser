@@ -1,0 +1,386 @@
+/* ==========================================================================
+   Prism Vorschau — simuliertes Browserfenster.
+   Gleiche Variablen wie ui/chrome/prism-ui.css, damit das Ergebnis übertragbar ist.
+   ========================================================================== */
+
+html, body { height: 100%; overflow: hidden; }
+
+body { background: #050507; }
+
+.stage {
+  height: 100%;
+  padding: 14px 14px 64px;
+}
+
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--prism-base);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  font-family: var(--prism-font);
+  font-size: 13px;
+  color: var(--prism-text);
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --------------------------------------------------------------------------
+   Tab-Leiste oben
+   -------------------------------------------------------------------------- */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 0 4px 8px;
+  background: var(--prism-base);
+}
+
+.window[data-tabs="side"] .titlebar { min-height: 34px; }
+
+.tabstrip {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.window[data-tabs="side"] #tabstrip-top { visibility: hidden; }
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: var(--prism-tab-width, 220px);
+  min-width: 60px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--prism-radius);
+  color: inherit;
+  text-align: left;
+  transition: background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.window[prism-density="compact"] .tab { height: 28px; }
+
+.tab img { width: 16px; height: 16px; flex: none; }
+
+.tab__title {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tab__close {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  opacity: 0.7;
+}
+
+.tab__close:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
+
+.tab:hover:not([aria-selected="true"]) { background: rgba(255, 255, 255, calc(var(--prism-glass) + 0.02)); }
+
+.tab[aria-selected="true"] {
+  background: color-mix(in srgb, var(--prism-accent) 20%, var(--prism-surface));
+  border-color: rgba(var(--prism-accent-rgb), 0.35);
+}
+
+.window[prism-tabglow] .tab[aria-selected="true"] {
+  box-shadow: 0 0 0 1px rgba(var(--prism-accent-rgb), 0.35), 0 6px 20px rgba(var(--prism-accent-rgb), 0.22);
+}
+
+.window[prism-tabclose="hover"] .tab:not(:hover, [aria-selected="true"]) .tab__close { display: none; }
+
+.newtab {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--prism-radius);
+  font-size: 18px;
+  opacity: 0.8;
+}
+
+.newtab:hover { background: rgba(255, 255, 255, 0.08); }
+
+.window-controls {
+  display: flex;
+  align-self: stretch;
+  margin-top: -6px;
+}
+
+.window-controls span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  opacity: 0.7;
+}
+
+/* --------------------------------------------------------------------------
+   Toolbar
+   -------------------------------------------------------------------------- */
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--prism-surface);
+}
+
+.window[prism-density="compact"] .navbar { padding-block: 3px; }
+
+.tb {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: calc(var(--prism-radius) - 2px);
+  transition: background-color 150ms ease;
+}
+
+.window[prism-density="compact"] .tb { width: 30px; height: 30px; }
+
+.tb:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.tb:disabled { opacity: 0.35; cursor: default; }
+.tb img { width: 18px; height: 18px; }
+
+.tb.ublock {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.tb.ublock::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 20px;
+  background: #800000;
+  clip-path: polygon(50% 0, 100% 18%, 92% 70%, 50% 100%, 8% 70%, 0 18%);
+  z-index: -1;
+}
+
+.tb.ublock { position: relative; isolation: isolate; }
+
+.urlbar {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin: 0 6px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: calc(var(--prism-radius) + 2px);
+  background: rgba(255, 255, 255, calc(var(--prism-glass) + 0.02));
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+
+.urlbar svg { width: 15px; height: 15px; opacity: 0.6; }
+
+.urlbar input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.urlbar input::placeholder { color: rgba(var(--prism-text-rgb), 0.5); }
+
+.urlbar:focus-within {
+  border-color: rgba(var(--prism-accent-rgb), 0.7);
+  background: color-mix(in srgb, var(--prism-surface) 85%, white);
+  box-shadow: 0 0 0 3px rgba(var(--prism-accent-rgb), 0.18), 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Inhalt, Seitenleiste, Editor
+   -------------------------------------------------------------------------- */
+
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.sidebar {
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 240px;
+  padding: 8px;
+  background: var(--prism-base);
+}
+
+.window[data-tabs="side"] .sidebar { display: flex; }
+.window[data-tabs="side"][data-sidebar="closed"] .sidebar { width: 56px; }
+.window[data-tabs="side"][data-sidebar="closed"] .tab__title,
+.window[data-tabs="side"][data-sidebar="closed"] .tab__close { display: none; }
+
+.tabstrip--vertical {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.tabstrip--vertical .tab { width: auto; }
+
+.sidebar__tools {
+  display: flex;
+  gap: 14px;
+  padding: 10px 8px;
+  opacity: 0.6;
+}
+
+.viewport {
+  flex: 1;
+  min-width: 0;
+  background: var(--prism-base);
+}
+
+.viewport iframe,
+.drawer iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.drawer {
+  width: min(560px, 45%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.drawer[hidden] { display: none; }
+
+/* --------------------------------------------------------------------------
+   Dev-Leiste unten
+   -------------------------------------------------------------------------- */
+
+.devbar {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.devbar .btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-border);
+}
+
+.devbar .btn[aria-pressed="true"] { background: rgba(var(--prism-accent-rgb), 0.35); }
+.devbar__hint { color: var(--text-secondary); }
+
+@media (max-width: 760px) {
+  .devbar__hint { display: none; }
+  .tab { width: 140px; }
+  .drawer { width: 100%; position: absolute; inset: 0; }
+}
+
+/* ==========================================================================
+   Tab-Stile (gleiche Regeln wie ui/chrome/prism-ui.css)
+   ========================================================================== */
+
+/* Klassisch: aktiver Tab wächst mit der Toolbar zusammen */
+.window[prism-tabstyle="classic"] .titlebar { padding-bottom: 0; align-items: flex-end; }
+.window[prism-tabstyle="classic"] #tabstrip-top { gap: 0; align-items: flex-end; }
+.window[prism-tabstyle="classic"] #tabstrip-top .tab {
+  border: 0;
+  border-radius: var(--prism-radius) var(--prism-radius) 0 0;
+  box-shadow: none !important;
+}
+.window[prism-tabstyle="classic"] #tabstrip-top .tab[aria-selected="true"] { background: var(--prism-surface); }
+.window[prism-tabstyle="classic"][prism-chromeglass] #tabstrip-top .tab[aria-selected="true"] { background: rgba(var(--prism-surface-rgb), calc(var(--prism-tint) * 0.75)); }
+
+/* Minimal: keine Flächen, nur eine Linie unter dem aktiven Tab */
+.window[prism-tabstyle="minimal"] .tab,
+.window[prism-tabstyle="minimal"] .tab:hover {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  opacity: 0.65;
+}
+.window[prism-tabstyle="minimal"] .tab[aria-selected="true"] {
+  opacity: 1;
+  box-shadow: inset 0 -2px 0 var(--prism-accent) !important;
+  border-radius: 0;
+}
+.window[prism-tabstyle="minimal"] .tabstrip--vertical .tab[aria-selected="true"] { box-shadow: inset 2px 0 0 var(--prism-accent) !important; }
+
+/* Luftig */
+.window[prism-density="spacious"] .tab { height: 40px; }
+.window[prism-density="spacious"] .navbar { padding-block: 10px; }
+.window[prism-density="spacious"] .urlbar { height: 40px; }
+
+/* ==========================================================================
+   Glas-Leisten: das Wallpaper scheint unscharf durch Tabs, Toolbar, Seitenleiste
+   ========================================================================== */
+
+.window[prism-chromeglass] { position: relative; isolation: isolate; }
+
+.window[prism-chromeglass]::before {
+  content: "";
+  position: absolute;
+  inset: -60px;
+  z-index: -2;
+  background: var(--prism-wallpaper, var(--prism-base));
+  background-size: cover;
+  background-position: center;
+  filter: blur(var(--prism-blur)) saturate(140%);
+}
+
+.window[prism-chromeglass] { background: transparent; }
+
+.window[prism-chromeglass] .titlebar,
+.window[prism-chromeglass] .sidebar {
+  background: rgba(var(--prism-base-rgb), var(--prism-tint));
+}
+
+.window[prism-chromeglass] .navbar {
+  background: rgba(var(--prism-surface-rgb), calc(var(--prism-tint) * 0.7));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.window[prism-chromeglass] .urlbar {
+  background: rgba(255, 255, 255, calc(var(--prism-glass) + 0.04));
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.window[prism-chromeglass] .tab[aria-selected="true"] {
+  background: rgba(var(--prism-accent-rgb), 0.2);
+  backdrop-filter: blur(12px);
+}

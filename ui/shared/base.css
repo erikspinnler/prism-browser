@@ -1,0 +1,138 @@
+/* ==========================================================================
+   Prism — gemeinsame Basis für Startseite und Einstellungen
+   Tokens kommen aus theme.js (--prism-*); hier nur Material, Schrift, Motion.
+   Design-Sprache aus tv-interface: Liquid Glass, dunkel, rund.
+   ========================================================================== */
+
+/* SF Pro Rounded — wird beim Build aus tv-interface kopiert, falls vorhanden.
+   Fehlt die Datei, fällt der Stack auf Segoe UI Variable zurück. */
+@font-face { font-family: "Prism Rounded"; font-weight: 400; font-display: swap;
+  src: local("SF Pro Rounded Regular"), url("../assets/fonts/SF-Pro-Rounded-Regular.otf") format("opentype"); }
+@font-face { font-family: "Prism Rounded"; font-weight: 500; font-display: swap;
+  src: local("SF Pro Rounded Medium"), url("../assets/fonts/SF-Pro-Rounded-Medium.otf") format("opentype"); }
+@font-face { font-family: "Prism Rounded"; font-weight: 600; font-display: swap;
+  src: local("SF Pro Rounded Semibold"), url("../assets/fonts/SF-Pro-Rounded-Semibold.otf") format("opentype"); }
+@font-face { font-family: "Prism Rounded"; font-weight: 700; font-display: swap;
+  src: local("SF Pro Rounded Bold"), url("../assets/fonts/SF-Pro-Rounded-Bold.otf") format("opentype"); }
+
+:root {
+  /* Fallbacks, bis theme.js die echten Werte setzt */
+  --prism-accent: #8b9dff;
+  --prism-accent-rgb: 139, 157, 255;
+  --prism-base: #101014;
+  --prism-surface: #1b1b22;
+  --prism-text: #f2f2f7;
+  --prism-text-rgb: 242, 242, 247;
+  --prism-glass: 0.08;
+  --prism-blur: 28px;
+  --prism-radius: 12px;
+  --prism-font: ui-rounded, "Prism Rounded", "Segoe UI Variable Display", system-ui, sans-serif;
+
+  --text: var(--prism-text);
+  --text-secondary: rgba(var(--prism-text-rgb), 0.62);
+  --glass-bg: rgba(255, 255, 255, var(--prism-glass));
+  --glass-bg-strong: rgba(255, 255, 255, calc(var(--prism-glass) * 2));
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-border-strong: rgba(255, 255, 255, 0.34);
+  --glass-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 45%);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 140ms;
+  --dur-focus: 220ms;
+
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--prism-base);
+  color: var(--text);
+  font-family: var(--prism-font);
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--prism-accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Glass-Material
+   -------------------------------------------------------------------------- */
+
+.glass {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--prism-blur)) saturate(170%);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+}
+
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-highlight);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Liquid-Glass-Schrift (siehe glass-text.js) — aus tv-interface übernommen
+   -------------------------------------------------------------------------- */
+
+.lg {
+  display: inline-grid;
+  filter: drop-shadow(0 3px 18px rgba(0, 0, 0, 0.28));
+}
+
+.lg__layer {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.lg__depth {
+  color: rgba(0, 0, 0, 0.3);
+  transform: translateY(0.035em);
+  filter: blur(0.04em);
+}
+
+.lg__refract {
+  background: var(--wallpaper, linear-gradient(#777, #333));
+  background-attachment: fixed;
+  background-position: center 42%;
+  background-size: cover;
+  background-clip: text;
+  color: transparent;
+  filter: var(--lg-lens, none) brightness(1.35) saturate(1.45);
+}
+
+.lg__bevel {
+  color: #fff;
+  filter: var(--lg-bevel, none);
+}
+
+.lg__rim {
+  color: #fff;
+  filter: var(--lg-rim, none);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.3) 70%, rgba(0, 0, 0, 0.8) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

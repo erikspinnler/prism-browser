@@ -1,0 +1,145 @@
+/**
+ * Prism — Chronik.
+ *
+ * Zeigt die besuchten Seiten der laufenden Sitzung. Prism löscht die Chronik beim Beenden
+ * (policies.json → SanitizeOnShutdown). Privilegierte Seite: Titel und Adressen nur über
+ * textContent/Attribute einsetzen, nie über innerHTML.
+ */
+(function () {
+  'use strict';
+
+  const { theme, assets } = window.Prism;
+  const root = document.documentElement;
+  const listEl = document.getElementById('list');
+  const searchInput = document.getElementById('search');
+  const MAX = 1000;
+
+  let PlacesUtils = null;
+  try {
+    ({ PlacesUtils } = ChromeUtils.importESModule('resource://gre/modules/PlacesUtils.sys.mjs'));
+  } catch (e) {
+    /* Vorschau ausserhalb von Prism: keine Chronik verfügbar */
+  }
+
+  function h(tag, props = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === undefined || value === null) continue;
+      if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value);
+      else if (key === 'class') el.className = value;
+      else el.setAttribute(key, value);
+    }
+    el.append(...children.flat().filter((c) => c !== null && c !== undefined));
+    return el;
+  }
+
+  let toastTimer;
+  function toast(message) {
+    const el = document.getElementById('toast');
+    el.textContent = message;
+    el.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2400);
+  }
+
+  /** Letzte Besuche, neueste zuerst (jede Adresse einmal) */
+  function query() {
+    if (!PlacesUtils) return [];
+    const hs = PlacesUtils.history;
+    const options = hs.getNewQueryOptions();
+    options.sortingMode = options.SORT_BY_DATE_DESCENDING;
+    options.resultType = options.RESULTS_AS_URI;
+    options.maxResults = MAX;
+    const result = hs.executeQuery(hs.getNewQuery(), options).root;
+    result.containerOpen = true;
+    const out = [];
+    for (let i = 0; i < result.childCount; i++) {
+      const node = result.getChild(i);
+      if (!/^https?:/.test(node.uri)) continue;
+      out.push({ url: node.uri, title: node.title || node.uri, time: new Date(node.time / 1000) });
+    }
+    result.containerOpen = false;
+    return out;
+  }
+
+  const timeFmt = new Intl.DateTimeFormat('de-CH', { hour: '2-digit', minute: '2-digit' });
+  const dayFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  function dayLabel(date) {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) return 'Heute';
+    if (date.toDateString() === yesterday.toDateString()) return 'Gestern';
+    return dayFmt.format(date);
+  }
+
+  const removeIcon = () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'i');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M6 6l12 12M18 6 6 18');
+    svg.append(path);
+    return svg;
+  };
+
+  function row(visit) {
+    let host = visit.url;
+    try { host = new URL(visit.url).host; } catch (e) { /* bleibt die Adresse */ }
+    const img = h('img', { class: 'visit__icon', alt: '', src: 'page-icon:' + visit.url });
+    img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
+    const remove = h('button', {
+      class: 'icon-btn', type: 'button', title: 'Aus der Chronik entfernen', 'aria-label': `${visit.title} entfernen`,
+      onClick: async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        await PlacesUtils.history.remove(visit.url);
+        render();
+      },
+    }, removeIcon());
+    return h('a', { class: 'visit', href: visit.url, title: visit.url },
+      img,
+      h('span', { class: 'visit__text' }, h('span', { class: 'visit__title' }, visit.title), h('span', { class: 'visit__url' }, host)),
+      h('span', { class: 'visit__time' }, timeFmt.format(visit.time)),
+      remove);
+  }
+
+  function render() {
+    const needle = searchInput.value.trim().toLowerCase();
+    const visits = query().filter((v) => !needle || v.title.toLowerCase().includes(needle) || v.url.toLowerCase().includes(needle));
+    if (!visits.length) {
+      listEl.replaceChildren(h('p', { class: 'empty' }, needle ? 'Nichts gefunden.' : 'Noch keine Seiten besucht.'));
+      return;
+    }
+    const days = new Map();
+    for (const v of visits) {
+      const label = dayLabel(v.time);
+      if (!days.has(label)) days.set(label, []);
+      days.get(label).push(v);
+    }
+    listEl.replaceChildren(...[...days].map(([label, items]) => h('section', { class: 'day' },
+      h('h2', { class: 'group__title' }, label),
+      h('div', { class: 'panel' }, items.map(row)))));
+  }
+
+  document.getElementById('clear').addEventListener('click', async () => {
+    if (!PlacesUtils) return;
+    await PlacesUtils.history.clear();
+    render();
+    toast('Chronik gelöscht');
+  });
+  searchInput.addEventListener('input', render);
+  // Zurück in den Tab → neue Besuche anzeigen
+  window.addEventListener('focus', render);
+
+  async function applyPage(t) {
+    theme.applyVars(root, t);
+    root.style.setProperty('--wallpaper', await assets.wallpaperCss(t.home.wallpaper));
+    assets.applyFonts(root, t);
+  }
+  applyPage(theme.get());
+  const unsubscribe = theme.subscribe(applyPage);
+  window.addEventListener('unload', unsubscribe, { once: true });
+  render();
+})();

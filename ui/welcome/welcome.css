@@ -1,0 +1,85 @@
+/* Prism — Willkommen (erster Start) */
+
+body { overflow: auto; }
+
+.welcome {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 620px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 64px 16px 48px;
+  text-align: center;
+}
+
+.welcome__logo { filter: drop-shadow(0 10px 30px rgba(var(--prism-accent-rgb, 139, 157, 255), 0.35)); }
+
+.steps { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.steps__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--control);
+  transition: width 240ms var(--ease-out, ease), background 240ms ease;
+}
+.steps__dot.is-active { width: 24px; background: var(--prism-accent); }
+
+.step { display: none; width: 100%; }
+.step.is-active { display: grid; gap: 16px; animation: step-in 320ms var(--ease-out, ease) both; }
+
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step.is-active { animation: none; }
+}
+
+.step h1 { margin: 0; }
+.step .lead { max-width: 520px; margin: 0 auto; line-height: 1.5; }
+
+.looks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.look {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r) + 2px);
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+.look:hover { transform: translateY(-2px); }
+.look[aria-pressed="true"] { border-color: var(--prism-accent); }
+.look__swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.step__card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r) + 2px);
+  background: var(--panel);
+}
+
+.status { margin: 0; min-height: 1.4em; color: var(--muted); font-size: 13px; }
+
+.step__actions { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }

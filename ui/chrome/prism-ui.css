@@ -1,0 +1,618 @@
+/* ==========================================================================
+   Prism — Browser-Leisten (Tabs, Toolbar, Adressleiste, Menüs)
+   Wird von prism.cfg in jedes Browserfenster geladen (Author-Sheet).
+   Die Werte (--prism-*) setzt theme.js live auf :root, sobald sich das Theme ändert.
+   ========================================================================== */
+
+/* Bewusst KEIN @namespace: die Leisten mischen XUL- und HTML-Elemente
+   (z. B. #urlbar-background ist ein HTML-div). Ohne Namespace greifen die Selektoren auf beide. */
+
+:root {
+  /* Firefox-eigene Variablen mit Prism-Werten überschreiben */
+  --lwt-accent-color: var(--prism-base) !important;
+  --lwt-accent-color-inactive: var(--prism-base) !important;
+  --lwt-text-color: var(--prism-text) !important;
+  --toolbar-bgcolor: var(--prism-surface) !important;
+  --toolbar-color: var(--prism-text) !important;
+  --toolbar-field-background-color: rgba(255, 255, 255, calc(var(--prism-glass) + 0.02)) !important;
+  --toolbar-field-focus-background-color: color-mix(in srgb, var(--prism-surface) 85%, white) !important;
+  --toolbar-field-color: var(--prism-text) !important;
+  --toolbar-field-focus-color: var(--prism-text) !important;
+  --toolbar-field-border-color: rgba(255, 255, 255, 0.08) !important;
+  --toolbar-field-focus-border-color: var(--prism-accent) !important;
+  --focus-outline-color: var(--prism-accent) !important;
+  --tab-selected-bgcolor: color-mix(in srgb, var(--prism-accent) 20%, var(--prism-surface)) !important;
+  --tab-selected-textcolor: var(--prism-text) !important;
+  --tab-border-radius: var(--prism-radius) !important;
+  --toolbarbutton-border-radius: calc(var(--prism-radius) - 2px) !important;
+  --urlbar-icon-border-radius: calc(var(--prism-radius) - 4px) !important;
+  --arrowpanel-background: var(--prism-surface) !important;
+  --arrowpanel-color: var(--prism-text) !important;
+  --arrowpanel-border-color: rgba(255, 255, 255, 0.1) !important;
+  --arrowpanel-border-radius: calc(var(--prism-radius) + 2px) !important;
+  --tabpanel-background-color: var(--prism-base) !important;
+  --sidebar-background-color: var(--prism-base) !important;
+  --sidebar-text-color: var(--prism-text) !important;
+  --chrome-content-separator-color: transparent !important;
+  --button-primary-bgcolor: var(--prism-accent) !important;
+  --color-accent-primary: var(--prism-accent) !important;
+  accent-color: var(--prism-accent);
+}
+
+/* Schrift in allen Leisten */
+#navigator-toolbox,
+#sidebar-main,
+#sidebar-box,
+menupopup,
+panel {
+  font-family: var(--prism-font) !important;
+}
+
+/* Fensterrahmen + Tab-Leiste */
+#navigator-toolbox {
+  background-color: var(--prism-base) !important;
+  border-bottom: 0 !important;
+}
+
+/* Seitenleiste (auch für vertikale Tabs) */
+#sidebar-main,
+#sidebar-box,
+sidebar-main {
+  background-color: var(--prism-base) !important;
+  color: var(--prism-text) !important;
+}
+
+#nav-bar {
+  background-color: var(--prism-surface) !important;
+  border-top: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Adressleiste: Glas-Pille */
+#urlbar-background {
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: calc(var(--prism-radius) + 2px) !important;
+}
+
+#urlbar[focused] > #urlbar-background,
+#urlbar[open] > #urlbar-background {
+  border-color: rgba(var(--prism-accent-rgb), 0.7) !important;
+  box-shadow: 0 0 0 3px rgba(var(--prism-accent-rgb), 0.18), 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+  outline: none !important;
+}
+
+/* Tabs */
+.tab-background {
+  border-radius: var(--prism-radius) !important;
+  transition: background-color 200ms ease, box-shadow 200ms ease !important;
+}
+
+.tabbrowser-tab:hover > .tab-stack > .tab-background:not([selected]) {
+  background-color: rgba(255, 255, 255, calc(var(--prism-glass) + 0.02)) !important;
+}
+
+.tab-background:is([selected], [multiselected]) {
+  border: 1px solid rgba(var(--prism-accent-rgb), 0.35) !important;
+}
+
+:root[prism-tabglow] .tab-background[selected] {
+  box-shadow:
+    0 0 0 1px rgba(var(--prism-accent-rgb), 0.35),
+    0 6px 20px rgba(var(--prism-accent-rgb), 0.22) !important;
+}
+
+/* Schliessen-Knopf nur beim Drüberfahren */
+:root[prism-tabclose="hover"] .tabbrowser-tab:not(:hover, [selected]) .tab-close-button {
+  display: none !important;
+}
+
+/* Kompakt */
+:root[prism-density="compact"] {
+  --tab-min-height: 30px !important;
+  --toolbarbutton-inner-padding: 6px !important;
+  --tab-block-margin: 2px !important;
+}
+
+:root[prism-density="compact"] #nav-bar {
+  padding-block: 2px !important;
+}
+
+/* Luftig */
+:root[prism-density="spacious"] {
+  --tab-min-height: 40px !important;
+  --toolbarbutton-inner-padding: 10px !important;
+}
+
+:root[prism-density="spacious"] #nav-bar { padding-block: 6px !important; }
+
+/* Tab-Breite (nur horizontale Tabs).
+   WICHTIG: nicht für Tabs, die gerade auf- oder zugehen ([fadein] fehlt / [closing]).
+   Firefox animiert dabei max-width auf 0 und entfernt den Tab erst am Ende der Animation.
+   Würde diese Regel greifen, bliebe ein geschlossener Tab als unsichtbare Lücke stehen. */
+#tabbrowser-tabs:not([orient="vertical"]) .tabbrowser-tab[fadein]:not([pinned], [closing]) {
+  max-width: var(--prism-tab-width) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Tab-Stile (gleiche Idee wie ui/dev/preview.css)
+   -------------------------------------------------------------------------- */
+
+/* Klassisch: aktiver Tab wächst mit der Toolbar zusammen */
+:root[prism-tabstyle="classic"] #tabbrowser-tabs:not([orient="vertical"]) .tab-background {
+  border-radius: var(--prism-radius) var(--prism-radius) 0 0 !important;
+  margin-bottom: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+:root[prism-tabstyle="classic"] #tabbrowser-tabs:not([orient="vertical"]) .tab-background[selected] {
+  background: var(--prism-surface) !important;
+}
+
+/* Minimal: keine Flächen, nur eine Linie am aktiven Tab */
+:root[prism-tabstyle="minimal"] .tab-background {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+:root[prism-tabstyle="minimal"] .tabbrowser-tab:not([selected]) .tab-content { opacity: 0.65; }
+
+:root[prism-tabstyle="minimal"] .tab-background[selected] {
+  border-radius: 0 !important;
+  box-shadow: inset 0 -2px 0 var(--prism-accent) !important;
+}
+
+:root[prism-tabstyle="minimal"] #tabbrowser-tabs[orient="vertical"] .tab-background[selected] {
+  box-shadow: inset 2px 0 0 var(--prism-accent) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Glas-Leisten: das Wallpaper scheint unscharf durch Tabs, Toolbar, Seitenleiste
+   --prism-wallpaper setzt prism.cfg (inkl. eigener Bilder)
+   -------------------------------------------------------------------------- */
+
+:root[prism-chromeglass] #navigator-toolbox,
+:root[prism-chromeglass] #sidebar-main {
+  position: relative !important;
+  isolation: isolate;
+  overflow: clip;
+  background: transparent !important;
+}
+
+:root[prism-chromeglass] #navigator-toolbox::before,
+:root[prism-chromeglass] #sidebar-main::before {
+  content: "";
+  position: absolute;
+  inset: -60px;
+  z-index: -2;
+  background: var(--prism-wallpaper, var(--prism-base));
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  filter: blur(var(--prism-blur)) saturate(140%);
+  pointer-events: none;
+}
+
+:root[prism-chromeglass] #navigator-toolbox::after,
+:root[prism-chromeglass] #sidebar-main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(var(--prism-base-rgb), var(--prism-tint));
+  pointer-events: none;
+}
+
+:root[prism-chromeglass] #nav-bar {
+  background: rgba(var(--prism-surface-rgb), calc(var(--prism-tint) * 0.7)) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+:root[prism-chromeglass] #TabsToolbar,
+:root[prism-chromeglass] #titlebar,
+:root[prism-chromeglass] #PersonalToolbar {
+  background: transparent !important;
+}
+
+:root[prism-chromeglass] #urlbar-background {
+  background: rgba(255, 255, 255, calc(var(--prism-glass) + 0.04)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+:root[prism-chromeglass] #urlbar[focused] > #urlbar-background,
+:root[prism-chromeglass] #urlbar[open] > #urlbar-background {
+  background: var(--prism-surface) !important; /* beim Tippen gut lesbar */
+}
+
+:root[prism-chromeglass] .tab-background[selected] {
+  background: rgba(var(--prism-accent-rgb), 0.2) !important;
+}
+
+:root[prism-chromeglass][prism-tabstyle="classic"] #tabbrowser-tabs:not([orient="vertical"]) .tab-background[selected] {
+  background: rgba(var(--prism-surface-rgb), calc(var(--prism-tint) * 0.7)) !important;
+}
+
+:root[prism-chromeglass][prism-tabstyle="minimal"] .tab-background[selected] {
+  background: none !important;
+}
+
+/* Prism-Knopf in der Toolbar */
+#prism-settings-button {
+  list-style-image: url("chrome://prism/content/assets/prism-mark.svg") !important;
+}
+
+/* ☰-Menü: Firefox-Konto, KI-Fenster, Mozilla-Hilfe & Werbung ausblenden */
+#appMenu-fxa-status2,
+#appMenu-fxa-separator,
+#appMenu-fxa-sign-in-promo,
+#appMenu-nova-fxa-label,
+#appMenu-new-ai-window-button,
+#appMenu-new-ai-window-badge,
+#appMenu-chats-history-button,
+#appMenu-referrals-button,
+#appMenu-referrals-separator,
+#appMenu-help-button2,
+/* Chronik und Passwörter gibt es in Prism nicht */
+#appMenu-history-button,
+#appMenu-library-history-button,
+#appMenu-passwords-button,
+#appMenu-report-broken-site-button,
+#fxa-toolbar-menu-button,
+#firefox-view-button,
+/* Mozilla-VPN-Werbung im Schutz-Panel */
+#protections-popup-vpn-section, #appmenu-vpn-promo, .vpn-promo,
+/* Hilfe-Menü (Alt+H): alles, was zu support.mozilla.org oder Mozilla führt */
+#menu_openHelp,
+#menu_keyboardShortcuts,
+#feedbackPage,
+#helpSwitchDevice,
+#help_reportSiteIssue,
+#menu_HelpPopup_reportPhishingtoolmenu,
+#menu_HelpPopup_reportPhishingErrortoolmenu,
+#helpPolicySupport,
+#menu_openTour {
+  display: none !important;
+}
+
+#prism-appmenu-button {
+  list-style-image: url("chrome://prism/content/assets/prism-mark.svg") !important;
+  font-weight: 600 !important;
+}
+
+/* Menüs & Panels: leicht abgerundet und dunkel */
+menupopup {
+  --panel-background: var(--prism-surface) !important;
+  --panel-color: var(--prism-text) !important;
+  --panel-border-radius: calc(var(--prism-radius) + 2px) !important;
+}
+
+menupopup menuitem,
+menupopup menu {
+  border-radius: calc(var(--prism-radius) - 4px) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Arbeitsbereich-Knopf: farbiger Punkt + Name
+   -------------------------------------------------------------------------- */
+
+:root:not([prism-workspaces]) #prism-workspace-button {
+  display: none !important;
+}
+
+#prism-workspace-button {
+  --ws-color: var(--prism-accent);
+  list-style-image: none !important;
+}
+
+#prism-workspace-button > .toolbarbutton-icon {
+  width: 10px !important;
+  height: 10px !important;
+  min-width: 10px !important;
+  padding: 0 !important;
+  margin-inline: 6px 2px !important;
+  border-radius: 50% !important;
+  background: var(--ws-color) !important;
+  box-shadow: 0 0 10px var(--ws-color);
+}
+
+#prism-workspace-button > .toolbarbutton-text {
+  display: flex !important;
+  padding-inline: 4px 8px !important;
+  font-weight: 600;
+  font-size: 0.92em;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#prism-workspace-button:hover {
+  background: rgba(var(--prism-text-rgb), 0.08) !important;
+  border-radius: var(--toolbarbutton-border-radius);
+}
+
+/* --------------------------------------------------------------------------
+   Befehlspalette (Strg+K)
+   -------------------------------------------------------------------------- */
+
+#prism-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: rgba(0, 0, 0, 0.28);
+  font-family: var(--prism-font);
+  color: var(--prism-text);
+}
+
+#prism-palette[hidden] {
+  display: none !important;
+}
+
+#prism-palette .pp-box {
+  width: min(640px, 90vw);
+  max-height: 64vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: calc(var(--prism-radius) + 6px);
+  background: rgba(var(--prism-surface-rgb), 0.97);
+  backdrop-filter: blur(var(--prism-blur)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  animation: prism-pop 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes prism-pop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+#prism-palette .pp-input {
+  all: unset;
+  padding: 18px 20px;
+  font-size: 17px;
+  color: var(--prism-text);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#prism-palette .pp-input::placeholder {
+  color: rgba(var(--prism-text-rgb), 0.45);
+}
+
+#prism-palette .pp-list {
+  overflow-y: auto;
+  padding: 6px;
+}
+
+#prism-palette .pp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: calc(var(--prism-radius) - 2px);
+  cursor: default;
+}
+
+#prism-palette .pp-row[selected] {
+  background: rgba(var(--prism-accent-rgb), 0.2);
+}
+
+#prism-palette .pp-icon,
+#prism-palette .pp-fav {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+#prism-palette .pp-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+#prism-palette .pp-text {
+  flex: 1;
+  min-width: 0;
+}
+
+#prism-palette .pp-title,
+#prism-palette .pp-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#prism-palette .pp-title {
+  font-size: 14px;
+}
+
+#prism-palette .pp-sub {
+  font-size: 12px;
+  opacity: 0.55;
+  margin-top: 1px;
+}
+
+#prism-palette .pp-kind {
+  flex: none;
+  font-size: 11px;
+  opacity: 0.45;
+}
+
+#prism-palette .pp-empty {
+  padding: 18px;
+  text-align: center;
+  opacity: 0.5;
+}
+
+#prism-palette .pp-hint {
+  display: flex;
+  gap: 18px;
+  padding: 9px 18px;
+  font-size: 11px;
+  opacity: 0.45;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* --------------------------------------------------------------------------
+   Kompaktmodus: Leisten gleiten nach oben weg, ein schmaler Rand bleibt.
+   Maus nach oben, Tastatur-Fokus (z. B. Strg+L) oder offenes Menü holt sie zurück.
+   -------------------------------------------------------------------------- */
+
+:root[prism-autohide]:not([inDOMFullscreen], [inFullscreen]) #navigator-toolbox {
+  position: relative !important;
+  z-index: 10 !important;
+  margin-bottom: calc(-1 * var(--prism-toolbox-h, 80px)) !important;
+  transform: translateY(calc(-1 * var(--prism-toolbox-h, 80px) + 6px));
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1) 400ms !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+:root[prism-autohide]:not([inDOMFullscreen], [inFullscreen]) #navigator-toolbox:is(:hover, :focus-within, [prism-reveal], [prism-reveal-focus]) {
+  transform: none;
+  transition-delay: 0ms !important;
+}
+
+/* Die Adressleiste liegt in Firefox 153 in einer eigenen obersten Ebene (Popover) und macht die
+   Verschiebung der Leisten nicht mit → separat mitschieben */
+:root[prism-autohide]:not([inDOMFullscreen], [inFullscreen]) #urlbar {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1) 400ms, opacity 160ms ease 400ms !important;
+}
+
+:root[prism-autohide]:not([inDOMFullscreen], [inFullscreen]) #navigator-toolbox:not(:hover, :focus-within, [prism-reveal], [prism-reveal-focus]) #urlbar {
+  translate: 0 calc(-1 * var(--prism-toolbox-h, 80px) + 6px);
+  opacity: 0;
+}
+
+:root[prism-autohide] #navigator-toolbox:is(:hover, :focus-within, [prism-reveal], [prism-reveal-focus]) #urlbar {
+  transition-delay: 0ms !important;
+}
+
+/* Inhalt beginnt ganz oben, die Leiste schwebt darüber */
+:root[prism-autohide] #browser {
+  position: relative;
+  z-index: 1;
+}
+
+/* Container-Tabs: farbige Linie im Prism-Stil */
+.tabbrowser-tab[usercontextid] .tab-context-line {
+  height: 2px !important;
+  border-radius: 2px;
+  margin-inline: 10px !important;
+}
+
+/* --------------------------------------------------------------------------
+   Notizen (Seitenleiste rechts, prism-window.js → notes)
+   -------------------------------------------------------------------------- */
+#prism-notes {
+  order: 1000; /* immer rechts neben dem Inhalt, auch wenn Firefox die Leiste umsortiert */
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  min-width: 220px;
+  margin: 6px 6px 6px 0;
+  border-radius: calc(var(--prism-radius) + 2px);
+  background: rgba(var(--prism-surface-rgb), 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--prism-text);
+  font-family: var(--prism-font);
+  overflow: hidden;
+  animation: prism-notes-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#prism-notes[hidden] { display: none; }
+@keyframes prism-notes-in { from { opacity: 0; transform: translateX(12px); } }
+#prism-notes .pn-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 8px 14px;
+  font-weight: 600;
+  font-size: 13px;
+}
+#prism-notes .pn-head > span { flex: 1; }
+#prism-notes .pp-icon {
+  width: 16px; height: 16px;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0.8;
+}
+#prism-notes .pn-close {
+  appearance: none;
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border: 0; border-radius: 8px;
+  background: transparent; color: inherit;
+  cursor: pointer;
+}
+#prism-notes .pn-close:hover { background: rgba(255, 255, 255, 0.08); }
+#prism-notes .pn-area {
+  flex: 1;
+  resize: none;
+  margin: 0 8px 8px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--prism-radius);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  outline: none;
+}
+#prism-notes .pn-area:focus { border-color: rgba(var(--prism-accent-rgb), 0.5); }
+#prism-notes .pn-area::placeholder { color: rgba(var(--prism-text-rgb), 0.45); }
+
+/* --------------------------------------------------------------------------
+   Kurzer Hinweis unten (Mausgeste erkannt, Tabs schlafen gelegt …)
+   -------------------------------------------------------------------------- */
+#prism-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 40px;
+  z-index: 2147483647;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(var(--prism-surface-rgb), 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  color: var(--prism-text);
+  font-family: var(--prism-font);
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px) scale(0.97);
+  transition: opacity 160ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#prism-hint[shown] { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+/* --------------------------------------------------------------------------
+   Downloads-Panel (Pfeil-Symbol in der Toolbar)
+   -------------------------------------------------------------------------- */
+#downloadsListBox > richlistitem {
+  margin: 2px 4px !important;
+  padding: 6px 8px !important;
+  border-radius: var(--prism-radius) !important;
+}
+#downloadsListBox > richlistitem:hover,
+#downloadsListBox > richlistitem[selected] {
+  background-color: rgba(var(--prism-accent-rgb), 0.12) !important;
+}
+#downloadsPanel .downloadProgress {
+  border-radius: 999px !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+#downloadsPanel .downloadProgress::-moz-progress-bar {
+  background-color: var(--prism-accent) !important;
+  border-radius: 999px;
+}
+#downloadsHistory {
+  border-radius: var(--prism-radius) !important;
+  color: var(--prism-accent) !important;
+}

@@ -1,0 +1,197 @@
+/*
+  Prism: blendet Firefox-Funktionen in den internen Seiten aus, die es in Prism nicht gibt.
+  Wird von prism.cfg global als User-Sheet registriert (gilt nur für die unten genannten Adressen).
+*/
+
+@-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
+  /* Seitenleiste der Einstellungen */
+  #category-sync,                 /* Konto & Sync (Firefox-Konto ist abgeschaltet) */
+  #category-passwords-autofill,   /* Passwörter & Autofill (abgeschaltet) */
+  #category-ai-features,          /* KI (abgeschaltet) */
+  #category-experimental,         /* Firefox Labs */
+  #category-more-from-mozilla,
+  #category-home,                 /* Startseite: macht Prism selbst (Prism anpassen → Startseite) */
+  #helpButton,                    /* Hilfe → support.mozilla.org */
+  #policies-container-content,    /* „Der Browser wird durch Ihre Organisation verwaltet“ */
+
+  .settings-redesign-promo,       /* „Gleiche Einstellungen, neues Erscheinungsbild!“ */
+
+  /* Einzelne Kacheln */
+  setting-group[groupid="accountDisabled"],
+  setting-group[groupid="backup"],
+  setting-group[groupid="passwords"],
+  setting-group[groupid="payments"],
+  setting-group[groupid="addresses"],
+  setting-group[groupid="history2"],        /* Chronik: Prism speichert keine */
+  setting-group[groupid="historyAdvanced"],
+  setting-group[groupid="dataCollection"],  /* Datenerhebung: alles fest aus */
+  setting-group[groupid="recommendations"], /* Erweiterungs-/Funktionsempfehlungen */
+  setting-group[groupid="updates"],         /* Mozilla-Updater ist nicht eingebaut */
+  setting-group[groupid="support"],
+  #relayIntegration,                        /* Firefox Relay (Passwörter sind aus) */
+  a[is="moz-support-link"],                 /* „Weitere Informationen“ → support.mozilla.org */
+  a[href*="support.mozilla.org"],
+  .learnMore {
+    display: none !important;
+  }
+}
+
+/* Add-ons-Verwaltung: Mozilla-Hilfe ausblenden (der Store addons.mozilla.org bleibt) */
+@-moz-document url-prefix("about:addons") {
+  a[href*="support.mozilla.org"]:not(.addon-badge),
+  moz-page-nav-button[support-page],
+  a[is="moz-support-link"] {
+    display: none !important;
+  }
+}
+
+/* Info-Fenster: Mozilla-Community, Spenden, Nutzungsbedingungen und Warenzeichen-Hinweis passen
+   nicht zu Prism (die Markennamen wurden automatisch ersetzt). Stattdessen ein ehrlicher Satz. */
+@-moz-document url("chrome://browser/content/aboutDialog.xhtml") {
+  #experimental,
+  #communityDesc,
+  #contributeDesc,
+  #trademark,
+  #aboutDialogHelpLink,
+  #submit-feedback,
+  .bottom-link:not([href="about:license"]) {
+    display: none !important;
+  }
+  #detailsBox::after {
+    content: "Prism ist ein eigener Browser auf Basis von Firefox ESR. Open Source unter der Mozilla Public License 2.0. Prism ist kein Produkt von Mozilla.";
+    display: block;
+    margin-top: 1em;
+    line-height: 1.4;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Fehlerseiten im Prism-Look (Keine Verbindung, Zertifikat, HTTPS-Only, blockiert, Tab abgestürzt)
+   Feste Prism-Dark-Farben: diese Seiten laufen im Webinhalt und kennen das Live-Theme nicht.
+   -------------------------------------------------------------------------- */
+@-moz-document url-prefix("about:neterror"), url-prefix("about:certerror"), url-prefix("about:httpsonlyerror"),
+  url-prefix("about:blocked"), url-prefix("about:tabcrashed"), url-prefix("about:sessionrestore") {
+  :root {
+    color-scheme: dark !important;
+    --in-content-page-background: #101014 !important;
+    --in-content-page-color: #f2f2f7 !important;
+    --background-color-canvas: #101014 !important;
+    --text-color: #f2f2f7 !important;
+    --text-color-deemphasized: rgba(242, 242, 247, 0.6) !important;
+    --color-accent-primary: #8b9dff !important;
+    --color-accent-primary-hover: #a5b4fc !important;
+    --color-accent-primary-active: #c7d2fe !important;
+    --button-text-color-primary: #101014 !important;
+    --link-color: #a5b4fc !important;
+    --border-radius-medium: 12px !important;
+    --border-radius-small: 10px !important;
+    font-family: "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif !important;
+  }
+  body {
+    background:
+      radial-gradient(60% 50% at 20% 10%, rgba(139, 157, 255, 0.16), transparent 70%),
+      radial-gradient(50% 40% at 85% 90%, rgba(236, 72, 153, 0.10), transparent 70%),
+      #101014 !important;
+    color: #f2f2f7 !important;
+  }
+  .container, .tab-crashed-container, #errorPageContainer {
+    background: rgba(27, 27, 34, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 22px !important;
+    padding: 36px 40px !important;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45) !important;
+  }
+  button, .button {
+    border-radius: 10px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Downloads-Liste (about:downloads und „Alle Downloads anzeigen“)
+   -------------------------------------------------------------------------- */
+@-moz-document url-prefix("about:downloads"), url-prefix("chrome://browser/content/places/places.xhtml") {
+  :root {
+    color-scheme: dark !important;
+    --in-content-page-background: #101014 !important;
+    --background-color-canvas: #101014 !important;
+    --in-content-page-color: #f2f2f7 !important;
+    --text-color: #f2f2f7 !important;
+    --color-accent-primary: #8b9dff !important;
+    --focus-outline-color: #8b9dff !important;
+  }
+  #downloadsListBox,
+  #downloadsRichListBox {
+    background: #101014 !important;
+    color: #f2f2f7 !important;
+    padding: 12px !important;
+  }
+  #downloadsListBox > richlistitem,
+  #downloadsRichListBox > richlistitem {
+    margin: 4px auto !important;
+    max-width: 900px;
+    padding: 10px 14px !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  }
+  #downloadsListBox > richlistitem[selected],
+  #downloadsRichListBox > richlistitem[selected] {
+    background: rgba(139, 157, 255, 0.14) !important;
+    border-color: rgba(139, 157, 255, 0.4) !important;
+    color: #f2f2f7 !important;
+  }
+  .downloadProgress { border-radius: 999px !important; background-color: rgba(255, 255, 255, 0.08) !important; }
+  .downloadProgress::-moz-progress-bar { background-color: #8b9dff !important; border-radius: 999px; }
+  .downloadDetails { color: rgba(242, 242, 247, 0.6) !important; }
+}
+
+/* --------------------------------------------------------------------------
+   Lesemodus (Buch-Symbol in der Adressleiste)
+   -------------------------------------------------------------------------- */
+@-moz-document url-prefix("about:reader") {
+  :root, body, body.dark, body.light, body.sepia, body.contrast, body.gray {
+    --main-background: #101014 !important;
+    --main-foreground: #e9e9f0 !important;
+    --link-foreground: #a5b4fc !important;
+    --visited-link-foreground: #c4b5fd !important;
+    --primary-color: #8b9dff !important;
+    --selection-background: rgba(139, 157, 255, 0.35) !important;
+    --font-color: #e9e9f0 !important;
+    --popup-bgcolor: #1b1b22 !important;
+    --popup-border: rgba(255, 255, 255, 0.1) !important;
+    --toolbar-bgcolor: #1b1b22 !important;
+    --toolbar-border: rgba(255, 255, 255, 0.08) !important;
+    --icon-fill: #e9e9f0 !important;
+    color-scheme: dark !important;
+  }
+  body {
+    background:
+      radial-gradient(70% 40% at 50% 0%, rgba(139, 157, 255, 0.10), transparent 70%),
+      #101014 !important;
+  }
+  .reader-header .domain { color: #a5b4fc !important; }
+}
+
+/* --------------------------------------------------------------------------
+   PDF-Ansicht (pdf.js). Die Seite trägt die Adresse der PDF-Datei, darum per Endung.
+   Dunkel kommt aus pdfjs.viewerCssTheme = 2, hier nur die Prism-Farben.
+   -------------------------------------------------------------------------- */
+@-moz-document regexp("^(https?|file)://.*\\.[pP][dD][fF]([?#].*)?$") {
+  :root {
+    --body-bg-color: #0c0c10 !important;
+    --toolbar-bg-color: #16161c !important;
+    --sidebar-toolbar-bg-color: #16161c !important;
+    --sidebar-narrow-bg-color: #101014 !important;
+    --toolbar-border-color: rgba(255, 255, 255, 0.06) !important;
+    --main-color: #e9e9f0 !important;
+    --field-bg-color: rgba(255, 255, 255, 0.06) !important;
+    --field-border-color: rgba(255, 255, 255, 0.12) !important;
+    --button-hover-color: rgba(139, 157, 255, 0.16) !important;
+    --toggled-btn-bg-color: rgba(139, 157, 255, 0.24) !important;
+    --treeitem-selected-bg-color: rgba(139, 157, 255, 0.24) !important;
+    --doorhanger-bg-color: #1b1b22 !important;
+    --dropdown-btn-bg-color: rgba(255, 255, 255, 0.06) !important;
+    --progressBar-color: #8b9dff !important;
+    --accent-color: #8b9dff !important;
+  }
+}

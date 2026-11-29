@@ -1,0 +1,198 @@
+/**
+ * Prism Home — rendert die Startseite aus dem Theme und aktualisiert sich live,
+ * sobald im Theme-Editor etwas geändert wird.
+ */
+(function () {
+  'use strict';
+
+  const { theme, glassText, assets } = window.Prism;
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+
+  const els = {
+    backdrop: $('backdrop'),
+    clockGroup: $('clock-group'),
+    clock: $('clock'),
+    date: $('date'),
+    greeting: $('greeting'),
+    search: $('search'),
+    searchInput: $('search-input'),
+    shortcuts: $('shortcuts'),
+  };
+
+  let current = theme.get();
+
+  /* ---------- Uhr & Begrüssung ---------- */
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const dateFormat = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  function greetingFor(hour, g) {
+    if (hour >= 5 && hour < 12) return g.morning;
+    if (hour >= 12 && hour < 18) return g.afternoon;
+    if (hour >= 18 && hour < 22) return g.evening;
+    return g.night;
+  }
+
+  function timeText(now, c) {
+    let h = now.getHours();
+    let suffix = '';
+    if (!c.format24) {
+      suffix = h < 12 ? ' AM' : ' PM';
+      h = h % 12 || 12;
+    }
+    const base = `${c.format24 ? pad(h) : h}:${pad(now.getMinutes())}`;
+    return (c.seconds ? `${base}:${pad(now.getSeconds())}` : base) + suffix;
+  }
+
+  /** Schaltet ein Element zwischen Liquid-Glass- und normaler Schrift um */
+  function setGlass(el, on) {
+    if (on && !glassText.isMounted(el)) glassText.mount(el, el.textContent);
+    if (!on && glassText.isMounted(el)) glassText.unmount(el, el.textContent);
+  }
+
+  const last = { time: '', date: '', greeting: '' };
+
+  function tick() {
+    const now = new Date();
+    const time = timeText(now, current.clock);
+    const date = dateFormat.format(now);
+    const greeting = greetingFor(now.getHours(), current.greeting);
+
+    if (time !== last.time) { glassText.set(els.clock, time); els.clock.dateTime = now.toISOString(); }
+    if (date !== last.date) els.date.textContent = date;
+    if (greeting !== last.greeting) glassText.set(els.greeting, greeting);
+    Object.assign(last, { time, date, greeting });
+
+    setTimeout(tick, 1000 - now.getMilliseconds());
+  }
+
+  /* ---------- Shortcuts ---------- */
+
+  function safeUrl(raw) {
+    try {
+      const url = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : `https://${raw}`);
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function hueFor(text) {
+    let h = 0;
+    for (const ch of text) h = (h * 31 + ch.codePointAt(0)) % 360;
+    return h;
+  }
+
+  function renderShortcuts(list, tiles) {
+    const nodes = [];
+    for (const item of list) {
+      const url = safeUrl(item.url);
+      if (!url) continue;
+      const name = String(item.name || url.hostname).trim();
+
+      const tile = document.createElement('a');
+      tile.className = tiles.glass ? 'tile glass' : 'tile is-bare';
+      tile.href = url.href;
+      tile.title = name === url.hostname ? name : `${name} · ${url.hostname}`;
+
+      const icon = document.createElement('span');
+      icon.className = 'tile__icon';
+      icon.style.setProperty('--hue', hueFor(name));
+      icon.textContent = (name[0] || '?').toUpperCase();
+
+      // Eigenes Bild? Asynchron laden, bis dahin bleibt der Buchstabe stehen
+      const imageId = assets.refId(item.icon);
+      if (imageId) {
+        assets.url(imageId).then((src) => {
+          if (!src) return;
+          const img = document.createElement('img');
+          img.alt = '';
+          img.src = src;
+          img.onload = () => { icon.textContent = ''; icon.classList.add('has-image'); icon.append(img); };
+        });
+      }
+
+      const label = document.createElement('span');
+      label.className = 'tile__name';
+      label.textContent = name;
+
+      tile.append(icon, label);
+      nodes.push(tile);
+    }
+    els.shortcuts.replaceChildren(...nodes);
+    els.shortcuts.hidden = !tiles.show || nodes.length === 0;
+  }
+
+  /* ---------- Alles aus dem Theme anwenden ---------- */
+
+  let renderToken = 0;
+
+  async function render(t) {
+    current = t;
+    const token = ++renderToken;
+    const css = (name, value) => root.style.setProperty(name, value);
+    const h = t.home;
+
+    theme.applyVars(root, t);
+    root.dataset.align = h.align;
+    root.dataset.tileShape = h.tiles.shape;
+    root.dataset.tileLabels = String(h.tiles.labels);
+
+    css('--dim', String(h.dim));
+    css('--bg-blur', `${h.blur}px`);
+    css('--clock-scale', String(t.clock.size / 100));
+    css('--clock-weight', String(t.clock.weight));
+    css('--clock-spacing', `${t.clock.spacing / 100}em`);
+    css('--greeting-scale', String(t.greeting.size / 100));
+    css('--greeting-weight', String(t.greeting.weight));
+    t.clock.color ? css('--clock-color', t.clock.color) : root.style.removeProperty('--clock-color');
+    t.greeting.color ? css('--greeting-color', t.greeting.color) : root.style.removeProperty('--greeting-color');
+    css('--search-width', `${h.search.width}px`);
+    css('--tile-size', `${h.tiles.size}px`);
+    css('--tile-cols', String(h.tiles.columns || 6));
+
+    els.clockGroup.hidden = !t.clock.show;
+    els.date.hidden = !t.clock.date;
+    els.greeting.hidden = !t.greeting.show;
+    els.search.hidden = !h.search.show;
+    els.search.dataset.style = h.search.style;
+    els.searchInput.placeholder = h.search.placeholder || 'Suchen';
+
+    renderShortcuts(h.shortcuts, h.tiles);
+
+    // Eigene Schriften und Bilder werden asynchron geladen
+    const [wallpaper] = await Promise.all([assets.wallpaperCss(h.wallpaper), assets.applyFonts(root, t)]);
+    if (token !== renderToken) return; // inzwischen schon wieder geändert
+    css('--wallpaper', wallpaper);
+
+    setGlass(els.clock, t.clock.glass);
+    setGlass(els.greeting, t.greeting.glass);
+    // Schrift/Grösse kann sich geändert haben → Glass-Filter neu berechnen
+    requestAnimationFrame(() => glassText.refresh());
+
+    last.time = last.greeting = ''; // Uhr sofort mit neuem Format zeichnen
+    const now = new Date();
+    glassText.set(els.clock, timeText(now, t.clock));
+    glassText.set(els.greeting, greetingFor(now.getHours(), t.greeting));
+  }
+
+  /* ---------- Start ---------- */
+
+  render(current);
+  tick();
+  const unsubscribe = theme.subscribe(render);
+  window.addEventListener('unload', unsubscribe, { once: true });
+
+  // "/" springt ins Suchfeld (wie bei vielen Seiten üblich)
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement !== els.searchInput && !els.search.hidden) {
+      e.preventDefault();
+      els.searchInput.focus();
+    }
+  });
+
+  els.search.addEventListener('submit', (e) => {
+    if (!els.searchInput.value.trim()) e.preventDefault();
+  });
+})();

@@ -1,0 +1,19 @@
+# Build-Ausgaben
+/build/
+/dist/
+
+# Lokale Assets aus tv-interface (Lizenzen unklar, werden beim Build kopiert)
+/ui/assets/fonts/
+/ui/assets/backgrounds/
+
+# Wird beim Paketieren erzeugt
+/ui/version.json
+
+# Nur Code ins Repo: keine Doku, Logs, Notizen und Werkzeug-Einstellungen
+/Dokumentation/
+*.md
+/.claude/
+
+# Python-Cache
+__pycache__/
+*.pyc

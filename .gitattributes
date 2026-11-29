@@ -1,0 +1,4 @@
+# Patches und Shell-Skripte immer mit LF, sonst passen sie nach einem Clone unter Windows nicht mehr
+*.patch -text
+*.sh text eol=lf
+engine/mozconfig text eol=lf

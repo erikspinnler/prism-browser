@@ -1,0 +1,79 @@
+﻿<#
+  Prism Phase B - Paket + Installer aus der selbst gebauten Engine
+  ----------------------------------------------------------------
+  1. Nimmt das neueste obj-prism\dist\prism-*.zip (von build-engine.ps1)
+  2. Entpackt es nach build\Prism
+  3. Legt die Prism-Schicht darauf (policies, prism.cfg, ui, Icons, Fonts/Wallpaper)
+  4. Baut dist\Prism-Setup.exe mit Inno Setup
+
+  Aufruf:
+    .\scripts\package.ps1
+    .\scripts\package.ps1 -NoInstaller
+#>
+[CmdletBinding()]
+param([switch]$NoInstaller, [string]$AssetsFrom = '')
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'engine-common.ps1')
+. (Join-Path $PSScriptRoot 'prism-layer.ps1')
+function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
+
+$Out  = Join-Path $Root 'build\Prism'
+$Tmp  = Join-Path $Root 'build\tmp'
+$Dist = Join-Path $Root 'dist'
+
+$zip = Get-ChildItem (Join-Path $ObjDir 'dist') -Filter 'prism-*.zip' -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -notmatch 'xpt_artifacts' } | Sort-Object LastWriteTime | Select-Object -Last 1
+if (-not $zip) { throw "Kein Engine-Paket gefunden. Zuerst .\scripts\build-engine.ps1 ausfuehren." }
+
+Step "Entpacke $($zip.Name) nach $Out"
+if (Test-Path $Tmp) { Remove-Item $Tmp -Recurse -Force }
+Remove-PrismOutput $Out
+Expand-Archive $zip.FullName -DestinationPath $Tmp
+Move-Item (Join-Path $Tmp 'prism') $Out
+Remove-Item $Tmp -Recurse -Force
+
+$version = ((Select-String -Path (Join-Path $Out 'application.ini') -Pattern '^Version=').Line -split '=')[1]
+Write-Host "   Prism-Engine (Firefox ESR $version)"
+
+Step 'Deutsches Sprachpaket (auf Prism umgeschrieben)'
+# Offizielles Mozilla-Sprachpaket zur gleichen ESR-Version, "Firefox" -> "Prism" (scripts\make-langpack.py).
+# Liegt im Programmordner (browser\extensions) und darf deshalb unsigniert sein (mozconfig: unsigned-addon-scopes=app).
+$cache = Join-Path $Root 'build\cache'
+New-Item -ItemType Directory -Force $cache | Out-Null
+$lpOrig = Join-Path $cache "langpack-de-${version}esr.xpi"
+if (-not (Test-Path $lpOrig)) {
+  $ProgressPreference = 'SilentlyContinue'
+  Invoke-WebRequest "https://ftp.mozilla.org/pub/firefox/releases/${version}esr/win64/xpi/de.xpi" -OutFile $lpOrig -UseBasicParsing
+}
+$lpDir = Join-Path $Out 'browser\extensions'
+New-Item -ItemType Directory -Force $lpDir | Out-Null
+python -I (Join-Path $PSScriptRoot 'make-langpack.py') $lpOrig (Join-Path $lpDir 'langpack-de@firefox.mozilla.org.xpi')
+if ($LASTEXITCODE -ne 0) { throw 'make-langpack.py fehlgeschlagen' }
+
+# Firefox' Hilfsprogramm (helper.exe) meldet sich sonst bei Windows als zweiter Browser
+# "Mozilla Developer Preview" an. Prism registriert sich ueber den eigenen Installer.
+$helperDir = Join-Path $Out 'uninstall'
+if (Test-Path $helperDir) { Remove-Item $helperDir -Recurse -Force; Write-Host '   uninstall\helper.exe entfernt' }
+# Den Default Browser Agent braucht Prism nur als Baustein im Browser (Standardbrowser mit einem Klick),
+# nicht als eigenes Programm, das im Hintergrund Statistik sammelt.
+Remove-Item (Join-Path $Out 'default-browser-agent.exe') -Force -ErrorAction SilentlyContinue
+# Firefox-Builds tragen ein festes Datum (2010). Windows merkt dann nicht, dass sich das Icon
+# geaendert hat, und zeigt in der Taskleiste das alte. -> Datum auf jetzt setzen.
+Get-ChildItem $Out -Filter '*.exe' | ForEach-Object { $_.LastWriteTime = Get-Date }
+
+Step 'Fuege Prism-Schicht hinzu'
+Add-PrismLayer -Out $Out -Root $Root -AssetsFrom $AssetsFrom
+[IO.File]::WriteAllText((Join-Path $Out 'prism\version.txt'), "Prism Phase B`nEngine: Firefox ESR $version ($(Get-PinnedEsrTag))`nBuild $(Get-Date -Format s)")
+
+if ($NoInstaller) { Step "Fertig: $Out\prism.exe"; return }
+
+$Iscc = Find-Iscc
+if (-not $Iscc) { throw 'Inno Setup nicht gefunden. Installieren mit: winget install JRSoftware.InnoSetup' }
+
+Step 'Baue Installer'
+New-Item -ItemType Directory -Force $Dist | Out-Null
+& $Iscc "/DFirefoxVersion=$version" "/DSourceDir=$Out" "/DOutputDir=$Dist" '/DAppExe=prism.exe' '/DPhase=B' (Join-Path $PSScriptRoot 'installer.iss') |
+  Where-Object { $_ -notmatch '^\s*(Compressing|Parsing|Reading)' } | Out-Host
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup Fehler ($LASTEXITCODE)" }
+Step "Fertig: $Dist\Prism-Setup.exe"
