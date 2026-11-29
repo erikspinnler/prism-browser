@@ -89,4 +89,21 @@
   $('proton').addEventListener('click', () => S.wm.getMostRecentWindow('navigator:browser')?.openTrustedLinkIn(PROTON_PASS, 'tab'));
 
   show(0);
+
+  /* Intro „Welcome to Prism“ → Schritte */
+  const intro = $('intro');
+  const setup = $('setup');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('start').focus();
+  $('start').addEventListener('click', () => {
+    const go = () => {
+      intro.hidden = true;
+      setup.hidden = false;
+      setup.classList.add('is-entering');
+      $('next').focus();
+    };
+    if (reduced) { go(); return; }
+    intro.classList.add('is-leaving');
+    intro.addEventListener('animationend', go, { once: true });
+  });
 })();

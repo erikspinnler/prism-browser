@@ -12,7 +12,13 @@
 <body>
   <div class="backdrop" aria-hidden="true"></div>
 
-  <main class="setup" aria-labelledby="step-title">
+  <section class="intro" id="intro" aria-labelledby="intro-title">
+    <img class="intro__logo" src="../assets/prism-logo.png" alt="" width="72" height="72">
+    <h1 class="intro__title" id="intro-title">Welcome to Prism</h1>
+    <button class="btn btn--primary intro__go" id="start" type="button">Get started</button>
+  </section>
+
+  <main class="setup" id="setup" aria-labelledby="step-title" hidden>
     <header class="setup__head">
       <span class="setup__brand"><img src="../assets/prism-mark.svg" alt="" width="20" height="20"> Prism</span>
       <span class="setup__count" id="count">Schritt 1 von 3</span>

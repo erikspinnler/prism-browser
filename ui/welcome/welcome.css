@@ -114,6 +114,42 @@ body {
 .setup__spacer { flex: 1; }
 #back[hidden], #skip[hidden] { display: none; }
 
+/* Intro: „Welcome to Prism“, danach die Schritte */
+.intro {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  text-align: center;
+}
+.intro__logo { animation: intro-in 700ms var(--ease-out, ease) both; }
+.intro__title {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 52px);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  animation: intro-in 700ms var(--ease-out, ease) 150ms both;
+}
+.intro__go { animation: intro-in 600ms var(--ease-out, ease) 600ms both; }
+.intro.is-leaving { animation: intro-out 260ms ease-in both; }
+.setup.is-entering { animation: setup-in 360ms var(--ease-out, ease) both; }
+
+@keyframes intro-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-out {
+  to { opacity: 0; transform: scale(0.98); }
+}
+@keyframes setup-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro__logo, .intro__title, .intro__go, .intro.is-leaving, .setup.is-entering { animation: none; }
+}
+[hidden] { display: none !important; }
+
 @media (max-width: 480px) {
   .option { flex-direction: column; align-items: stretch; }
 }
