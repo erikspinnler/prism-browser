@@ -12,6 +12,7 @@
 # Nur Code ins Repo: keine Doku, Logs, Notizen und Werkzeug-Einstellungen
 /Dokumentation/
 *.md
+!/README.md
 /.claude/
 
 # Python-Cache
