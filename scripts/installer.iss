@@ -49,8 +49,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Prism"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\prism\prism.ico"; Comment: "Prism Browser"
-Name: "{autodesktop}\Prism"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\prism\prism.ico"; Tasks: desktopicon
+; Icon direkt aus prism.exe (keine separate .ico-Datei neben der Verknuepfung)
+Name: "{autoprograms}\Prism"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Comment: "Prism Browser"
+Name: "{autodesktop}\Prism"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 #if Phase == "B"
 ; Die Anmeldung bei Windows als Browser macht Prism beim Start selbst (ui/shared/defaultbrowser.js),
@@ -63,6 +64,8 @@ Root: HKCU; Subkey: "Software\Prism"; ValueType: string; ValueName: "InstallDir"
 [InstallDelete]
 ; Firefox-Hilfsprogramm aus alten Versionen (meldete sich als "Mozilla Developer Preview" an)
 Type: filesandordirs; Name: "{app}\uninstall"
+; Verknuepfung "Privater Modus", die Firefox frueher selbst ins Startmenue geschrieben hat
+Type: files; Name: "{userprograms}\Prism Privater Modus.lnk"
 #endif
 
 [Run]
@@ -109,8 +112,37 @@ begin
   end;
 end;
 
+{ Programmordner vor dem Installieren leeren (ausser dem Deinstaller). Sonst bleiben Dateien alter
+  Versionen liegen, z. B. firefox.exe, updater.exe oder maintenanceservice.exe aus Phase A.
+  Das Profil (Einstellungen, Lesezeichen) liegt in %APPDATA% und ist nicht betroffen. }
+procedure CleanAppDir();
+var
+  FindRec: TFindRec;
+  Dir, Name: String;
+begin
+  Dir := ExpandConstant('{app}');
+  if not DirExists(Dir) then Exit;
+  if FindFirst(Dir + '\*', FindRec) then
+  begin
+    try
+      repeat
+        Name := FindRec.Name;
+        if (Name = '.') or (Name = '..') then Continue;
+        if Pos('unins', Lowercase(Name)) = 1 then Continue;
+        if FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then
+          DelTree(Dir + '\' + Name, True, True, True)
+        else
+          DeleteFile(Dir + '\' + Name);
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssInstall then CleanAppDir();
   if CurStep = ssPostInstall then CleanRegistrations(True);
 end;
 
