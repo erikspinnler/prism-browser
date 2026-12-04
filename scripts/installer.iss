@@ -140,9 +140,36 @@ begin
   end;
 end;
 
+{ Ab 0.8.0 liegt alles unter "Prism" statt "Mozilla": das Profil (Einstellungen, Lesezeichen,
+  Erweiterungen, Logins) wird einmalig von %APPDATA%\Mozilla\Prism nach %APPDATA%\Prism verschoben.
+  Der alte Cache in %LOCALAPPDATA%\Mozilla\Prism wird geloescht (er entsteht neu), ebenso die alten
+  Registry-Eintraege unter HKCU\Software\Mozilla\Prism. Leere "Mozilla"-Ordner werden entfernt. }
+procedure MigrateProfile();
+var
+  OldRoaming, NewRoaming, OldLocal: String;
+begin
+  OldRoaming := ExpandConstant('{userappdata}\Mozilla\Prism');
+  NewRoaming := ExpandConstant('{userappdata}\Prism');
+  OldLocal := ExpandConstant('{localappdata}\Mozilla\Prism');
+  if DirExists(OldRoaming) and not DirExists(NewRoaming) then
+  begin
+    if not RenameFile(OldRoaming, NewRoaming) then
+      MsgBox('Das Prism-Profil konnte nicht nach ' + NewRoaming + ' verschoben werden.' + #13#10 +
+             'Es liegt weiterhin unter ' + OldRoaming + '.', mbError, MB_OK);
+  end;
+  if DirExists(OldLocal) then DelTree(OldLocal, True, True, True);
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Mozilla\Prism');
+  RemoveDir(ExpandConstant('{userappdata}\Mozilla'));
+  RemoveDir(ExpandConstant('{localappdata}\Mozilla'));
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssInstall then CleanAppDir();
+  if CurStep = ssInstall then
+  begin
+    CleanAppDir();
+    MigrateProfile();
+  end;
   if CurStep = ssPostInstall then CleanRegistrations(True);
 end;
 

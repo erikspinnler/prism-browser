@@ -1,0 +1,46 @@
+diff --git a/browser/moz.configure b/browser/moz.configure
+index 3ea3d88b93..0ca60bec5e 100644
+--- a/browser/moz.configure
++++ b/browser/moz.configure
+@@ -11,7 +11,9 @@ imply_option("MOZ_NORMANDY", True)
+ imply_option("MOZ_PROFILE_MIGRATOR", True)
+ 
+ 
+-imply_option("MOZ_APP_VENDOR", "Mozilla")
++# Prism: Profil, Cache und Registry unter "Prism" statt "Mozilla"
++imply_option("MOZ_APP_VENDOR", "Prism")
++imply_option("MOZ_APP_PROFILE", "Prism")
+ imply_option("MOZ_APP_ID", "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}")
+ # Include the DevTools client, not just the server (which is the default)
+ imply_option("MOZ_DEVTOOLS", "all")
+diff --git a/xpcom/io/nsAnonymousTemporaryFile.cpp b/xpcom/io/nsAnonymousTemporaryFile.cpp
+index dfdc995fb8..e34b697502 100644
+--- a/xpcom/io/nsAnonymousTemporaryFile.cpp
++++ b/xpcom/io/nsAnonymousTemporaryFile.cpp
+@@ -58,7 +58,7 @@ static nsresult GetTempDir(nsIFile** aTempDir) {
+   // On windows DELETE_ON_CLOSE is unreliable, so we store temporary files
+   // in a subdir of the temp dir and delete that in an idle service observer
+   // to ensure it's been cleared.
+-  rv = tmpFile->AppendNative(nsDependentCString("mozilla-temp-files"));
++  rv = tmpFile->AppendNative(nsDependentCString("prism-temp-files"));
+   if (NS_WARN_IF(NS_FAILED(rv))) {
+     return rv;
+   }
+@@ -93,7 +93,7 @@ nsresult NS_OpenAnonymousTemporaryNsIFile(nsIFile** aFile) {
+   // so that CreateUnique() doesn't end up trying a lot of name variants in
+   // its "try appending an incrementing counter" loop, as file IO can be
+   // expensive on some mobile flash drives.
+-  nsAutoCString name("mozilla-temp-");
++  nsAutoCString name("prism-temp-");
+   name.AppendInt(rand());
+ 
+   rv = tmpFile->AppendNative(name);
+@@ -140,7 +140,7 @@ nsresult NS_OpenAnonymousTemporaryFile(PRFileDesc** aOutFileDesc) {
+ 
+ // This class adds itself as an idle observer. When the application has
+ // been idle for about 30 seconds we'll get a notification, whereupon we'll
+-// attempt to delete ${TempDir}/mozilla-temp-files/. This is to ensure all
++// attempt to delete ${TempDir}/prism-temp-files/. This is to ensure all
+ // temp files that were supposed to be deleted on application exit were actually
+ // deleted, as they may not be if we previously crashed. See bugs 572579 and
+ // 785662. This is only needed on some versions of Windows,
