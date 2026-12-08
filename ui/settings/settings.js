@@ -56,6 +56,9 @@
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
     downloads: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     language: '<path d="M4 5h9M8 3v2M11 5c-1 4-4 7-7 8M6 9c1 2 3 3 5 4M13 21l4-9 4 9M14.5 18h5"/>',
+    sites: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/><path d="m9 15 2 2 4-4"/>',
+    network: '<circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-6 5.5M12 12l6 5.5"/>',
+    browsing: '<path d="M4 4l6 16 2-7 7-2z"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
     brush: '<path d="M18 3 9 12l3 3 9-9a2.1 2.1 0 0 0-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1-1 2-2 2 2 2 5 2 7 0 2-2 2-5 0-7z"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -250,11 +253,14 @@
     // Einstellungen
     { app: 'settings', id: 'general', title: 'Allgemein', lead: 'Standardbrowser, Passwörter, Tabs, Mausgesten und Sicherung.', render: renderGeneral },
     { app: 'settings', id: 'search', title: 'Suche', lead: 'Suchmaschine und was die Adressleiste vorschlägt.', render: renderSearchEngines },
-    { app: 'settings', id: 'privacy', title: 'Datenschutz', lead: 'Schutz vor Tracking, Abfragen von Webseiten und wo du eingeloggt bleibst.', render: renderPrivacy },
+    { app: 'settings', id: 'privacy', title: 'Datenschutz', lead: 'Was Prism sich merkt und was es beim Beenden löscht, Schutz vor Tracking und Abfragen von Webseiten.', render: renderPrivacy },
+    { app: 'settings', id: 'sites', title: 'Websites', lead: 'Was einzelne Seiten dürfen und welche Daten sie gespeichert haben.', render: renderSites },
     { app: 'settings', id: 'downloads', title: 'Downloads', lead: 'Wo heruntergeladene Dateien landen.', render: renderDownloads },
+    { app: 'settings', id: 'network', title: 'Netzwerk', lead: 'Verschlüsseltes DNS, Proxy und Zertifikate.', render: renderNetwork },
+    { app: 'settings', id: 'browsing', title: 'Bedienung & Leistung', lead: 'Zoom, Schriftgrösse, Scrollen, Warnungen und Grafikkarte.', render: renderBrowsing },
     { app: 'settings', id: 'language', title: 'Sprache & Übersetzen', lead: 'Sprachen für Webseiten, Rechtschreibung und Übersetzung.', render: renderLanguage },
     { app: 'settings', id: 'features', title: 'Funktionen', lead: 'Arbeitsbereiche, Befehlspalette, Kompaktmodus und Tastenkürzel.', render: renderFeatures, reset: ['features'] },
-    { app: 'settings', id: 'extensions', title: 'Erweiterungen', lead: 'Add-ons für Firefox und Erweiterungen aus dem Chrome Web Store.', render: renderExtensions },
+    { app: 'settings', id: 'extensions', title: 'Erweiterungen', lead: 'Add-ons aus dem Add-on-Store und Erweiterungen aus dem Chrome Web Store.', render: renderExtensions },
     { app: 'settings', id: 'updates', title: 'Über Prism', lead: 'Was Prism ist, Version und Updates.', render: renderUpdates },
   ];
   const SECTIONS = ALL_SECTIONS.filter((s) => s.app === APP);
@@ -334,13 +340,10 @@
       group('Passwörter', [passRow],
         'Prism speichert bewusst keine Passwörter. Ein Passwort-Manager wie Proton Pass macht das sicherer und funktioniert auch auf dem Handy.'),
       group('Tabs', [
-        toggleRow('Tabs beim nächsten Start wieder öffnen', 'features.restoreTabs',
-          'Merkt sich nur die Adressen der offenen Tabs. Verlauf, Cookies und Cache werden trotzdem gelöscht.',
-          (v) => { if (!v) S.prefs.clearUserPref('prism.savedTabs'); }),
         prefToggleRow('Vorschau beim Darüberfahren', 'Zeigt ein kleines Bild der Seite, wenn die Maus über einem Tab ist.', 'browser.tabs.hoverPreview.showThumbnails', { fallback: true }),
         segmentRow('Inaktive Tabs schlafen legen', 'features.sleepAfter', [[0, 'Nie'], [15, '15 Min.'], [30, '30 Min.'], [60, '1 Std.']],
           'Spart Arbeitsspeicher. Ein schlafender Tab lädt beim Anklicken neu. Tabs mit Ton bleiben wach.'),
-      ], 'Tab-Gruppen: Rechtsklick auf einen Tab → „Tab zu neuer Gruppe hinzufügen“, oder Strg+K → „Tab-Gruppe“.'),
+      ], 'Ob die Tabs beim nächsten Start wieder da sind, stellst du unter Datenschutz ein. Tab-Gruppen: Rechtsklick auf einen Tab → „Tab zu neuer Gruppe hinzufügen“, oder Strg+K → „Tab-Gruppe“.'),
       group('Mausgesten', [
         toggleRow('Mausgesten verwenden', 'features.gestures', 'Rechte Maustaste gedrückt halten und ziehen.'),
         gestureList,
@@ -430,7 +433,7 @@
         row('Ordner', null, [pathEl, h('button', { class: 'btn', onClick: choose }, icon('downloads'), 'Ändern')]),
         prefToggleRow('Jedes Mal fragen, wo gespeichert wird', 'Sonst landet alles direkt im Ordner oben.', 'browser.download.useDownloadDir', { invert: true, fallback: true }),
         prefToggleRow('Download-Liste automatisch öffnen', 'Zeigt oben rechts kurz an, was gerade lädt.', 'browser.download.alwaysOpenPanel', { fallback: true }),
-      ], 'Die Liste der Downloads (Strg+J) wird beim Beenden geleert. Die Dateien selbst bleiben.'));
+      ], 'Ob die Liste der Downloads (Strg+J) beim Beenden geleert wird, hängt vom Datenschutz-Modus ab. Die Dateien selbst bleiben immer.'));
   }
 
   /* ---------- Sprache & Übersetzen ---------- */
@@ -452,6 +455,232 @@
       group('Übersetzen', [
         toggleRow('Seiten übersetzen', 'features.translate', 'Läuft direkt auf deinem Computer, ohne Google. Die Sprachpakete werden beim ersten Mal geladen.'),
       ], 'Strg+Alt+T, Strg+K → „Seite übersetzen“ oder das Übersetzen-Symbol in der Adressleiste.'));
+  }
+
+  /* ---------- Websites (Berechtigungen und gespeicherte Daten pro Seite) ---------- */
+
+  const PERM_LABELS = {
+    camera: 'Kamera', microphone: 'Mikrofon', geo: 'Standort', 'desktop-notification': 'Benachrichtigungen',
+    'autoplay-media': 'Automatische Wiedergabe', popup: 'Pop-up-Fenster', xr: 'Virtuelle Realität', screen: 'Bildschirm teilen',
+    'persistent-storage': 'Dauerhafter Speicher', midi: 'MIDI-Geräte', 'midi-sysex': 'MIDI-Geräte (erweitert)', install: 'Add-ons installieren',
+    'storage-access': 'Zugriff auf Cookies in fremden Seiten', canvas: 'Canvas-Bilddaten auslesen', shortcuts: 'Tastenkürzel überschreiben',
+    cookie: 'Cookies', 'https-only-load-insecure': 'Nur-HTTPS-Ausnahme', trackingprotection: 'Tracking-Schutz ausgeschaltet',
+    'open-protocol-handler': 'Externe Programme öffnen', 'local-network': 'Lokales Netzwerk', speaker: 'Lautsprecher wählen',
+  };
+  const formatBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} kB` : `${n} B`);
+
+  function permissionLabel(p) {
+    const P = S.perms;
+    if (p.type === 'cookie') return p.capability === P.DENY_ACTION ? 'Blockiert' : p.capability === 8 ? 'Nur bis zum Beenden' : 'Bleiben erhalten';
+    if (p.capability === P.ALLOW_ACTION) return 'Erlaubt';
+    if (p.capability === P.DENY_ACTION) return 'Blockiert';
+    if (p.capability === P.PROMPT_ACTION) return 'Immer fragen';
+    return `Wert ${p.capability}`;
+  }
+
+  /** Alle Ausnahmen, die einzelne Seiten bekommen haben (Schloss-Symbol in der Adressleiste) */
+  function permissionEditor() {
+    const listEl = h('div', {});
+    const filter = h('input', { class: 'field', type: 'search', placeholder: 'Seite suchen', 'aria-label': 'Seiten filtern', style: 'flex:1' });
+    const entries = () => S.perms.all
+      .filter((p) => PERM_LABELS[p.type] && /^https?:/.test(p.principal.origin))
+      .sort((a, b) => a.principal.origin.localeCompare(b.principal.origin) || a.type.localeCompare(b.type));
+
+    function draw() {
+      const q = filter.value.trim().toLowerCase();
+      const rows = entries().filter((p) => !q || p.principal.origin.toLowerCase().includes(q)).slice(0, 300).map((p) =>
+        h('div', { class: 'list-item list-item--perm' },
+          h('span', { class: 'perm-site' }, p.principal.origin.replace(/^https?:\/\//, '')),
+          h('span', { class: 'perm-type' }, PERM_LABELS[p.type]),
+          h('span', { class: `perm-cap${p.capability === S.perms.DENY_ACTION ? ' is-deny' : ''}` }, permissionLabel(p)),
+          h('button', {
+            class: 'icon-btn', title: 'Ausnahme entfernen', 'aria-label': `${PERM_LABELS[p.type]} für ${p.principal.origin} entfernen`,
+            onClick: () => { S.perms.removePermission(p); draw(); toast('Ausnahme entfernt'); },
+          }, icon('trash'))));
+      listEl.replaceChildren(...(rows.length ? rows : [note(q ? 'Keine passende Seite.' : 'Noch keine Ausnahmen. Erlaubst oder blockierst du etwas über das Schloss in der Adressleiste, erscheint es hier.')]));
+    }
+    filter.addEventListener('input', draw);
+    draw();
+    return [h('div', { class: 'list-foot' }, filter), listEl];
+  }
+
+  /** Gespeicherte Website-Daten (Cookies, Speicher) mit Grösse, einzeln löschbar */
+  function siteDataEditor() {
+    const listEl = h('div', {}, note('Lade …'));
+    const total = h('span', { class: 'path' }, '…');
+    let SDM;
+    try { ({ SiteDataManager: SDM } = ChromeUtils.importESModule('resource:///modules/SiteDataManager.sys.mjs')); } catch (e) { return [note('Nicht verfügbar.')]; }
+
+    async function load() {
+      await SDM.updateSites();
+      const sites = (await SDM.getSites()).sort((a, b) => b.usage - a.usage);
+      total.textContent = `${sites.length} Seiten, ${formatBytes(sites.reduce((n, s) => n + (s.usage || 0), 0))}`;
+      listEl.replaceChildren(...(sites.length ? sites.slice(0, 200).map((s) => h('div', { class: 'list-item list-item--perm' },
+        h('span', { class: 'perm-site' }, s.baseDomain),
+        h('span', { class: 'perm-type' }, s.cookies?.length ? `${s.cookies.length} Cookies` : ''),
+        h('span', { class: 'perm-cap' }, formatBytes(s.usage || 0)),
+        h('button', {
+          class: 'icon-btn', title: 'Daten dieser Seite löschen', 'aria-label': `Daten von ${s.baseDomain} löschen`,
+          onClick: async () => { await SDM.remove([s.baseDomain]); toast(`${s.baseDomain}: Daten gelöscht`); load(); },
+        }, icon('trash')))) : [note('Keine Seite hat Daten gespeichert.')]));
+    }
+    load().catch((e) => listEl.replaceChildren(note(`Fehler: ${e.message || e}`)));
+    return [row('Gespeichert', 'Cookies, Logins und Offline-Daten von Webseiten.', total), listEl];
+  }
+
+  function renderSites(section) {
+    if (!PRIVILEGED) return page(section, group('Websites', [note('Funktioniert nur innerhalb von Prism.')]));
+    const autoplay = segmented('Automatische Wiedergabe', S.prefs.getIntPref('media.autoplay.default', 1),
+      [[0, 'Erlauben'], [1, 'Ton blockieren'], [5, 'Alles blockieren']], (v) => { S.prefs.setIntPref('media.autoplay.default', v); toast('Gespeichert'); });
+    return page(section,
+      group('Standard für alle Seiten', [
+        row('Videos und Ton automatisch abspielen', 'Ton blockieren: Videos starten stumm oder erst nach einem Klick.', autoplay),
+        prefToggleRow('Pop-up-Fenster blockieren', 'Fenster, die Seiten ungefragt öffnen.', 'dom.disable_open_during_load', { fallback: true }),
+        prefToggleRow('Warnen, wenn Seiten Add-ons installieren wollen', null, 'xpinstall.whitelist.required', { fallback: true }),
+      ], 'Benachrichtigungen, Standort, Kamera und Mikrofon findest du unter Datenschutz.'),
+      group('Ausnahmen für einzelne Seiten', permissionEditor(), 'Neue Ausnahmen: auf das Schloss links in der Adressleiste klicken.'),
+      group('Gespeicherte Daten', siteDataEditor(), 'Was beim Beenden automatisch gelöscht wird, legt der Datenschutz-Modus fest.'));
+  }
+
+  /* ---------- Netzwerk (DNS, Proxy, Zertifikate) ---------- */
+
+  const DNS_PROVIDERS = [
+    ['https://base.dns.mullvad.net/dns-query', 'Mullvad mit Werbe- und Tracker-Filter'],
+    ['https://dns.mullvad.net/dns-query', 'Mullvad ohne Filter'],
+    ['https://dns.quad9.net/dns-query', 'Quad9 (Schweiz, blockiert Schadseiten)'],
+    ['https://mozilla.cloudflare-dns.com/dns-query', 'Cloudflare'],
+  ];
+
+  function renderNetwork(section) {
+    if (!PRIVILEGED) return page(section, group('Netzwerk', [note('Funktioniert nur innerhalb von Prism.')]));
+    const P = S.prefs;
+    const trrMode = P.getIntPref('network.trr.mode', 0);
+    const uri = P.getStringPref('network.trr.uri', DNS_PROVIDERS[0][0]);
+    const custom = h('input', { class: 'field', type: 'url', placeholder: 'https://…/dns-query', value: DNS_PROVIDERS.some(([u]) => u === uri) ? '' : uri, 'aria-label': 'Eigener DNS-Server', hidden: DNS_PROVIDERS.some(([u]) => u === uri) });
+    const dnsSelect = h('select', { class: 'field', 'aria-label': 'DNS-Anbieter' },
+      DNS_PROVIDERS.map(([v, t]) => h('option', { value: v }, t)), h('option', { value: 'custom' }, 'Eigener Server …'));
+    dnsSelect.value = DNS_PROVIDERS.some(([u]) => u === uri) ? uri : 'custom';
+    const setUri = (v) => { P.setStringPref('network.trr.uri', v); P.setStringPref('network.trr.custom_uri', v); toast('DNS-Server gespeichert'); };
+    dnsSelect.addEventListener('change', () => {
+      custom.hidden = dnsSelect.value !== 'custom';
+      if (dnsSelect.value !== 'custom') setUri(dnsSelect.value); else custom.focus();
+    });
+    custom.addEventListener('change', () => {
+      if (!/^https:\/\/[^\s]+$/.test(custom.value.trim())) { toast('Bitte eine https-Adresse eingeben'); return; }
+      setUri(custom.value.trim());
+    });
+    const dnsMode = segmented('Verschlüsseltes DNS', trrMode === 3 ? 3 : trrMode === 5 ? 5 : 2,
+      [[2, 'Bevorzugt'], [3, 'Immer'], [5, 'Aus']], (v) => { P.setIntPref('network.trr.mode', v); toast(v === 3 ? 'Nur noch verschlüsseltes DNS' : v === 5 ? 'Verschlüsseltes DNS aus' : 'Verschlüsselt, mit Rückfall'); });
+
+    // Proxy
+    const proxyType = P.getIntPref('network.proxy.type', 5);
+    const field = (pref, label, { type = 'text', width = '' } = {}) => {
+      const isInt = type === 'number';
+      const el = h('input', {
+        class: 'field', type, 'aria-label': label, placeholder: label, style: width,
+        value: isInt ? String(P.getIntPref(pref, 0) || '') : P.getStringPref(pref, ''),
+      });
+      el.addEventListener('change', () => {
+        if (isInt) { const n = parseInt(el.value, 10); P.setIntPref(pref, Number.isInteger(n) && n > 0 && n < 65536 ? n : 0); } else P.setStringPref(pref, el.value.trim());
+        toast('Gespeichert');
+      });
+      return el;
+    };
+    const manual = h('div', { class: 'proxy-fields', hidden: proxyType !== 1 },
+      row('HTTP- und HTTPS-Proxy', null, [field('network.proxy.http', 'Adresse'), field('network.proxy.http_port', 'Port', { type: 'number', width: 'width:90px' })]),
+      row('SOCKS-Proxy (v5)', 'Z. B. für Tor oder einen SSH-Tunnel.', [field('network.proxy.socks', 'Adresse'), field('network.proxy.socks_port', 'Port', { type: 'number', width: 'width:90px' })]),
+      prefToggleRow('DNS über den SOCKS-Proxy', 'Auch Namensauflösungen laufen durch den Proxy.', 'network.proxy.socks_remote_dns'),
+      row('Kein Proxy für', 'Mit Komma getrennt, z. B. localhost, 192.168.1.0/24', field('network.proxy.no_proxies_on', 'localhost, 127.0.0.1')));
+    const pac = h('div', { hidden: proxyType !== 2 },
+      row('Adresse der PAC-Datei', null, field('network.proxy.autoconfig_url', 'https://…/proxy.pac')));
+    const proxySeg = segmented('Proxy', [0, 1, 2, 4, 5].includes(proxyType) ? proxyType : 5,
+      [[5, 'Wie Windows'], [0, 'Keiner'], [4, 'Automatisch'], [1, 'Manuell'], [2, 'PAC-Datei']], (v) => {
+        P.setIntPref('network.proxy.type', v);
+        if (v === 1) P.setBoolPref('network.proxy.share_proxy_settings', true);
+        manual.hidden = v !== 1;
+        pac.hidden = v !== 2;
+        toast('Proxy gespeichert');
+      });
+
+    const openDialog = (url, name) => browserWindow()?.openDialog(url, name, 'chrome,centerscreen,resizable,dialog=no');
+
+    return page(section,
+      group('DNS', [
+        row('Verschlüsseltes DNS', 'Bevorzugt: fällt auf das normale DNS zurück, wenn der Server nicht erreichbar ist. Immer: ohne Rückfall.', dnsMode),
+        row('Anbieter', 'Welcher Server die Adressen von Webseiten auflöst.', [dnsSelect, custom]),
+      ], 'Manche Virenscanner und Firmennetze blockieren verschlüsseltes DNS. Dann „Bevorzugt“ lassen.'),
+      group('Proxy', [row('Verbindung', null, proxySeg), manual, pac]),
+      group('Sicherheit', [
+        row('Zertifikate', 'Zertifikate von Zertifizierungsstellen und eigene Zertifikate verwalten.',
+          h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/certManager.xhtml', 'mozilla:certmanager') }, icon('key'), 'Verwalten')),
+        row('Sicherheitsgeräte', 'Smartcards und Hardware-Schlüssel (PKCS#11).',
+          h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/device_manager.xhtml', 'mozilla:devicemanager') }, icon('key'), 'Verwalten')),
+        prefToggleRow('Zertifikate online prüfen (OCSP)', 'Fragt nach, ob ein Zertifikat zurückgezogen wurde.', 'security.OCSP.enabled', { fallback: true }),
+      ]));
+  }
+
+  /* ---------- Bedienung & Leistung ---------- */
+
+  const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.2, 1.33, 1.5, 1.7, 2];
+
+  function renderBrowsing(section) {
+    if (!PRIVILEGED) return page(section, group('Bedienung', [note('Funktioniert nur innerhalb von Prism.')]));
+    const P = S.prefs;
+    const zoomSelect = h('select', { class: 'field', 'aria-label': 'Standard-Zoom', disabled: true },
+      ZOOMS.map((z) => h('option', { value: String(z) }, `${Math.round(z * 100)} %`)));
+    (async () => {
+      const { ZoomUI } = ChromeUtils.importESModule('resource:///modules/ZoomUI.sys.mjs');
+      const value = await ZoomUI.getGlobalValue();
+      const nearest = ZOOMS.reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a), 1);
+      zoomSelect.value = String(nearest);
+      zoomSelect.disabled = false;
+    })().catch(() => { zoomSelect.value = '1'; zoomSelect.disabled = false; });
+    zoomSelect.addEventListener('change', () => {
+      const cps2 = Components.classes['@mozilla.org/content-pref/service;1'].getService(Components.interfaces.nsIContentPrefService2);
+      cps2.setGlobal('browser.content.full-zoom', Number(zoomSelect.value), Components.utils.createLoadContext(), {
+        handleCompletion: () => toast(`Standard-Zoom: ${Math.round(Number(zoomSelect.value) * 100)} %`), handleError: () => toast('Hat nicht geklappt'),
+      });
+    });
+
+    const sizeRow = (label, hint, pref, sizes) => {
+      const sel = h('select', { class: 'field', 'aria-label': label }, sizes.map(([v, t]) => h('option', { value: String(v) }, t)));
+      sel.value = String(P.getIntPref(pref, sizes[0][0]));
+      sel.addEventListener('change', () => { P.setIntPref(pref, Number(sel.value)); toast('Gespeichert'); });
+      return row(label, hint, sel);
+    };
+    const sizes = [12, 14, 16, 18, 20, 22, 24].map((n) => [n, `${n} px${n === 16 ? ' (Standard)' : ''}`]);
+    const minSizes = [[0, 'Keine'], ...[9, 10, 11, 12, 14, 16, 18].map((n) => [n, `${n} px`])];
+
+    const hwAccel = toggle('Hardwarebeschleunigung', !P.getBoolPref('layers.acceleration.disabled', false), (v) => {
+      P.setBoolPref('browser.preferences.defaultPerformanceSettings.enabled', false);
+      P.setBoolPref('layers.acceleration.disabled', !v);
+      toast('Gilt nach einem Neustart von Prism');
+    });
+
+    return page(section,
+      group('Zoom und Schrift', [
+        row('Standard-Zoom', 'Für alle Seiten. Einzelne Seiten merken sich ihren eigenen Zoom (Strg + Mausrad).', zoomSelect),
+        prefToggleRow('Nur Text zoomen', 'Bilder behalten ihre Grösse.', 'browser.zoom.full', { invert: true, fallback: true }),
+        sizeRow('Schriftgrösse', 'Wenn eine Seite keine eigene Grösse vorgibt.', 'font.size.variable.x-western', sizes),
+        sizeRow('Mindestgrösse', 'Kleinere Schrift wird auf diese Grösse vergrössert.', 'font.minimum-size.x-western', minSizes),
+      ]),
+      group('Bedienung', [
+        prefToggleRow('Weiches Scrollen', null, 'general.smoothScroll', { fallback: true }),
+        prefToggleRow('Scrollen mit dem Mausrad-Klick', 'Mittlere Maustaste gedrückt halten und Maus bewegen.', 'general.autoScroll', { fallback: true }),
+        prefToggleRow('Strg+Tab nach letzter Nutzung', 'Wechselt zum zuletzt benutzten Tab statt zum nächsten.', 'browser.ctrlTab.sortByRecentlyUsed'),
+        prefToggleRow('Beim Tippen auf der Seite suchen', 'Einfach lostippen, ohne Strg+F.', 'accessibility.typeaheadfind'),
+        prefToggleRow('Textcursor auf Seiten (F7)', 'Mit den Pfeiltasten durch Text gehen und markieren.', 'accessibility.browsewithcaret'),
+        prefToggleRow('Medientasten der Tastatur', 'Play/Pause steuert Videos und Musik in Prism.', 'media.hardwaremediakeys.enabled', { fallback: true }),
+        prefToggleRow('Bild-im-Bild-Knopf auf Videos', 'Video in einem kleinen, schwebenden Fenster weiterschauen.', 'media.videocontrols.picture-in-picture.video-toggle.enabled', { fallback: true }),
+        prefToggleRow('PDFs in Prism öffnen', 'Sonst öffnet sich das PDF-Programm von Windows.', 'pdfjs.disabled', { invert: true, fallback: false }),
+      ]),
+      group('Warnungen', [
+        prefToggleRow('Vor dem Schliessen mehrerer Tabs warnen', null, 'browser.tabs.warnOnClose'),
+        prefToggleRow('Vor dem Beenden mit Strg+Q warnen', null, 'browser.warnOnQuitShortcut', { fallback: true }),
+      ]),
+      group('Leistung', [
+        row('Hardwarebeschleunigung', 'Nutzt die Grafikkarte. Nur ausschalten, wenn Seiten flackern oder schwarz bleiben.', hwAccel),
+      ]));
   }
 
   /* ---------- Sichern (Export/Import aller Prism-Einstellungen) ---------- */
@@ -853,18 +1082,46 @@
 
   /* ---------- Privatsphäre ---------- */
 
+  /** Datenschutz-Modus (Null / Normal / Ultra) und was beim Beenden gelöscht wird */
+  function privacyModeGroups() {
+    const P = window.Prism.privacy;
+    if (!P) return [];
+    const state = P.current();
+    const mode = P.detectMode(state);
+    const modes = Object.entries(P.MODES);
+    const cards = h('div', { class: 'mode-cards', role: 'radiogroup', 'aria-label': 'Datenschutz-Modus' },
+      modes.map(([id, m]) => h('button', {
+        class: 'mode-card', role: 'radio', 'aria-checked': String(id === mode),
+        onClick: () => { P.setMode(id); toast(`Datenschutz-Modus: ${m.label}`); renderSection(); },
+      },
+      h('span', { class: 'mode-card__title' }, m.label, id === P.DEFAULT_MODE ? h('small', {}, 'Empfohlen') : null),
+      h('span', { class: 'mode-card__text' }, m.lead))));
+    const custom = mode === 'custom'
+      ? h('p', { class: 'mode-custom' }, icon('check'), 'Eigene Auswahl: unten einzeln eingestellt.')
+      : null;
+
+    const items = P.ITEMS.map((item) => row(item.label, item.hint,
+      toggle(`${item.label} beim Beenden löschen`, state[item.id], (v) => { P.apply({ [item.id]: v }); renderSection(); })));
+
+    return [
+      group('Modus', [cards, custom].filter(Boolean),
+        'Normal und Ultra stellen auch „Schutz“ und „Abfragen von Webseiten“ ein, Null lässt sie, wie sie sind. Löschen gilt ab dem nächsten Beenden. Werbung und Cookie-Banner werden in jedem Modus blockiert.'),
+      group('Beim Beenden löschen', items, 'Eingeschaltet = wird beim Schliessen von Prism gelöscht. Jede Änderung macht daraus eine eigene Auswahl.'),
+    ];
+  }
+
   function renderPrivacy(section) {
     const facts = [
       'Keine Telemetrie, keine Studien, keine Absturzberichte (gesperrt)',
       'Suche mit DuckDuckGo, Google & Co. entfernt',
       'uBlock Origin mit zusätzlichen Filterlisten',
       'DNS über Mullvad mit Werbe- und Tracker-Filter',
-      'Chronik nur während der Sitzung (☰ → Chronik), beim Beenden gelöscht. Keine Passwörter, kein Formular- oder Suchverlauf',
-      'Beim Beenden gelöscht: Cache, Cookies, Downloads-Liste, Tabs (ausser „Tabs wieder öffnen“ ist an)',
       'Cookie-Banner werden automatisch abgelehnt',
+      'Keine Passwörter im Browser (dafür gibt es Proton Pass)',
     ];
     const factsGroup = group('Immer aktiv', [h('div', { class: 'status-list' }, facts.map((f) => h('div', {}, icon('check'), h('span', {}, f))))]);
     if (!PRIVILEGED) return page(section, factsGroup);
+    const cookiesCleared = window.Prism.privacy ? window.Prism.privacy.current().cookies : true;
 
     const trackingSeg = segmented('Schutz vor Tracking', S.prefs.getStringPref('browser.contentblocking.category', 'strict') === 'strict' ? 'strict' : 'standard',
       [['standard', 'Normal'], ['strict', 'Streng']], (v) => { S.prefs.setStringPref('browser.contentblocking.category', v); toast(v === 'strict' ? 'Streng: blockiert mehr, selten gehen Seiten kaputt' : 'Normal: blockiert bekannte Tracker'); });
@@ -882,6 +1139,7 @@
     }, icon('trash'), 'Jetzt löschen');
 
     return page(section,
+      ...privacyModeGroups(),
       group('Schutz', [
         row('Schutz vor Tracking', 'Streng blockiert auch Fingerprinting und Tracker in fremden Inhalten.', trackingSeg),
         prefToggleRow('Nur HTTPS', 'Unverschlüsselte Seiten erst nach Nachfrage öffnen.', 'dom.security.https_only_mode', { fallback: true }),
@@ -893,10 +1151,12 @@
         blockRow('Kamera blockieren', 'Für Videoanrufe einzeln erlauben.', 'permissions.default.camera'),
         blockRow('Mikrofon blockieren', 'Für Anrufe einzeln erlauben.', 'permissions.default.microphone'),
       ], 'Für einzelne Seiten erlauben: auf das Schloss in der Adressleiste klicken.'),
-      group('Daten', [row('Cookies, Website-Daten und Cache', 'Passiert beim Beenden sowieso. Hier sofort, z. B. wenn eine Seite hängt. Auch „Eingeloggt bleiben“-Seiten verlieren ihr Login.', clearBtn)]),
-      factsGroup,
-      group('Eingeloggt bleiben', exceptionEditor(),
-        'Für diese Seiten werden Cookies beim Beenden nicht gelöscht. Subdomains (z. B. www.) sind eingeschlossen.'));
+      group('Daten', [row('Cookies, Website-Daten und Cache', 'Sofort löschen, z. B. wenn eine Seite hängt. Danach bist du überall abgemeldet, auch auf „Eingeloggt bleiben“-Seiten.', clearBtn)]),
+      cookiesCleared
+        ? group('Eingeloggt bleiben', exceptionEditor(),
+          'Für diese Seiten werden Cookies beim Beenden nicht gelöscht. Subdomains (z. B. www.) sind eingeschlossen.')
+        : null,
+      factsGroup);
   }
 
   function exceptionEditor() {
@@ -1002,10 +1262,77 @@
       ]),
       group('Arbeitsbereiche', workspaceEditor(),
         'Jeder Bereich hat eigene Tabs, z. B. Privat, Schule, Projekt. Angeheftete Tabs sind überall sichtbar.'),
-      group('Container', [h('div', { class: 'status-list' },
-        h('div', {}, icon('check'), h('span', {}, 'Container-Tabs trennen Cookies und Logins: Rechtsklick auf „+“ oder in der Befehlspalette „Container“ tippen.')),
-        h('div', {}, icon('check'), h('span', {}, 'Wegwerf-Tab (Strg+Alt+D): eigener Container, der beim Schliessen alle Daten der Seiten löscht.')))]),
+      group('Container', containerEditor(),
+        'Container trennen Cookies und Logins, z. B. zwei Konten auf derselben Seite. Öffnen: Rechtsklick auf „+“ oder Strg+K → „Container“. Der Wegwerf-Tab (Strg+Alt+D) nutzt einen eigenen Container, der beim Schliessen alles löscht.'),
       group('Tastenkürzel', keyEditor(), 'Klicke auf eine Kombination und drücke die neue. Gilt sofort in allen Fenstern.'));
+  }
+
+  const CONTAINER_COLORS = [['blue', '#37adff'], ['turquoise', '#00c79a'], ['green', '#51cd00'], ['yellow', '#ffcb00'], ['orange', '#ff9f00'], ['red', '#ff613d'], ['pink', '#ff4bda'], ['purple', '#af51f5']];
+  const CONTAINER_ICONS = [['fingerprint', 'Fingerabdruck'], ['briefcase', 'Arbeit'], ['dollar', 'Geld'], ['cart', 'Einkaufen'], ['vacation', 'Ferien'], ['gift', 'Geschenk'], ['food', 'Essen'], ['fruit', 'Frucht'], ['pet', 'Tier'], ['tree', 'Baum'], ['chill', 'Freizeit'], ['circle', 'Kreis'], ['fence', 'Zaun']];
+
+  /** Container umbenennen, umfärben, hinzufügen, löschen (ersetzt die Firefox-Seite dafür) */
+  function containerEditor() {
+    if (!PRIVILEGED) return [note('Funktioniert nur innerhalb von Prism.')];
+    let CIS;
+    try { ({ ContextualIdentityService: CIS } = ChromeUtils.importESModule('resource://gre/modules/ContextualIdentityService.sys.mjs')); } catch (e) { return [note('Nicht verfügbar.')]; }
+    let disposable = [];
+    try { disposable = JSON.parse(S.prefs.getStringPref('prism.disposableContainers', '[]')); } catch (e) { /* keine */ }
+    const listEl = h('div', {});
+
+    function colorSelect(identity) {
+      const sel = h('select', { class: 'field', 'aria-label': 'Farbe' }, CONTAINER_COLORS.map(([v]) => h('option', { value: v }, ({ blue: 'Blau', turquoise: 'Türkis', green: 'Grün', yellow: 'Gelb', orange: 'Orange', red: 'Rot', pink: 'Pink', purple: 'Violett' })[v])));
+      sel.value = identity.color;
+      return sel;
+    }
+    function iconSelect(identity) {
+      const sel = h('select', { class: 'field', 'aria-label': 'Symbol' }, CONTAINER_ICONS.map(([v, t]) => h('option', { value: v }, t)));
+      sel.value = identity.icon;
+      return sel;
+    }
+
+    function draw() {
+      const ids = CIS.getPublicIdentities().filter((i) => !disposable.includes(i.userContextId));
+      listEl.replaceChildren(...(ids.length ? ids.map((identity) => {
+        const name = h('input', { class: 'field', type: 'text', value: CIS.getUserContextLabel(identity.userContextId), maxlength: '40', 'aria-label': 'Name', style: 'flex:1' });
+        const color = colorSelect(identity);
+        const ic = iconSelect(identity);
+        const dot = h('span', { class: 'ws-dot', style: `background:${(CONTAINER_COLORS.find(([c]) => c === identity.color) || CONTAINER_COLORS[0])[1]}` });
+        const commit = () => {
+          const label = name.value.trim();
+          if (!label) { name.value = CIS.getUserContextLabel(identity.userContextId); return; }
+          CIS.update(identity.userContextId, label, ic.value, color.value);
+          toast('Container gespeichert');
+          draw();
+        };
+        name.addEventListener('change', commit);
+        color.addEventListener('change', commit);
+        ic.addEventListener('change', commit);
+        return h('div', { class: 'list-item list-item--container' }, dot, name, ic, color,
+          h('button', {
+            class: 'icon-btn', title: 'Container löschen', 'aria-label': `Container ${name.value} löschen`,
+            onClick: (e) => {
+              const b = e.currentTarget;
+              if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.title = 'Nochmals klicken: löscht den Container und seine Cookies'; toast('Nochmals klicken zum Löschen. Seine Cookies und Logins gehen verloren.'); return; }
+              CIS.remove(identity.userContextId);
+              toast('Container gelöscht');
+              draw();
+            },
+          }, icon('trash')));
+      }) : [note('Keine Container.')]));
+    }
+
+    const add = h('button', {
+      class: 'btn',
+      onClick: () => {
+        const used = CIS.getPublicIdentities().map((i) => i.color);
+        const color = (CONTAINER_COLORS.find(([c]) => !used.includes(c)) || CONTAINER_COLORS[0])[0];
+        CIS.create('Neuer Container', 'circle', color);
+        draw();
+        listEl.querySelector('.list-item:last-child input')?.select();
+      },
+    }, icon('plus'), 'Container hinzufügen');
+    draw();
+    return [listEl, h('div', { class: 'list-foot' }, add)];
   }
 
   function workspaceList() {
@@ -1106,7 +1433,7 @@
       h('button', { class: 'btn btn--primary', onClick: () => browserWindow()?.openTrustedLinkIn(AMO, 'tab') }, icon('extensions'), 'Store öffnen'));
 
     return page(section,
-      group('Firefox-Add-ons', [amoRow],
+      group('Add-ons', [amoRow],
         'Prism ist ein Browser, der auf Firefox basiert. Darum laufen alle Firefox-Add-ons direkt und aktualisieren sich selbst.'),
       group('Chrome-Erweiterung installieren', [h('div', { class: 'list-foot' }, input, button), status],
         'Link einer Erweiterung im Chrome Web Store einfügen. Prism lädt sie, wandelt sie um und installiert sie. Tipp: Auf der Store-Seite Strg+K → „Diese Chrome-Erweiterung hinzufügen“.'),
@@ -1121,7 +1448,7 @@
     }
     const { updater } = window.Prism;
     const version = h('span', {}, '…');
-    updater.currentVersion().then((v) => { version.textContent = `Prism ${v.prism}` + (v.engine ? ` · Engine Firefox ESR ${v.engine}` : ''); });
+    updater.currentVersion().then((v) => { version.textContent = `Prism ${v.prism}` + (v.engine ? ` · Engine ${v.engine} ESR` : ''); });
 
     const repoInput = h('input', { class: 'field', type: 'text', value: updater.repo(), placeholder: 'erikspinnler/prism-browser', 'aria-label': 'GitHub-Repo', style: 'flex:1' });
     repoInput.addEventListener('change', () => {
@@ -1166,7 +1493,7 @@
     const about = h('div', { class: 'about' },
       h('img', { src: '../assets/prism-logo.png', alt: '', width: 64, height: 64 }),
       h('div', {},
-        h('p', {}, 'Prism ist ein eigener Browser von Erik: schnell, dunkel, frei anpassbar und ohne Datensammeln. Chronik nur bis zum Beenden, keine Telemetrie, DuckDuckGo und uBlock Origin sind fest eingebaut.'),
+        h('p', {}, 'Prism ist ein eigener Browser von Erik: schnell, dunkel, frei anpassbar und ohne Datensammeln. Keine Telemetrie, DuckDuckGo und uBlock Origin sind fest eingebaut, und du bestimmst selbst, was beim Beenden gelöscht wird.'),
         h('p', { class: 'muted' }, 'Prism basiert auf Firefox ESR von Mozilla und ist wie Firefox Open Source unter der Mozilla Public License 2.0. Prism ist kein Produkt von Mozilla.')));
 
     return page(section,
@@ -1179,9 +1506,7 @@
         status,
       ], 'Ohne „Beim Start nachschauen“ fragt Prism nie von selbst. Dann kontaktiert erst dieser Knopf GitHub.'),
       group('Ersteinrichtung', [row('Ersteinrichtung erneut starten', 'Darstellung, Standardbrowser und Passwörter in drei Schritten.',
-        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), 'Starten'))]),
-      group('Für Profis', [row('Erweiterte Einstellungen', 'Seltenes wie Proxy, Zertifikate, Schriftgrössen von Webseiten oder Barrierefreiheit.',
-        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('about:preferences#privacy', 'tab') }, icon('external'), 'Öffnen'))]));
+        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), 'Starten'))]));
   }
 
   /* ======================================================================

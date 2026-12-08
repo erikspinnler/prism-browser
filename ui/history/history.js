@@ -1,8 +1,8 @@
 /**
  * Prism — Chronik.
  *
- * Zeigt die besuchten Seiten der laufenden Sitzung. Prism löscht die Chronik beim Beenden
- * (policies.json → SanitizeOnShutdown). Privilegierte Seite: Titel und Adressen nur über
+ * Zeigt die besuchten Seiten. Ob die Chronik beim Beenden gelöscht wird, bestimmt der
+ * Datenschutz-Modus (ui/shared/privacy.js). Privilegierte Seite: Titel und Adressen nur über
  * textContent/Attribute einsetzen, nie über innerHTML.
  */
 (function () {
@@ -138,6 +138,15 @@
     root.style.setProperty('--wallpaper', await assets.wallpaperCss(t.home.wallpaper));
     assets.applyFonts(root, t);
   }
+  // Hinweis passend zum Datenschutz-Modus
+  try {
+    const P = theme.services.prefs;
+    const cleared = P.getBoolPref('privacy.sanitize.sanitizeOnShutdown', false) && P.getBoolPref('privacy.clearOnShutdown_v2.browsingHistoryAndDownloads', false);
+    document.getElementById('lead').textContent = cleared
+      ? 'Seiten dieser Sitzung. Beim Beenden von Prism wird die Chronik gelöscht.'
+      : 'Besuchte Seiten, neueste zuerst. Die Chronik bleibt erhalten (Einstellungen → Datenschutz).';
+  } catch (e) { /* Vorschau */ }
+
   applyPage(theme.get());
   const unsubscribe = theme.subscribe(applyPage);
   window.addEventListener('unload', unsubscribe, { once: true });

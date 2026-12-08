@@ -18,19 +18,27 @@
 #ifndef Phase
   #define Phase "A"
 #endif
+; Prism-Version aus der Datei VERSION (package.ps1 uebergibt sie)
+#ifndef PrismVersion
+  #define PrismVersion "0"
+#endif
 
 [Setup]
 AppId={{6B7E4C1A-2F0D-4E8B-9C35-5A1D3E7F9B20}
 AppName=Prism
-AppVersion={#Phase}-{#FirefoxVersion}
-AppPublisher=Erik
-AppComments=Prism Browser (Phase {#Phase})
+AppVersion={#PrismVersion}
+AppVerName=Prism {#PrismVersion}
+VersionInfoVersion={#PrismVersion}
+VersionInfoProductName=Prism
+VersionInfoDescription=Prism Setup
+AppPublisher=Prism
+AppComments=Prism Browser {#PrismVersion}
 DefaultDirName={localappdata}\Programs\Prism
 DefaultGroupName=Prism
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
-OutputBaseFilename=Prism-Setup
+OutputBaseFilename=Prism-Setup-{#PrismVersion}
 SetupIconFile={#SourceDir}\prism\prism.ico
 UninstallDisplayIcon={app}\prism\prism.ico
 Compression=lzma2/max
@@ -151,6 +159,17 @@ begin
   OldRoaming := ExpandConstant('{userappdata}\Mozilla\Prism');
   NewRoaming := ExpandConstant('{userappdata}\Prism');
   OldLocal := ExpandConstant('{localappdata}\Mozilla\Prism');
+  { Liegen beide Ordner vor, hat Prism 0.8.0 vor der Verschiebung schon einmal gestartet und ein
+    neues, fast leeres Profil angelegt. Das alte ist das echte Profil des Benutzers: Der neue Ordner
+    wird als Sicherung umbenannt (nicht geloescht), danach wird das alte Profil uebernommen. }
+  if DirExists(OldRoaming) and DirExists(NewRoaming) then
+  begin
+    if not RenameFile(NewRoaming, NewRoaming + '-vor-Umzug-' + GetDateTimeString('yyyymmdd-hhnnss', '-', '-')) then
+    begin
+      RemoveDir(NewRoaming + '\Profiles');
+      RemoveDir(NewRoaming);
+    end;
+  end;
   if DirExists(OldRoaming) and not DirExists(NewRoaming) then
   begin
     if not RenameFile(OldRoaming, NewRoaming) then

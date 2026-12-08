@@ -4,7 +4,7 @@
   Voraussetzung: GitHub CLI (gh) installiert und eingeloggt, Repo auf GitHub vorhanden.
 
   1. VERSION erhoehen (z. B. 0.4.0 -> 0.5.0)
-  2. .\scripts\package.ps1            (baut dist\Prism-Setup.exe mit der neuen Versionsnummer)
+  2. .\scripts\package.ps1            (baut dist\Prism-Setup-<Version>.exe)
   3. .\scripts\release.ps1 -Repo besitzer/prism-browser -Notes "Was ist neu"
 
   Prism findet das Update danach ueber Einstellungen -> Updates -> "Nach Updates suchen"
@@ -19,13 +19,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
 $version = (Get-Content (Join-Path $Root 'VERSION') -TotalCount 1).Trim()
-$setup = Join-Path $Root 'dist\Prism-Setup.exe'
+$setup = Join-Path $Root "dist\Prism-Setup-$version.exe"
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw 'GitHub CLI fehlt: winget install GitHub.cli' }
-if (-not (Test-Path $setup)) { throw 'dist\Prism-Setup.exe fehlt. Zuerst .\scripts\package.ps1 ausfuehren.' }
+if (-not (Test-Path $setup)) { throw "$setup fehlt. Zuerst .\scripts\package.ps1 ausfuehren." }
 
-$asset = Join-Path $Root "dist\Prism-Setup-$version.exe"
-Copy-Item $setup $asset -Force
+$asset = $setup
 
 $ghArgs = @('release', 'create', "v$version", $asset, '--repo', $Repo, '--title', "Prism $version")
 $ghArgs += if ($Notes) { @('--notes', $Notes) } else { @('--generate-notes') }

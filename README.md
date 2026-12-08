@@ -33,7 +33,7 @@ Prism keeps the Gecko engine of Firefox — no Chromium — and replaces everyth
 - No telemetry, studies or crash reports
 - DuckDuckGo and uBlock Origin built in
 - Strict tracking protection, HTTPS-only, encrypted DNS
-- History, cookies and cache cleared on exit — with an allow-list for sites you want to stay logged in to
+- Three privacy modes — Null (keep everything), Normal (keep tabs, history and logins) and Ultra (clear everything on exit) — or pick each item yourself
 - Cookie banners rejected automatically
 - No password storage; Proton Pass recommended instead
 
@@ -57,7 +57,7 @@ Prism keeps the Gecko engine of Firefox — no Chromium — and replaces everyth
 - Disposable tabs that forget everything when closed
 - Split view, tab groups, sleeping tabs
 - Local page translation without cloud services
-- Notes sidebar, mouse gestures, session history
+- Notes sidebar, mouse gestures, history page
 - Installs Firefox add-ons and Chrome Web Store extensions
 
 </td>
@@ -92,7 +92,7 @@ Prism keeps the Gecko engine of Firefox — no Chromium — and replaces everyth
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Z</kbd> | Put other tabs to sleep |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Translate page |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Notes on/off |
-| <kbd>Ctrl</kbd> + <kbd>H</kbd> | Session history |
+| <kbd>Ctrl</kbd> + <kbd>H</kbd> | History |
 
 All shortcuts except workspaces can be reassigned in *Einstellungen → Funktionen*.
 **Mouse gestures** (hold the right button and drag): ← back · → forward · ↑ new tab · ↓→ close tab · ↑↓ reload · ←↑ reopen closed tab.

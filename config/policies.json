@@ -72,16 +72,6 @@
       "Fallback": true,
       "Locked": false
     },
-    "SanitizeOnShutdown": {
-      "Cache": true,
-      "Cookies": true,
-      "Downloads": true,
-      "FormData": true,
-      "History": true,
-      "Sessions": true,
-      "SiteSettings": false,
-      "Locked": false
-    },
     "3rdparty": {
       "Extensions": {
         "uBlock0@raymondhill.net": {
@@ -110,7 +100,6 @@
     },
     "PasswordManagerEnabled": false,
     "OfferToSaveLogins": false,
-    "DisableFormHistory": true,
     "AutofillAddressEnabled": false,
     "AutofillCreditCardEnabled": false,
     "DisableProfileRefresh": true

@@ -40,7 +40,20 @@
 @-moz-document url-prefix("about:addons") {
   a[href*="support.mozilla.org"]:not(.addon-badge),
   moz-page-nav-button[support-page],
-  a[is="moz-support-link"] {
+  a[is="moz-support-link"],
+  /* Suchfeld „Auf addons.mozilla.org suchen“: Prism hat dafür Einstellungen → Erweiterungen → Store öffnen */
+  search-addons,
+  .list-section-subheading a[href*="addons.mozilla.org"],
+  /* Detailseite: Links zur Mozilla-Hilfe und Hinweis „empfohlen von Mozilla“ */
+  .addon-detail-sitepermissions a[href*="mozilla.org"] {
+    display: none !important;
+  }
+}
+
+/* Fehlerdiagnose (about:support): Hilfe-Link zu Mozilla ausblenden */
+@-moz-document url-prefix("about:support") {
+  #supportLink,
+  a[href*="support.mozilla.org"] {
     display: none !important;
   }
 }
@@ -53,12 +66,13 @@
   #contributeDesc,
   #trademark,
   #aboutDialogHelpLink,
+  #releasenotes,                /* „Neue Funktionen und Änderungen“ → Seite von Mozilla */
   #submit-feedback,
   .bottom-link:not([href="about:license"]) {
     display: none !important;
   }
   #detailsBox::after {
-    content: "Prism ist ein eigener Browser auf Basis von Firefox ESR. Open Source unter der Mozilla Public License 2.0. Prism ist kein Produkt von Mozilla.";
+    content: "Prism – ein eigener, freier Browser. Open Source, ohne Telemetrie. Lizenz: siehe unten.";
     display: block;
     margin-top: 1em;
     line-height: 1.4;

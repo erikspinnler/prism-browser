@@ -26,6 +26,40 @@ WORD = re.compile(
 )
 
 
+# Sätze, in denen "Mozilla" als Organisation vorkommt: neutral umformulieren, damit in Prism nirgends
+# "Mozilla" erscheint. Inhaltlich bleibt alles richtig (Zertifikats-Datenbank, Add-on-Richtlinien).
+PHRASES = [
+    ("Prism und die Prism-Logos sind Warenzeichen der Mozilla Foundation.", "Prism ist freie Open-Source-Software."),
+    (" wird von der gemeinnützigen Mozilla-Organisation unterstützt, welche eine vollständig offene Datenbank für Zertifizierungsstellen (CA Store) betreibt.",
+     " nutzt eine vollständig offene Datenbank für Zertifizierungsstellen (CA Store)."),
+    ("verwendet Mozillas Datenbank für Zertifizierungsstellen", "verwendet eine eigene Datenbank für Zertifizierungsstellen"),
+    ("nicht in Mozillas Datenbank für Zertifizierungsstellen", "nicht in dieser Datenbank für Zertifizierungsstellen"),
+    ("Offizielle Erweiterung von Mozilla. Erfüllt", "Geprüfte Erweiterung. Erfüllt"),
+    ("gegen Mozillas Richtlinien", "gegen die Add-on-Richtlinien"),
+    ("Verstößen gegen Mozillas Richtlinien", "Verstößen gegen die Add-on-Richtlinien"),
+    ("wird automatisch von Mozilla installiert", "wird automatisch installiert"),
+    ("Fakespot von Mozilla", "Fakespot"),
+    ("die nicht von Mozilla anerkannt wird", "die nicht standardmäßig anerkannt wird"),
+    ("welche standardmäßig nicht von Mozilla anerkannt wird", "welche standardmäßig nicht anerkannt wird"),
+    ("Mozilla erkennt diese Zertifizierungsstelle standardmäßig nicht an.", "Diese Zertifizierungsstelle ist standardmäßig nicht anerkannt."),
+    ("Automatischen Absturzbericht an Mozilla senden, damit solche Probleme von uns behoben werden können",
+     "Automatischen Absturzbericht senden"),
+    ("Probieren Sie andere Schutzwerkzeuge von Mozilla aus:", "Weitere Schutzwerkzeuge:"),
+    (", unterstützt von der Mozilla Foundation.", "."),
+    ("Abrufen von Vorschlägen von Mozilla beim Eintippen", "Vorschläge beim Eintippen abrufen"),
+    ("z. B. Mozilla Developer Network", "z. B. Wikipedia"),
+    ("Mozilla-Location-Service-Schlüssel", "Standortdienst-Schlüssel"),
+    ("Mozilla-Inhalt mit zusätzlichen Rechten", "Interne Inhalte mit zusätzlichen Rechten"),
+    ("Firefox Language Pack for", "Prism-Sprachpaket für"),
+]
+
+
+def replace_phrases(text):
+    for old, new in PHRASES:
+        text = text.replace(old, new)
+    return text
+
+
 def rebrand_brand_file(name, text):
     if name.endswith(".ftl"):
         return re.sub(r"^(-brand-[a-z-]*name|-vendor-short-name)\s*=.*$", r"\1 = Prism", text, flags=re.M)
@@ -62,12 +96,17 @@ def main(src, dst):
                     new = rebrand_text(rebrand_brand_file(name, text))
                 else:
                     new = rebrand_text(text)
+                new = replace_phrases(new)
                 if new != text:
                     changed += 1
                     data = new.encode("utf-8")
             elif name == "manifest.json":
                 manifest = json.loads(data)
                 manifest["name"] = manifest["name"].replace("Language:", "Prism-Sprache:")
+                if isinstance(manifest.get("description"), str):
+                    manifest["description"] = replace_phrases(manifest["description"])
+                if isinstance(manifest.get("author"), str):
+                    manifest["author"] = "Prism"
                 data = json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8")
             zout.writestr(item, data)
     print(f"{dst}: {changed} Textdateien auf Prism umgestellt")

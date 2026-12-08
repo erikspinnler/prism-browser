@@ -1,10 +1,10 @@
-﻿<#
+<#
   Prism Phase B - Paket + Installer aus der selbst gebauten Engine
   ----------------------------------------------------------------
   1. Nimmt das neueste obj-prism\dist\prism-*.zip (von build-engine.ps1)
   2. Entpackt es nach build\Prism
   3. Legt die Prism-Schicht darauf (policies, prism.cfg, ui, Icons, Fonts/Wallpaper)
-  4. Baut dist\Prism-Setup.exe mit Inno Setup
+  4. Baut dist\Prism-Setup-<Version>.exe mit Inno Setup
 
   Aufruf:
     .\scripts\package.ps1
@@ -73,7 +73,9 @@ if (-not $Iscc) { throw 'Inno Setup nicht gefunden. Installieren mit: winget ins
 
 Step 'Baue Installer'
 New-Item -ItemType Directory -Force $Dist | Out-Null
-& $Iscc "/DFirefoxVersion=$version" "/DSourceDir=$Out" "/DOutputDir=$Dist" '/DAppExe=prism.exe' '/DPhase=B' (Join-Path $PSScriptRoot 'installer.iss') |
+$prismVersion = (Get-Content (Join-Path $Root 'VERSION') -TotalCount 1).Trim()
+Remove-Item (Join-Path $Dist 'Prism-Setup*.exe') -Force -ErrorAction SilentlyContinue
+& $Iscc "/DFirefoxVersion=$version" "/DPrismVersion=$prismVersion" "/DSourceDir=$Out" "/DOutputDir=$Dist" '/DAppExe=prism.exe' '/DPhase=B' (Join-Path $PSScriptRoot 'installer.iss') |
   Where-Object { $_ -notmatch '^\s*(Compressing|Parsing|Reading)' } | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup Fehler ($LASTEXITCODE)" }
-Step "Fertig: $Dist\Prism-Setup.exe"
+Step "Fertig: $Dist\Prism-Setup-$prismVersion.exe"

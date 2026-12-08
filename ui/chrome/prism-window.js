@@ -477,14 +477,16 @@
         { title: t.tabs.position === 'side' ? 'Tabs oben anzeigen' : 'Tabs seitlich anzeigen', sub: 'Vertikale Tabs', icon: 'tabsSide', run: () => win.Prism.theme.update({ tabs: { position: t.tabs.position === 'side' ? 'top' : 'side' } }) },
         { title: t.features.gestures ? 'Mausgesten ausschalten' : 'Mausgesten einschalten', sub: 'Rechte Maustaste halten und ziehen', icon: 'command', run: () => win.Prism.theme.update({ features: { gestures: !t.features.gestures } }) },
         { title: 'Prism anpassen', sub: 'Theme, Farben, Schriften, Startseite', icon: 'settings', run: () => win.PrismWindow.openSettings() },
-        { title: 'Einstellungen', sub: 'Suche, Datenschutz, Downloads, Funktionen, Erweiterungen', icon: 'settings', run: () => win.PrismWindow.openPrefs() },
+        { title: 'Einstellungen', sub: 'Suche, Datenschutz, Websites, Netzwerk, Funktionen, Erweiterungen', icon: 'settings', run: () => win.PrismWindow.openPrefs() },
+        { title: 'Datenschutz-Modus', sub: 'Null, Normal oder Ultra: was beim Beenden gelöscht wird', icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
+        { title: 'Website-Berechtigungen', sub: 'Kamera, Standort, Pop-ups … pro Seite', icon: 'settings', run: () => win.PrismWindow.openPrefs('sites') },
+        { title: 'Netzwerk', sub: 'DNS, Proxy, Zertifikate', icon: 'settings', run: () => win.PrismWindow.openPrefs('network') },
         { title: 'Chrome-Erweiterung installieren …', sub: 'Link aus dem Chrome Web Store', icon: 'puzzle', run: () => win.PrismWindow.openSettings('extensions') },
         { title: 'Erweiterungen verwalten', icon: 'puzzle', run: () => win.BrowserAddonUI.openAddonsMgr('addons://list/extension') },
         { title: 'Lesezeichen verwalten', icon: 'bookmark', run: () => win.PlacesCommandHook.showPlacesOrganizer('AllBookmarks') },
         { title: 'Downloads', sub: 'Strg+J', icon: 'command', run: () => win.DownloadsPanel.showDownloadsHistory() },
         { title: 'Ersteinrichtung starten', sub: 'Darstellung, Standardbrowser, Passwörter', icon: 'settings', run: () => win.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') },
-        { title: 'Chronik', sub: 'Seiten dieser Sitzung · Strg+H', icon: 'clock', run: () => win.openTrustedLinkIn('chrome://prism/content/history/index.html', 'tab') },
-        { title: 'Erweiterte Einstellungen', sub: 'Proxy, Zertifikate, Barrierefreiheit …', icon: 'settings', run: () => win.openTrustedLinkIn('about:preferences#privacy', 'tab') },
+        { title: 'Chronik', sub: 'Besuchte Seiten · Strg+H', icon: 'clock', run: () => win.openTrustedLinkIn('chrome://prism/content/history/index.html', 'tab') },
       ];
       if (workspaces.list().length > 1) {
         cmds.push({ title: 'Arbeitsbereich löschen …', sub: `„${workspaces.current().name}“ – Tabs wandern in einen anderen Bereich`, icon: 'trash', run: () => workspaces.remove(workspaces.active) });
