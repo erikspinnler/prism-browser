@@ -120,6 +120,23 @@
   }
 }
 
+/* Verbindung verweigert oder Zeitüberschreitung: Häufig blockiert ein Virenscanner oder eine
+   Firewall Prism (z. B. nach einem Fehlalarm). Hinweis unter der Fehlerkarte. */
+@-moz-document regexp("about:neterror\\?e=(connectionFailure|netTimeout)&.*") {
+  net-error-card::after {
+    content: "Geht keine einzige Seite? Dann blockiert wahrscheinlich ein Virenscanner oder eine Firewall (z. B. Bitdefender, Norton, Kaspersky) Prism. Gib Prism dort frei: in der Firewall unter „Regeln“ bzw. „Anwendungen“ den Eintrag prism.exe auf „Zulassen“ stellen oder löschen, danach Prism neu starten. Mehr dazu im Prism-README unter „Antivirus flags Prism“.";
+    display: block;
+    max-width: 640px;
+    margin: 20px auto 0;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(139, 157, 255, 0.35);
+    background: rgba(139, 157, 255, 0.10);
+    color: #f2f2f7;
+    font: 14px/1.5 "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Downloads-Liste (about:downloads und „Alle Downloads anzeigen“)
    -------------------------------------------------------------------------- */

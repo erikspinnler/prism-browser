@@ -76,9 +76,24 @@ Prism keeps the Gecko engine of Firefox — no Chromium — and replaces everyth
 3. On first launch, the setup guides you through theme, default browser and password manager.
 
 > [!NOTE]
-> Releases are not code-signed yet (see [Code signing policy](#%EF%B8%8F-code-signing-policy)). Windows SmartScreen may show a warning — choose **More info → Run anyway**. Some antivirus products flag new, unsigned programs based on reputation alone.
+> Releases are not code-signed yet (see [Code signing policy](#%EF%B8%8F-code-signing-policy)). Windows SmartScreen may show a warning — choose **More info → Run anyway**. Some antivirus products flag new, unsigned programs based on reputation alone — see [Antivirus flags Prism](#-antivirus-flags-prism).
 
 **Updates:** *Einstellungen → Über Prism → Nach Updates suchen* finds new releases on GitHub. **Uninstall:** via Windows *Settings → Apps*; your profile is kept.
+
+## 🦠 Antivirus flags Prism
+
+Some antivirus products (Bitdefender in particular) report `prism.exe` as something like `Trojan.GenericKD.…`, move it to quarantine, or silently block its internet access. **This is a false positive.** Detections with a generic name like this come from *reputation*, not from malicious code: Prism is new, not yet code-signed, has few users, and every release is a brand-new file.
+
+**Typical symptoms**
+- The installer or `prism.exe` disappears right after download or install (quarantine).
+- Prism starts, but **no website loads at all**. The error page says *Verbindung fehlgeschlagen* (connection failed), and Prism shows a hint about firewalls below it. The antivirus firewall has created a block rule for Prism, often after a quarantine you might not have noticed.
+
+**How to fix it (Bitdefender; other products are similar)**
+1. *Protection → Antivirus → Settings → Manage exceptions*: add `%LOCALAPPDATA%\Programs\Prism\` and restore `prism.exe` from quarantine if needed.
+2. *Protection → Firewall → Settings → Rules → Applications*: delete every entry for `…\Programs\Prism\prism.exe`, or set it to **Allow**. Exceptions from step 1 do **not** remove firewall rules.
+3. Restart Prism.
+
+**Don't want to take our word for it?** Everything is open source: check the code in this repository, build Prism yourself (see [Building from source](#%EF%B8%8F-building-from-source)), or upload the installer to [VirusTotal](https://www.virustotal.com). If your antivirus flags Prism, reporting it to the vendor as a false positive helps every other user too. Code signing is the real fix and is in progress (see [Code signing policy](#%EF%B8%8F-code-signing-policy)).
 
 ## ⌨️ Keyboard shortcuts
 
