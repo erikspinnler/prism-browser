@@ -62,6 +62,21 @@ Remove-Item (Join-Path $Out 'default-browser-agent.exe') -Force -ErrorAction Sil
 # geaendert hat, und zeigt in der Taskleiste das alte. -> Datum auf jetzt setzen.
 Get-ChildItem $Out -Filter '*.exe' | ForEach-Object { $_.LastWriteTime = Get-Date }
 
+Step 'Visual-C++-Laufzeit beilegen'
+# prism.exe und xul.dll brauchen msvcp140/vcruntime140. Offizielle Firefox-Pakete legen sie in den
+# Programmordner. Ohne sie startet Prism nur auf PCs, auf denen die VC++-Laufzeit zufaellig installiert ist
+# ("MSVCP140.dll wurde nicht gefunden"). Quelle: Redist-Ordner der Build-Toolchain (von Microsoft zur
+# Weitergabe bestimmt). Die Universal CRT (api-ms-win-crt-*) gehoert zu Windows 10/11.
+$crtDir = Get-ChildItem (Join-Path $env:USERPROFILE '.mozbuild\vs\VC\Redist\MSVC') -Directory -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -match '^\d+(\.\d+)+$' } | Sort-Object { [version]$_.Name } -Descending |
+  ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'x64') -Directory -Filter 'Microsoft.VC*.CRT' -ErrorAction SilentlyContinue } |
+  Select-Object -First 1
+if (-not $crtDir) { throw 'VC++-Redist-Ordner nicht gefunden (~\.mozbuild\vs\VC\Redist\MSVC\<Version>\x64\Microsoft.VC*.CRT).' }
+foreach ($dll in 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+  Copy-Item (Join-Path $crtDir.FullName $dll) $Out -Force
+}
+Write-Host "   aus $($crtDir.FullName)"
+
 Step 'Fuege Prism-Schicht hinzu'
 Add-PrismLayer -Out $Out -Root $Root -AssetsFrom $AssetsFrom
 [IO.File]::WriteAllText((Join-Path $Out 'prism\version.txt'), "Prism Phase B`nEngine: Firefox ESR $version ($(Get-PinnedEsrTag))`nBuild $(Get-Date -Format s)")
