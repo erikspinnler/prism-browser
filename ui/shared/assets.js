@@ -11,6 +11,7 @@
  */
 (function (global) {
   'use strict';
+  const tr = (s, ...a) => (global.Prism && global.Prism.tr ? global.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const PREF = 'prism.assets';
   const theme = global.Prism.theme;
@@ -19,9 +20,9 @@
 
   const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'svg'];
   const KINDS = {
-    font: { exts: ['ttf', 'otf', 'woff', 'woff2'], label: 'Schrift' },
-    wallpaper: { exts: IMAGE_EXTS, label: 'Hintergrundbild' },
-    icon: { exts: IMAGE_EXTS, label: 'Shortcut-Bild' },
+    font: { exts: ['ttf', 'otf', 'woff', 'woff2'], label: tr('Font') },
+    wallpaper: { exts: IMAGE_EXTS, label: tr('Wallpaper') },
+    icon: { exts: IMAGE_EXTS, label: tr('Shortcut image') },
   };
 
   /* ---------- Liste ---------- */
@@ -71,9 +72,9 @@
   async function put(file, kind) {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     if (!KINDS[kind] || !KINDS[kind].exts.includes(ext)) {
-      throw new Error(`Dateityp .${ext} wird für ${KINDS[kind]?.label || kind} nicht unterstützt`);
+      throw new Error(tr('File type .{0} is not supported for {1}', ext, KINDS[kind]?.label || kind));
     }
-    if (file.size > 25 * 1024 * 1024) throw new Error('Datei ist grösser als 25 MB');
+    if (file.size > 25 * 1024 * 1024) throw new Error(tr('File is larger than 25 MB'));
 
     const id = `${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const stored = `${id}.${ext}`;

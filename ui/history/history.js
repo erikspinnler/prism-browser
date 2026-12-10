@@ -7,6 +7,7 @@
  */
 (function () {
   'use strict';
+  const tr = (s, ...a) => (window.Prism && window.Prism.tr ? window.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const { theme, assets } = window.Prism;
   const root = document.documentElement;
@@ -62,15 +63,15 @@
     return out;
   }
 
-  const timeFmt = new Intl.DateTimeFormat('de-CH', { hour: '2-digit', minute: '2-digit' });
-  const dayFmt = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+  const timeFmt = new Intl.DateTimeFormat((window.Prism && window.Prism.i18n && window.Prism.i18n.lang === 'de' ? 'de-CH' : 'en-US'), { hour: '2-digit', minute: '2-digit' });
+  const dayFmt = new Intl.DateTimeFormat((window.Prism && window.Prism.i18n && window.Prism.i18n.lang === 'de' ? 'de-CH' : 'en-US'), { weekday: 'long', day: 'numeric', month: 'long' });
 
   function dayLabel(date) {
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
-    if (date.toDateString() === today.toDateString()) return 'Heute';
-    if (date.toDateString() === yesterday.toDateString()) return 'Gestern';
+    if (date.toDateString() === today.toDateString()) return tr('Today');
+    if (date.toDateString() === yesterday.toDateString()) return tr('Yesterday');
     return dayFmt.format(date);
   }
 
@@ -90,7 +91,7 @@
     const img = h('img', { class: 'visit__icon', alt: '', src: 'page-icon:' + visit.url });
     img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
     const remove = h('button', {
-      class: 'icon-btn', type: 'button', title: 'Aus der Chronik entfernen', 'aria-label': `${visit.title} entfernen`,
+      class: 'icon-btn', type: 'button', title: tr('Remove from history'), 'aria-label': `${visit.title} entfernen`,
       onClick: async (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -109,7 +110,7 @@
     const needle = searchInput.value.trim().toLowerCase();
     const visits = query().filter((v) => !needle || v.title.toLowerCase().includes(needle) || v.url.toLowerCase().includes(needle));
     if (!visits.length) {
-      listEl.replaceChildren(h('p', { class: 'empty' }, needle ? 'Nichts gefunden.' : 'Noch keine Seiten besucht.'));
+      listEl.replaceChildren(h('p', { class: 'empty' }, needle ? tr('Nothing found.') : tr('No pages visited yet.')));
       return;
     }
     const days = new Map();
@@ -127,7 +128,7 @@
     if (!PlacesUtils) return;
     await PlacesUtils.history.clear();
     render();
-    toast('Chronik gelöscht');
+    toast(tr('History cleared'));
   });
   searchInput.addEventListener('input', render);
   // Zurück in den Tab → neue Besuche anzeigen
@@ -143,8 +144,8 @@
     const P = theme.services.prefs;
     const cleared = P.getBoolPref('privacy.sanitize.sanitizeOnShutdown', false) && P.getBoolPref('privacy.clearOnShutdown_v2.browsingHistoryAndDownloads', false);
     document.getElementById('lead').textContent = cleared
-      ? 'Seiten dieser Sitzung. Beim Beenden von Prism wird die Chronik gelöscht.'
-      : 'Besuchte Seiten, neueste zuerst. Die Chronik bleibt erhalten (Einstellungen → Datenschutz).';
+      ? tr('Pages from this session. History is cleared when Prism closes.')
+      : tr('Visited pages, newest first. History is kept (Settings → Privacy).');
   } catch (e) { /* Vorschau */ }
 
   applyPage(theme.get());

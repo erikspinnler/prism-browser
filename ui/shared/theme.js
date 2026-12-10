@@ -10,6 +10,7 @@
  */
 (function (global) {
   'use strict';
+  const tr = (s, ...a) => (global.Prism && global.Prism.tr ? global.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const PREF = 'prism.theme';
   const S = global.Services
@@ -121,7 +122,7 @@
         show: true,
         width: 620,
         style: 'glass',         // glass | solid | outline
-        placeholder: 'Mit DuckDuckGo suchen',
+        placeholder: tr('Search with DuckDuckGo'),
       },
       tiles: {
         show: true,
@@ -164,7 +165,7 @@
     serif: '"Iowan Old Style", "Palatino Linotype", Georgia, serif',
     mono: '"Cascadia Code", Consolas, ui-monospace, monospace',
   };
-  const FONT_LABELS = { rounded: 'Rund (SF Rounded)', system: 'System (Segoe UI)', serif: 'Serif', mono: 'Monospace' };
+  const FONT_LABELS = { rounded: tr('Rounded (SF Rounded)'), system: tr('System (Segoe UI)'), serif: tr('Serif'), mono: tr('Monospace') };
 
   /* ---------- Hilfsfunktionen ---------- */
 
@@ -258,7 +259,7 @@
 
   /** Aktuelles Theme unter einem Namen speichern (gleicher Name = überschreiben) */
   function saveToLibrary(name) {
-    const clean = String(name || '').trim().slice(0, 40) || 'Mein Theme';
+    const clean = String(name || '').trim().slice(0, 40) || tr('My theme');
     const t = { ...get(), name: clean };
     replace(t);
     const list = library();

@@ -8,6 +8,7 @@
  */
 (function () {
   'use strict';
+  const tr = (s, ...a) => (window.Prism && window.Prism.tr ? window.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const { theme, assets } = window.Prism;
   const S = theme.services;
@@ -186,7 +187,7 @@
     const value = getPath(state, path);
     const picker = colorInput(label, value || state.colors.text, (v) => save(path, v));
     picker.hidden = !value;
-    const seg = segmented(label, value ? 'custom' : 'auto', [['auto', 'Automatisch'], ['custom', 'Eigene']], (mode) => {
+    const seg = segmented(label, value ? 'custom' : 'auto', [['auto', tr('Automatic')], ['custom', tr('Custom')]], (mode) => {
       picker.hidden = mode === 'auto';
       save(path, mode === 'auto' ? '' : picker.value);
     });
@@ -195,14 +196,14 @@
 
   function accentRow() {
     const presets = ['#8b9dff', '#60a5fa', '#22d3ee', '#34d399', '#fbbf24', '#fb923c', '#fb7185', '#c084fc', '#e4e4e7'];
-    const picker = colorInput('Eigene Akzentfarbe', state.colors.accent, (v) => { save('colors.accent', v); mark(v); });
+    const picker = colorInput(tr('Custom accent color'), state.colors.accent, (v) => { save('colors.accent', v); mark(v); });
     const dots = presets.map((c) => h('button', {
-      class: 'swatch-dot', style: `background:${c}`, title: c, 'aria-label': `Akzentfarbe ${c}`,
+      class: 'swatch-dot', style: `background:${c}`, title: c, 'aria-label': tr('Accent color {0}', c),
       onClick: () => { picker.value = c; save('colors.accent', c); mark(c); },
     }));
     const mark = (v) => dots.forEach((d) => d.setAttribute('aria-pressed', String(d.title.toLowerCase() === v.toLowerCase())));
     mark(state.colors.accent);
-    return row('Akzentfarbe', 'Aktiver Tab, Schalter, Fokus', [h('div', { class: 'swatches' }, dots), picker]);
+    return row(tr('Accent color'), tr('Active tab, switches, focus'), [h('div', { class: 'swatches' }, dots), picker]);
   }
 
   function textRow(label, path, { hint, placeholder = '', maxlength = 60 } = {}) {
@@ -216,11 +217,11 @@
   function fontRow(label, path, { allowInherit = false, sample } = {}) {
     const current = getPath(state, path);
     const select = h('select', { class: 'field', 'aria-label': label, onChange: (e) => { save(path, e.target.value); preview(); } });
-    if (allowInherit) select.append(h('option', { value: 'inherit' }, 'Wie Oberfläche'));
+    if (allowInherit) select.append(h('option', { value: 'inherit' }, tr('Same as interface')));
     for (const [value, text] of Object.entries(theme.FONT_LABELS)) select.append(h('option', { value }, text));
     const uploaded = assets.list('font');
     if (uploaded.length) {
-      const og = h('optgroup', { label: 'Eigene Schriften' });
+      const og = h('optgroup', { label: tr('Custom fonts') });
       uploaded.forEach((f) => og.append(h('option', { value: `asset:${f.id}` }, f.name)));
       select.append(og);
     }
@@ -244,24 +245,24 @@
 
   const ALL_SECTIONS = [
     // Prism anpassen
-    { app: 'customize', id: 'themes', title: 'Themes', lead: 'Vorlagen, eigene Themes speichern, teilen und wechseln.', render: renderThemes },
-    { app: 'customize', id: 'look', title: 'Aussehen', lead: 'Farben, Glas und Formen für den ganzen Browser.', render: renderLook, reset: ['colors', 'glass', 'radius', 'density'] },
-    { app: 'customize', id: 'fonts', title: 'Schriften', lead: 'Eigene Schriften hochladen und für jeden Bereich wählen.', render: renderFonts, reset: ['fonts'] },
-    { app: 'customize', id: 'tabs', title: 'Tabs & Leisten', lead: 'Wo die Tabs sitzen und wie sie aussehen.', render: renderTabs, reset: ['tabs'] },
-    { app: 'customize', id: 'home', title: 'Startseite', lead: 'Was du bei jedem neuen Tab siehst.', render: renderHome, reset: ['home'] },
-    { app: 'customize', id: 'clock', title: 'Uhr & Begrüssung', lead: 'Die grosse Uhr und der Text darunter.', render: renderClock, reset: ['clock', 'greeting'] },
+    { app: 'customize', id: 'themes', title: tr('Themes'), lead: tr('Presets, plus saving, sharing and switching your own themes.'), render: renderThemes },
+    { app: 'customize', id: 'look', title: tr('Appearance'), lead: tr('Colors, glass and shapes for the whole browser.'), render: renderLook, reset: ['colors', 'glass', 'radius', 'density'] },
+    { app: 'customize', id: 'fonts', title: tr('Fonts'), lead: tr('Upload your own fonts and pick one for each area.'), render: renderFonts, reset: ['fonts'] },
+    { app: 'customize', id: 'tabs', title: tr('Tabs & Toolbars'), lead: tr('Where the tabs sit and how they look.'), render: renderTabs, reset: ['tabs'] },
+    { app: 'customize', id: 'home', title: tr('New Tab'), lead: tr('What you see on every new tab.'), render: renderHome, reset: ['home'] },
+    { app: 'customize', id: 'clock', title: tr('Clock & Greeting'), lead: tr('The large clock and the text below it.'), render: renderClock, reset: ['clock', 'greeting'] },
     // Einstellungen
-    { app: 'settings', id: 'general', title: 'Allgemein', lead: 'Standardbrowser, Passwörter, Tabs, Mausgesten und Sicherung.', render: renderGeneral },
-    { app: 'settings', id: 'search', title: 'Suche', lead: 'Suchmaschine und was die Adressleiste vorschlägt.', render: renderSearchEngines },
-    { app: 'settings', id: 'privacy', title: 'Datenschutz', lead: 'Was Prism sich merkt und was es beim Beenden löscht, Schutz vor Tracking und Abfragen von Webseiten.', render: renderPrivacy },
-    { app: 'settings', id: 'sites', title: 'Websites', lead: 'Was einzelne Seiten dürfen und welche Daten sie gespeichert haben.', render: renderSites },
-    { app: 'settings', id: 'downloads', title: 'Downloads', lead: 'Wo heruntergeladene Dateien landen.', render: renderDownloads },
-    { app: 'settings', id: 'network', title: 'Netzwerk', lead: 'Verschlüsseltes DNS, Proxy und Zertifikate.', render: renderNetwork },
-    { app: 'settings', id: 'browsing', title: 'Bedienung & Leistung', lead: 'Zoom, Schriftgrösse, Scrollen, Warnungen und Grafikkarte.', render: renderBrowsing },
-    { app: 'settings', id: 'language', title: 'Sprache & Übersetzen', lead: 'Sprachen für Webseiten, Rechtschreibung und Übersetzung.', render: renderLanguage },
-    { app: 'settings', id: 'features', title: 'Funktionen', lead: 'Arbeitsbereiche, Befehlspalette, Kompaktmodus und Tastenkürzel.', render: renderFeatures, reset: ['features'] },
-    { app: 'settings', id: 'extensions', title: 'Erweiterungen', lead: 'Add-ons aus dem Add-on-Store und Erweiterungen aus dem Chrome Web Store.', render: renderExtensions },
-    { app: 'settings', id: 'updates', title: 'Über Prism', lead: 'Was Prism ist, Version und Updates.', render: renderUpdates },
+    { app: 'settings', id: 'general', title: tr('General'), lead: tr('Default browser, passwords, tabs, mouse gestures and backup.'), render: renderGeneral },
+    { app: 'settings', id: 'search', title: tr('Search'), lead: tr('Search engine and what the address bar suggests.'), render: renderSearchEngines },
+    { app: 'settings', id: 'privacy', title: tr('Privacy'), lead: tr('What Prism keeps and what it clears on exit, tracking protection and website permissions.'), render: renderPrivacy },
+    { app: 'settings', id: 'sites', title: tr('Websites'), lead: tr('What individual sites may do and what data they have stored.'), render: renderSites },
+    { app: 'settings', id: 'downloads', title: tr('Downloads'), lead: tr('Where downloaded files are saved.'), render: renderDownloads },
+    { app: 'settings', id: 'network', title: tr('Network'), lead: tr('Encrypted DNS, proxy and certificates.'), render: renderNetwork },
+    { app: 'settings', id: 'browsing', title: tr('Browsing & Performance'), lead: tr('Zoom, font size, scrolling, warnings and graphics.'), render: renderBrowsing },
+    { app: 'settings', id: 'language', title: tr('Language & Translation'), lead: tr('Languages for websites, spell checking and translation.'), render: renderLanguage },
+    { app: 'settings', id: 'features', title: tr('Features'), lead: tr('Workspaces, command palette, compact mode and keyboard shortcuts.'), render: renderFeatures, reset: ['features'] },
+    { app: 'settings', id: 'extensions', title: tr('Extensions'), lead: tr('Add-ons from the add-on store and extensions from the Chrome Web Store.'), render: renderExtensions },
+    { app: 'settings', id: 'updates', title: tr('About Prism'), lead: tr('What Prism is, version and updates.'), render: renderUpdates },
   ];
   const SECTIONS = ALL_SECTIONS.filter((s) => s.app === APP);
 
@@ -269,14 +270,14 @@
     const patch = {};
     for (const key of section.reset) patch[key] = theme.clone(theme.DEFAULTS[key]);
     theme.update(patch);
-    toast(`${section.title} zurückgesetzt`);
+    toast(tr('{0} reset', section.title));
   }
 
   function page(section, ...groups) {
     return h('div', { class: 'page' },
       h('header', { class: 'page__head' },
         h('div', {}, h('h1', {}, section.title), h('p', { class: 'lead' }, section.lead)),
-        section.reset ? h('button', { class: 'btn btn--quiet', onClick: () => resetSection(section) }, icon('reset'), 'Zurücksetzen') : null),
+        section.reset ? h('button', { class: 'btn btn--quiet', onClick: () => resetSection(section) }, icon('reset'), tr('Reset')) : null),
       ...groups);
   }
 
@@ -297,12 +298,12 @@
   function prefToggleRow(label, hint, pref, { invert = false, fallback = false, onChange = null } = {}) {
     const value = S.prefs.getBoolPref(pref, fallback);
     const sw = toggle(label, invert ? !value : value, (v) => { S.prefs.setBoolPref(pref, invert ? !v : v); if (onChange) onChange(v); });
-    if (S.prefs.prefIsLocked(pref)) { sw.disabled = true; sw.title = 'Von Prism fest eingestellt'; }
+    if (S.prefs.prefIsLocked(pref)) { sw.disabled = true; sw.title = tr('Set by Prism'); }
     return row(label, hint, sw);
   }
 
   function renderGeneral(section) {
-    if (!PRIVILEGED) return page(section, group('Allgemein', [note('Funktioniert nur innerhalb von Prism.')]));
+    if (!PRIVILEGED) return page(section, group(tr('General'), [note(tr('Only works inside Prism.'))]));
 
     const db = window.Prism.defaultBrowser;
     const isDefault = db ? db.isDefault() : false;
@@ -313,45 +314,45 @@
         b.disabled = true;
         try {
           const result = await db.set();
-          toast(result === 'done' ? 'Prism ist jetzt dein Standardbrowser' : 'Windows: oben auf „Als Standard festlegen“ klicken');
+          toast(result === 'done' ? tr('Prism is now your default browser') : tr('Windows: click “Set default” at the top'));
           if (result === 'done') renderSection();
         } catch (err) {
-          toast(`Hat nicht geklappt: ${err.message || err}`);
+          toast(tr('That didn’t work: {0}', err.message || err));
         } finally {
           b.disabled = false;
         }
       },
-    }, icon('general'), 'Als Standard festlegen');
-    const defaultRow = row('Prism als Standardbrowser',
-      isDefault ? 'Links aus Mails, Discord & Co. öffnen sich in Prism.' : 'Links aus anderen Programmen öffnen sich noch in einem anderen Browser.',
-      isDefault ? h('span', { class: 'badge-ok' }, icon('check'), 'Aktiv') : setBtn);
+    }, icon('general'), tr('Set as default'));
+    const defaultRow = row(tr('Prism as default browser'),
+      isDefault ? tr('Links from email, Discord and other apps open in Prism.') : tr('Links from other apps still open in another browser.'),
+      isDefault ? h('span', { class: 'badge-ok' }, icon('check'), tr('Active')) : setBtn);
 
-    const passRow = row('Proton Pass', 'Kostenlos, Ende-zu-Ende-verschlüsselt, Open Source, aus der Schweiz. Unbegrenzt viele Passwörter und Geräte.',
-      h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn(PROTON_PASS, 'tab') }, icon('download'), 'Erweiterung ansehen'));
+    const passRow = row(tr('Proton Pass'), tr('Free, end-to-end encrypted, open source, made in Switzerland. Unlimited passwords and devices.'),
+      h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn(PROTON_PASS, 'tab') }, icon('download'), tr('View extension')));
 
     const gestureList = h('div', { class: 'keys' }, [
-      ['←', 'Zurück'], ['→', 'Vor'], ['↑', 'Neuer Tab'], ['↓ →', 'Tab schliessen'], ['↑ ↓', 'Neu laden'], ['← ↑', 'Geschlossenen Tab wieder öffnen'],
+      ['←', tr('Back')], ['→', tr('Forward')], ['↑', tr('New tab')], ['↓ →', tr('Close tab')], ['↑ ↓', tr('Reload')], ['← ↑', tr('Reopen closed tab')],
     ].map(([g, text]) => h('div', { class: 'keys__row' }, h('kbd', {}, g), h('span', {}, text))));
 
     return page(section,
-      group('Standardbrowser', [defaultRow,
-        prefToggleRow('Beim Start nachfragen', '„Psst – Prism ist noch nicht dein Standardbrowser“ oben im Fenster.', 'prism.defaultBrowser.ask', { fallback: true })],
-        'Ein Klick genügt. Falls Windows es ausnahmsweise blockiert, öffnet sich die Prism-Seite in den Windows-Einstellungen.'),
-      group('Passwörter', [passRow],
-        'Prism speichert bewusst keine Passwörter. Ein Passwort-Manager wie Proton Pass macht das sicherer und funktioniert auch auf dem Handy.'),
-      group('Tabs', [
-        prefToggleRow('Vorschau beim Darüberfahren', 'Zeigt ein kleines Bild der Seite, wenn die Maus über einem Tab ist.', 'browser.tabs.hoverPreview.showThumbnails', { fallback: true }),
-        segmentRow('Inaktive Tabs schlafen legen', 'features.sleepAfter', [[0, 'Nie'], [15, '15 Min.'], [30, '30 Min.'], [60, '1 Std.']],
-          'Spart Arbeitsspeicher. Ein schlafender Tab lädt beim Anklicken neu. Tabs mit Ton bleiben wach.'),
-      ], 'Ob die Tabs beim nächsten Start wieder da sind, stellst du unter Datenschutz ein. Tab-Gruppen: Rechtsklick auf einen Tab → „Tab zu neuer Gruppe hinzufügen“, oder Strg+K → „Tab-Gruppe“.'),
-      group('Mausgesten', [
-        toggleRow('Mausgesten verwenden', 'features.gestures', 'Rechte Maustaste gedrückt halten und ziehen.'),
+      group(tr('Default browser'), [defaultRow,
+        prefToggleRow(tr('Ask at startup'), tr('“Psst – Prism isn’t your default browser yet” at the top of the window.'), 'prism.defaultBrowser.ask', { fallback: true })],
+        tr('Prism opens its page in Windows Settings. Click “Set default” there.')),
+      group(tr('Passwords'), [passRow],
+        tr('Prism deliberately doesn’t store passwords. A password manager like Proton Pass does it more securely and works on your phone too.')),
+      group(tr('Tabs'), [
+        prefToggleRow(tr('Preview on hover'), tr('Shows a small image of the page when you hover over a tab.'), 'browser.tabs.hoverPreview.showThumbnails', { fallback: true }),
+        segmentRow(tr('Put inactive tabs to sleep'), 'features.sleepAfter', [[0, tr('Never')], [15, tr('15 min')], [30, tr('30 min')], [60, tr('1 hour')]],
+          tr('Saves memory. A sleeping tab reloads when you click it. Tabs playing audio stay awake.')),
+      ], tr('Whether your tabs come back at the next start is set under Privacy. Tab groups: right-click a tab → “Add Tab to New Group”, or Ctrl+K → “Tab group”.')),
+      group(tr('Mouse gestures'), [
+        toggleRow(tr('Use mouse gestures'), 'features.gestures', tr('Hold the right mouse button and drag.')),
         gestureList,
       ]),
-      group('Sichern', [row('Alle Prism-Einstellungen', 'Theme, eigene Themes, Arbeitsbereiche, Tastenkürzel und „Eingeloggt bleiben“ als eine Datei', [
-        h('button', { class: 'btn', onClick: exportBackup }, icon('download'), 'Exportieren'),
-        h('button', { class: 'btn', onClick: importBackup }, icon('upload'), 'Importieren'),
-      ])], 'Damit kannst du Prism auf einem anderen Computer gleich einrichten. Eigene Schriften und Bilder sind nicht enthalten.'));
+      group(tr('Backup'), [row(tr('All Prism settings'), tr('Theme, your themes, workspaces, shortcuts and “Stay signed in” as one file'), [
+        h('button', { class: 'btn', onClick: exportBackup }, icon('download'), tr('Export')),
+        h('button', { class: 'btn', onClick: importBackup }, icon('upload'), tr('Import')),
+      ])], tr('Use it to set up Prism the same way on another computer. Custom fonts and images are not included.')));
   }
 
   /* ---------- Suche ---------- */
@@ -362,14 +363,14 @@
     for (const url of ['moz-src:///toolkit/components/search/SearchService.sys.mjs', 'resource://gre/modules/SearchService.sys.mjs']) {
       try { return ChromeUtils.importESModule(url).SearchService; } catch (e) { /* nächster Pfad */ }
     }
-    throw new Error('Such-Dienst nicht gefunden');
+    throw new Error(tr('Search service not found'));
   }
 
   function renderSearchEngines(section) {
-    if (!PRIVILEGED) return page(section, group('Suche', [note('Funktioniert nur innerhalb von Prism.')]));
-    const select = h('select', { class: 'field', 'aria-label': 'Standardsuchmaschine', disabled: true }, h('option', {}, 'Lade …'));
-    const selectPrivate = h('select', { class: 'field', 'aria-label': 'Suchmaschine in privaten Fenstern', disabled: true }, h('option', {}, 'Lade …'));
-    const listEl = h('div', {}, h('p', { class: 'empty', style: 'padding:18px' }, 'Lade …'));
+    if (!PRIVILEGED) return page(section, group(tr('Search'), [note(tr('Only works inside Prism.'))]));
+    const select = h('select', { class: 'field', 'aria-label': tr('Default search engine'), disabled: true }, h('option', {}, tr('Loading …')));
+    const selectPrivate = h('select', { class: 'field', 'aria-label': tr('Search engine in private windows'), disabled: true }, h('option', {}, tr('Loading …')));
+    const listEl = h('div', {}, h('p', { class: 'empty', style: 'padding:18px' }, tr('Loading …')));
     const search = searchService();
     const reason = search.CHANGE_REASON?.USER ?? Components.interfaces.nsISearchService?.CHANGE_REASON_USER ?? 0;
 
@@ -383,31 +384,31 @@
       };
       fill(select, (await search.getDefault()).name);
       fill(selectPrivate, (await search.getDefaultPrivate()).name);
-      select.addEventListener('change', async () => { await search.setDefault(search.getEngineByName(select.value), reason); toast(`Suche mit ${select.value}`); });
-      selectPrivate.addEventListener('change', async () => { await search.setDefaultPrivate(search.getEngineByName(selectPrivate.value), reason); toast(`Privat: ${selectPrivate.value}`); });
+      select.addEventListener('change', async () => { await search.setDefault(search.getEngineByName(select.value), reason); toast(tr('Searching with {0}', select.value)); });
+      selectPrivate.addEventListener('change', async () => { await search.setDefaultPrivate(search.getEngineByName(selectPrivate.value), reason); toast(tr('Private: {0}', selectPrivate.value)); });
       listEl.replaceChildren(...engines.map((e) => {
         const alias = (e.aliases || []).join(', ');
-        return row(e.name, alias ? `Kürzel: ${alias}` : 'Unter der Adressleiste wählbar',
-          toggle(`${e.name} in der Adressleiste`, !e.hideOneOffButton, (v) => { e.hideOneOffButton = !v; }));
+        return row(e.name, alias ? tr('Keyword: {0}', alias) : tr('Selectable below the address bar'),
+          toggle(tr('{0} in the address bar', e.name), !e.hideOneOffButton, (v) => { e.hideOneOffButton = !v; }));
       }));
-    })().catch((e) => { listEl.replaceChildren(note(`Fehler: ${e.message || e}`)); });
+    })().catch((e) => { listEl.replaceChildren(note(tr('Error: {0}', e.message || e))); });
 
     return page(section,
-      group('Suchmaschine', [
-        row('Standard', 'Für Suchen aus der Adressleiste und der Startseite.', select),
-        row('In privaten Fenstern', null, selectPrivate),
+      group(tr('Search engine'), [
+        row(tr('Default'), tr('For searches from the address bar and the New Tab page.'), select),
+        row(tr('In private windows'), null, selectPrivate),
       ]),
-      group('Adressleiste', [
-        prefToggleRow('Suchvorschläge anzeigen', 'Schickt beim Tippen jeden Buchstaben an die Suchmaschine. Darum standardmässig aus.', 'browser.search.suggest.enabled'),
-        prefToggleRow('Suchbegriff stehen lassen', 'Auf der Ergebnisseite steht dein Suchbegriff statt der langen Adresse.', 'browser.urlbar.showSearchTerms.enabled', { fallback: true }),
+      group(tr('Address bar'), [
+        prefToggleRow(tr('Show search suggestions'), tr('Sends every letter you type to the search engine, so it’s off by default.'), 'browser.search.suggest.enabled'),
+        prefToggleRow(tr('Keep search terms'), tr('The results page shows your search terms instead of the long address.'), 'browser.urlbar.showSearchTerms.enabled', { fallback: true }),
       ]),
-      group('Weitere Suchmaschinen', [listEl], 'Eingeschaltete Suchmaschinen erscheinen unter der Adressleiste. Mit dem Kürzel (z. B. „@ddg Wetter“) sucht man direkt dort.'));
+      group(tr('More search engines'), [listEl], tr('Enabled search engines appear below the address bar. Use the keyword (e.g. “@ddg weather”) to search there directly.')));
   }
 
   /* ---------- Downloads ---------- */
 
   function renderDownloads(section) {
-    if (!PRIVILEGED) return page(section, group('Downloads', [note('Funktioniert nur innerhalb von Prism.')]));
+    if (!PRIVILEGED) return page(section, group(tr('Downloads'), [note(tr('Only works inside Prism.'))]));
     const Ci = Components.interfaces;
     const pathEl = h('span', { class: 'path' }, '…');
     const showPath = async () => {
@@ -419,69 +420,84 @@
     showPath();
     const choose = () => {
       const fp = Components.classes['@mozilla.org/filepicker;1'].createInstance(Ci.nsIFilePicker);
-      fp.init(window.browsingContext, 'Ordner für Downloads', Ci.nsIFilePicker.modeGetFolder);
+      fp.init(window.browsingContext, tr('Download folder'), Ci.nsIFilePicker.modeGetFolder);
       fp.open((result) => {
         if (result !== Ci.nsIFilePicker.returnOK || !fp.file) return;
         S.prefs.setComplexValue('browser.download.dir', Ci.nsIFile, fp.file);
         S.prefs.setIntPref('browser.download.folderList', 2);
         showPath();
-        toast('Download-Ordner gespeichert');
+        toast(tr('Download folder saved'));
       });
     };
     return page(section,
-      group('Speichern', [
-        row('Ordner', null, [pathEl, h('button', { class: 'btn', onClick: choose }, icon('downloads'), 'Ändern')]),
-        prefToggleRow('Jedes Mal fragen, wo gespeichert wird', 'Sonst landet alles direkt im Ordner oben.', 'browser.download.useDownloadDir', { invert: true, fallback: true }),
-        prefToggleRow('Download-Liste automatisch öffnen', 'Zeigt oben rechts kurz an, was gerade lädt.', 'browser.download.alwaysOpenPanel', { fallback: true }),
-      ], 'Ob die Liste der Downloads (Strg+J) beim Beenden geleert wird, hängt vom Datenschutz-Modus ab. Die Dateien selbst bleiben immer.'));
+      group(tr('Save'), [
+        row(tr('Folder'), null, [pathEl, h('button', { class: 'btn', onClick: choose }, icon('downloads'), tr('Change'))]),
+        prefToggleRow(tr('Always ask where to save files'), tr('Otherwise everything goes straight to the folder above.'), 'browser.download.useDownloadDir', { invert: true, fallback: true }),
+        prefToggleRow(tr('Open the download list automatically'), tr('Briefly shows what’s downloading in the top right.'), 'browser.download.alwaysOpenPanel', { fallback: true }),
+      ], tr('Whether the download list (Ctrl+J) is cleared on exit depends on the privacy mode. The files themselves always stay.')));
   }
 
   /* ---------- Sprache & Übersetzen ---------- */
 
   function renderLanguage(section) {
-    if (!PRIVILEGED) return page(section, group('Sprache', [note('Funktioniert nur innerhalb von Prism.')]));
-    const LANGS = [['de-CH,de,en-US,en', 'Deutsch, dann Englisch'], ['de-CH,de', 'Nur Deutsch'], ['en-US,en,de-CH,de', 'Englisch, dann Deutsch'], ['fr-CH,fr,de-CH,de,en', 'Französisch, Deutsch, Englisch'], ['it-CH,it,de-CH,de,en', 'Italienisch, Deutsch, Englisch']];
+    if (!PRIVILEGED) return page(section, group(tr('Language'), [note(tr('Only works inside Prism.'))]));
+    const LANGS = [['en-US,en', tr('English only')], ['de-CH,de,en-US,en', tr('German, then English')], ['de-CH,de', tr('German only')], ['en-US,en,de-CH,de', tr('English, then German')], ['fr-CH,fr,de-CH,de,en', tr('French, German, English')], ['it-CH,it,de-CH,de,en', tr('Italian, German, English')]];
     const raw = S.prefs.getStringPref('intl.accept_languages', '');
     const current = raw === 'und' ? '' : raw; // „und“ = unbestimmt, kein sinnvoller Wert
-    const langSelect = h('select', { class: 'field', 'aria-label': 'Sprache für Webseiten', onChange: (e) => { S.prefs.setStringPref('intl.accept_languages', e.target.value); toast('Gespeichert'); } },
+    const langSelect = h('select', { class: 'field', 'aria-label': tr('Language for websites'), onChange: (e) => { S.prefs.setStringPref('intl.accept_languages', e.target.value); toast(tr('Saved')); } },
       LANGS.map(([v, t]) => h('option', { value: v }, t)));
     if (current && !LANGS.some(([v]) => v === current)) langSelect.prepend(h('option', { value: current }, current));
     langSelect.value = current || LANGS[0][0];
-    const spell = segmented('Rechtschreibprüfung', S.prefs.getIntPref('layout.spellcheckDefault', 1), [[0, 'Aus'], [1, 'In Textfeldern'], [2, 'Überall']],
+    const spell = segmented(tr('Spell checking'), S.prefs.getIntPref('layout.spellcheckDefault', 1), [[0, tr('Off')], [1, tr('In text fields')], [2, tr('Everywhere')]],
       (v) => S.prefs.setIntPref('layout.spellcheckDefault', v));
+    // Sprache von Prism selbst (Menüs, Einstellungen, Prism-Seiten). Firefox wechselt erst nach einem Neustart.
+    const I = window.Prism.i18n;
+    const requested = S.prefs.getStringPref('intl.locale.requested', 'en-US');
+    const restartBtn = h('button', { class: 'btn', style: 'display:none', onClick: () => {
+      const cancel = Components.classes['@mozilla.org/supports-PRBool;1'].createInstance(Components.interfaces.nsISupportsPRBool);
+      S.obs.notifyObservers(cancel, 'quit-application-requested', 'restart');
+      if (!cancel.data) S.startup.quit(S.startup.eAttemptQuit | S.startup.eRestart);
+    } }, tr('Restart now'));
+    const uiSelect = h('select', { class: 'field', 'aria-label': tr('Prism language'), onChange: (e) => {
+      S.prefs.setStringPref('intl.locale.requested', e.target.value);
+      restartBtn.style.display = '';
+      toast(tr('Restart Prism to switch the language'));
+    } }, I.languages.map(([v, label]) => h('option', { value: v }, label)));
+    uiSelect.value = requested.toLowerCase().startsWith('de') ? 'de' : 'en-US';
     return page(section,
-      group('Webseiten', [row('Bevorzugte Sprache', 'Seiten, die es in mehreren Sprachen gibt, erscheinen in dieser Reihenfolge.', langSelect)]),
-      group('Schreiben', [row('Rechtschreibprüfung', 'Rechtsklick auf ein Wort zeigt Vorschläge.', spell)]),
-      group('Übersetzen', [
-        toggleRow('Seiten übersetzen', 'features.translate', 'Läuft direkt auf deinem Computer, ohne Google. Die Sprachpakete werden beim ersten Mal geladen.'),
-      ], 'Strg+Alt+T, Strg+K → „Seite übersetzen“ oder das Übersetzen-Symbol in der Adressleiste.'));
+      group(tr('Language'), [row(tr('Prism language'), tr('Menus, settings and Prism pages. Takes effect after a restart.'), h('div', { class: 'row__control' }, uiSelect, restartBtn))]),
+      group(tr('Websites'), [row(tr('Preferred language'), tr('Sites available in several languages are shown in this order.'), langSelect)]),
+      group(tr('Writing'), [row(tr('Spell checking'), tr('Right-click a word to see suggestions.'), spell)]),
+      group(tr('Translation'), [
+        toggleRow(tr('Translate pages'), 'features.translate', tr('Runs on your computer, without Google. Language models are downloaded the first time.')),
+      ], tr('Ctrl+Alt+T, Ctrl+K → “Translate page” or the translate icon in the address bar.')));
   }
 
   /* ---------- Websites (Berechtigungen und gespeicherte Daten pro Seite) ---------- */
 
   const PERM_LABELS = {
-    camera: 'Kamera', microphone: 'Mikrofon', geo: 'Standort', 'desktop-notification': 'Benachrichtigungen',
-    'autoplay-media': 'Automatische Wiedergabe', popup: 'Pop-up-Fenster', xr: 'Virtuelle Realität', screen: 'Bildschirm teilen',
-    'persistent-storage': 'Dauerhafter Speicher', midi: 'MIDI-Geräte', 'midi-sysex': 'MIDI-Geräte (erweitert)', install: 'Add-ons installieren',
-    'storage-access': 'Zugriff auf Cookies in fremden Seiten', canvas: 'Canvas-Bilddaten auslesen', shortcuts: 'Tastenkürzel überschreiben',
-    cookie: 'Cookies', 'https-only-load-insecure': 'Nur-HTTPS-Ausnahme', trackingprotection: 'Tracking-Schutz ausgeschaltet',
-    'open-protocol-handler': 'Externe Programme öffnen', 'local-network': 'Lokales Netzwerk', speaker: 'Lautsprecher wählen',
+    camera: tr('Camera'), microphone: tr('Microphone'), geo: tr('Location'), 'desktop-notification': tr('Notifications'),
+    'autoplay-media': tr('Autoplay'), popup: tr('Pop-up windows'), xr: tr('Virtual reality'), screen: tr('Screen sharing'),
+    'persistent-storage': tr('Persistent storage'), midi: tr('MIDI devices'), 'midi-sysex': tr('MIDI devices (advanced)'), install: tr('Install add-ons'),
+    'storage-access': tr('Third-party cookie access'), canvas: tr('Read canvas image data'), shortcuts: tr('Override keyboard shortcuts'),
+    cookie: tr('Cookies'), 'https-only-load-insecure': 'Nur-HTTPS-Ausnahme', trackingprotection: tr('Tracking protection off'),
+    'open-protocol-handler': tr('Open external apps'), 'local-network': tr('Local network'), speaker: tr('Choose speakers'),
   };
   const formatBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} kB` : `${n} B`);
 
   function permissionLabel(p) {
     const P = S.perms;
-    if (p.type === 'cookie') return p.capability === P.DENY_ACTION ? 'Blockiert' : p.capability === 8 ? 'Nur bis zum Beenden' : 'Bleiben erhalten';
-    if (p.capability === P.ALLOW_ACTION) return 'Erlaubt';
-    if (p.capability === P.DENY_ACTION) return 'Blockiert';
-    if (p.capability === P.PROMPT_ACTION) return 'Immer fragen';
-    return `Wert ${p.capability}`;
+    if (p.type === 'cookie') return p.capability === P.DENY_ACTION ? tr('Blocked') : p.capability === 8 ? tr('Until exit') : tr('Kept');
+    if (p.capability === P.ALLOW_ACTION) return tr('Allowed');
+    if (p.capability === P.DENY_ACTION) return tr('Blocked');
+    if (p.capability === P.PROMPT_ACTION) return tr('Always ask');
+    return tr('Value {0}', p.capability);
   }
 
   /** Alle Ausnahmen, die einzelne Seiten bekommen haben (Schloss-Symbol in der Adressleiste) */
   function permissionEditor() {
     const listEl = h('div', {});
-    const filter = h('input', { class: 'field', type: 'search', placeholder: 'Seite suchen', 'aria-label': 'Seiten filtern', style: 'flex:1' });
+    const filter = h('input', { class: 'field', type: 'search', placeholder: tr('Search sites'), 'aria-label': tr('Filter sites'), style: 'flex:1' });
     const entries = () => S.perms.all
       .filter((p) => PERM_LABELS[p.type] && /^https?:/.test(p.principal.origin))
       .sort((a, b) => a.principal.origin.localeCompare(b.principal.origin) || a.type.localeCompare(b.type));
@@ -494,10 +510,10 @@
           h('span', { class: 'perm-type' }, PERM_LABELS[p.type]),
           h('span', { class: `perm-cap${p.capability === S.perms.DENY_ACTION ? ' is-deny' : ''}` }, permissionLabel(p)),
           h('button', {
-            class: 'icon-btn', title: 'Ausnahme entfernen', 'aria-label': `${PERM_LABELS[p.type]} für ${p.principal.origin} entfernen`,
-            onClick: () => { S.perms.removePermission(p); draw(); toast('Ausnahme entfernt'); },
+            class: 'icon-btn', title: tr('Remove exception'), 'aria-label': tr('Remove {0} for {1}', PERM_LABELS[p.type], p.principal.origin),
+            onClick: () => { S.perms.removePermission(p); draw(); toast(tr('Exception removed')); },
           }, icon('trash'))));
-      listEl.replaceChildren(...(rows.length ? rows : [note(q ? 'Keine passende Seite.' : 'Noch keine Ausnahmen. Erlaubst oder blockierst du etwas über das Schloss in der Adressleiste, erscheint es hier.')]));
+      listEl.replaceChildren(...(rows.length ? rows : [note(q ? tr('No matching site.') : tr('No exceptions yet. When you allow or block something via the lock in the address bar, it appears here.'))]));
     }
     filter.addEventListener('input', draw);
     draw();
@@ -506,71 +522,71 @@
 
   /** Gespeicherte Website-Daten (Cookies, Speicher) mit Grösse, einzeln löschbar */
   function siteDataEditor() {
-    const listEl = h('div', {}, note('Lade …'));
+    const listEl = h('div', {}, note(tr('Loading …')));
     const total = h('span', { class: 'path' }, '…');
     let SDM;
-    try { ({ SiteDataManager: SDM } = ChromeUtils.importESModule('resource:///modules/SiteDataManager.sys.mjs')); } catch (e) { return [note('Nicht verfügbar.')]; }
+    try { ({ SiteDataManager: SDM } = ChromeUtils.importESModule('resource:///modules/SiteDataManager.sys.mjs')); } catch (e) { return [note(tr('Not available.'))]; }
 
     async function load() {
       await SDM.updateSites();
       const sites = (await SDM.getSites()).sort((a, b) => b.usage - a.usage);
-      total.textContent = `${sites.length} Seiten, ${formatBytes(sites.reduce((n, s) => n + (s.usage || 0), 0))}`;
+      total.textContent = tr('{0} sites, {1}', sites.length, formatBytes(sites.reduce((n, s) => n + (s.usage || 0), 0)));
       listEl.replaceChildren(...(sites.length ? sites.slice(0, 200).map((s) => h('div', { class: 'list-item list-item--perm' },
         h('span', { class: 'perm-site' }, s.baseDomain),
-        h('span', { class: 'perm-type' }, s.cookies?.length ? `${s.cookies.length} Cookies` : ''),
+        h('span', { class: 'perm-type' }, s.cookies?.length ? tr('{0} cookies', s.cookies.length) : ''),
         h('span', { class: 'perm-cap' }, formatBytes(s.usage || 0)),
         h('button', {
-          class: 'icon-btn', title: 'Daten dieser Seite löschen', 'aria-label': `Daten von ${s.baseDomain} löschen`,
-          onClick: async () => { await SDM.remove([s.baseDomain]); toast(`${s.baseDomain}: Daten gelöscht`); load(); },
-        }, icon('trash')))) : [note('Keine Seite hat Daten gespeichert.')]));
+          class: 'icon-btn', title: tr('Clear this site’s data'), 'aria-label': tr('Clear data for {0}', s.baseDomain),
+          onClick: async () => { await SDM.remove([s.baseDomain]); toast(tr('{0}: data cleared', s.baseDomain)); load(); },
+        }, icon('trash')))) : [note(tr('No site has stored data.'))]));
     }
-    load().catch((e) => listEl.replaceChildren(note(`Fehler: ${e.message || e}`)));
-    return [row('Gespeichert', 'Cookies, Logins und Offline-Daten von Webseiten.', total), listEl];
+    load().catch((e) => listEl.replaceChildren(note(tr('Error: {0}', e.message || e))));
+    return [row(tr('Saved'), tr('Cookies, logins and offline data from websites.'), total), listEl];
   }
 
   function renderSites(section) {
-    if (!PRIVILEGED) return page(section, group('Websites', [note('Funktioniert nur innerhalb von Prism.')]));
-    const autoplay = segmented('Automatische Wiedergabe', S.prefs.getIntPref('media.autoplay.default', 1),
-      [[0, 'Erlauben'], [1, 'Ton blockieren'], [5, 'Alles blockieren']], (v) => { S.prefs.setIntPref('media.autoplay.default', v); toast('Gespeichert'); });
+    if (!PRIVILEGED) return page(section, group(tr('Websites'), [note(tr('Only works inside Prism.'))]));
+    const autoplay = segmented(tr('Autoplay'), S.prefs.getIntPref('media.autoplay.default', 1),
+      [[0, tr('Allow')], [1, tr('Block audio')], [5, tr('Block all')]], (v) => { S.prefs.setIntPref('media.autoplay.default', v); toast(tr('Saved')); });
     return page(section,
-      group('Standard für alle Seiten', [
-        row('Videos und Ton automatisch abspielen', 'Ton blockieren: Videos starten stumm oder erst nach einem Klick.', autoplay),
-        prefToggleRow('Pop-up-Fenster blockieren', 'Fenster, die Seiten ungefragt öffnen.', 'dom.disable_open_during_load', { fallback: true }),
-        prefToggleRow('Warnen, wenn Seiten Add-ons installieren wollen', null, 'xpinstall.whitelist.required', { fallback: true }),
-      ], 'Benachrichtigungen, Standort, Kamera und Mikrofon findest du unter Datenschutz.'),
-      group('Ausnahmen für einzelne Seiten', permissionEditor(), 'Neue Ausnahmen: auf das Schloss links in der Adressleiste klicken.'),
-      group('Gespeicherte Daten', siteDataEditor(), 'Was beim Beenden automatisch gelöscht wird, legt der Datenschutz-Modus fest.'));
+      group(tr('Default for all sites'), [
+        row(tr('Autoplay video and audio'), tr('Block audio: videos start muted or only after a click.'), autoplay),
+        prefToggleRow(tr('Block pop-up windows'), tr('Windows that sites open without asking.'), 'dom.disable_open_during_load', { fallback: true }),
+        prefToggleRow(tr('Warn when sites try to install add-ons'), null, 'xpinstall.whitelist.required', { fallback: true }),
+      ], tr('Notifications, location, camera and microphone are under Privacy.')),
+      group(tr('Exceptions for individual sites'), permissionEditor(), tr('New exceptions: click the lock on the left of the address bar.')),
+      group(tr('Stored data'), siteDataEditor(), tr('What is cleared automatically on exit is set by the privacy mode.')));
   }
 
   /* ---------- Netzwerk (DNS, Proxy, Zertifikate) ---------- */
 
   const DNS_PROVIDERS = [
-    ['https://base.dns.mullvad.net/dns-query', 'Mullvad mit Werbe- und Tracker-Filter'],
-    ['https://dns.mullvad.net/dns-query', 'Mullvad ohne Filter'],
-    ['https://dns.quad9.net/dns-query', 'Quad9 (Schweiz, blockiert Schadseiten)'],
-    ['https://mozilla.cloudflare-dns.com/dns-query', 'Cloudflare'],
+    ['https://base.dns.mullvad.net/dns-query', tr('Mullvad with ad and tracker filter')],
+    ['https://dns.mullvad.net/dns-query', tr('Mullvad without filter')],
+    ['https://dns.quad9.net/dns-query', tr('Quad9 (Switzerland, blocks malicious sites)')],
+    ['https://mozilla.cloudflare-dns.com/dns-query', tr('Cloudflare')],
   ];
 
   function renderNetwork(section) {
-    if (!PRIVILEGED) return page(section, group('Netzwerk', [note('Funktioniert nur innerhalb von Prism.')]));
+    if (!PRIVILEGED) return page(section, group(tr('Network'), [note(tr('Only works inside Prism.'))]));
     const P = S.prefs;
     const trrMode = P.getIntPref('network.trr.mode', 0);
     const uri = P.getStringPref('network.trr.uri', DNS_PROVIDERS[0][0]);
-    const custom = h('input', { class: 'field', type: 'url', placeholder: 'https://…/dns-query', value: DNS_PROVIDERS.some(([u]) => u === uri) ? '' : uri, 'aria-label': 'Eigener DNS-Server', hidden: DNS_PROVIDERS.some(([u]) => u === uri) });
+    const custom = h('input', { class: 'field', type: 'url', placeholder: 'https://…/dns-query', value: DNS_PROVIDERS.some(([u]) => u === uri) ? '' : uri, 'aria-label': tr('Custom DNS server'), hidden: DNS_PROVIDERS.some(([u]) => u === uri) });
     const dnsSelect = h('select', { class: 'field', 'aria-label': 'DNS-Anbieter' },
-      DNS_PROVIDERS.map(([v, t]) => h('option', { value: v }, t)), h('option', { value: 'custom' }, 'Eigener Server …'));
+      DNS_PROVIDERS.map(([v, t]) => h('option', { value: v }, t)), h('option', { value: 'custom' }, tr('Custom server …')));
     dnsSelect.value = DNS_PROVIDERS.some(([u]) => u === uri) ? uri : 'custom';
-    const setUri = (v) => { P.setStringPref('network.trr.uri', v); P.setStringPref('network.trr.custom_uri', v); toast('DNS-Server gespeichert'); };
+    const setUri = (v) => { P.setStringPref('network.trr.uri', v); P.setStringPref('network.trr.custom_uri', v); toast(tr('DNS server saved')); };
     dnsSelect.addEventListener('change', () => {
       custom.hidden = dnsSelect.value !== 'custom';
       if (dnsSelect.value !== 'custom') setUri(dnsSelect.value); else custom.focus();
     });
     custom.addEventListener('change', () => {
-      if (!/^https:\/\/[^\s]+$/.test(custom.value.trim())) { toast('Bitte eine https-Adresse eingeben'); return; }
+      if (!/^https:\/\/[^\s]+$/.test(custom.value.trim())) { toast(tr('Please enter an https address')); return; }
       setUri(custom.value.trim());
     });
-    const dnsMode = segmented('Verschlüsseltes DNS', trrMode === 3 ? 3 : trrMode === 5 ? 5 : 2,
-      [[2, 'Bevorzugt'], [3, 'Immer'], [5, 'Aus']], (v) => { P.setIntPref('network.trr.mode', v); toast(v === 3 ? 'Nur noch verschlüsseltes DNS' : v === 5 ? 'Verschlüsseltes DNS aus' : 'Verschlüsselt, mit Rückfall'); });
+    const dnsMode = segmented(tr('Encrypted DNS'), trrMode === 3 ? 3 : trrMode === 5 ? 5 : 2,
+      [[2, tr('Preferred')], [3, tr('Always')], [5, tr('Off')]], (v) => { P.setIntPref('network.trr.mode', v); toast(v === 3 ? tr('Encrypted DNS only') : v === 5 ? tr('Encrypted DNS off') : tr('Encrypted, with fallback')); });
 
     // Proxy
     const proxyType = P.getIntPref('network.proxy.type', 5);
@@ -582,40 +598,40 @@
       });
       el.addEventListener('change', () => {
         if (isInt) { const n = parseInt(el.value, 10); P.setIntPref(pref, Number.isInteger(n) && n > 0 && n < 65536 ? n : 0); } else P.setStringPref(pref, el.value.trim());
-        toast('Gespeichert');
+        toast(tr('Saved'));
       });
       return el;
     };
     const manual = h('div', { class: 'proxy-fields', hidden: proxyType !== 1 },
-      row('HTTP- und HTTPS-Proxy', null, [field('network.proxy.http', 'Adresse'), field('network.proxy.http_port', 'Port', { type: 'number', width: 'width:90px' })]),
-      row('SOCKS-Proxy (v5)', 'Z. B. für Tor oder einen SSH-Tunnel.', [field('network.proxy.socks', 'Adresse'), field('network.proxy.socks_port', 'Port', { type: 'number', width: 'width:90px' })]),
-      prefToggleRow('DNS über den SOCKS-Proxy', 'Auch Namensauflösungen laufen durch den Proxy.', 'network.proxy.socks_remote_dns'),
-      row('Kein Proxy für', 'Mit Komma getrennt, z. B. localhost, 192.168.1.0/24', field('network.proxy.no_proxies_on', 'localhost, 127.0.0.1')));
+      row(tr('HTTP and HTTPS proxy'), null, [field('network.proxy.http', tr('Address')), field('network.proxy.http_port', tr('Port'), { type: 'number', width: 'width:90px' })]),
+      row(tr('SOCKS proxy (v5)'), tr('E.g. for Tor or an SSH tunnel.'), [field('network.proxy.socks', tr('Address')), field('network.proxy.socks_port', tr('Port'), { type: 'number', width: 'width:90px' })]),
+      prefToggleRow(tr('DNS through the SOCKS proxy'), tr('Name lookups go through the proxy too.'), 'network.proxy.socks_remote_dns'),
+      row(tr('No proxy for'), tr('Comma-separated, e.g. localhost, 192.168.1.0/24'), field('network.proxy.no_proxies_on', 'localhost, 127.0.0.1')));
     const pac = h('div', { hidden: proxyType !== 2 },
-      row('Adresse der PAC-Datei', null, field('network.proxy.autoconfig_url', 'https://…/proxy.pac')));
-    const proxySeg = segmented('Proxy', [0, 1, 2, 4, 5].includes(proxyType) ? proxyType : 5,
-      [[5, 'Wie Windows'], [0, 'Keiner'], [4, 'Automatisch'], [1, 'Manuell'], [2, 'PAC-Datei']], (v) => {
+      row(tr('PAC file address'), null, field('network.proxy.autoconfig_url', 'https://…/proxy.pac')));
+    const proxySeg = segmented(tr('Proxy'), [0, 1, 2, 4, 5].includes(proxyType) ? proxyType : 5,
+      [[5, tr('Same as Windows')], [0, tr('None')], [4, tr('Automatic')], [1, tr('Manual')], [2, tr('PAC file')]], (v) => {
         P.setIntPref('network.proxy.type', v);
         if (v === 1) P.setBoolPref('network.proxy.share_proxy_settings', true);
         manual.hidden = v !== 1;
         pac.hidden = v !== 2;
-        toast('Proxy gespeichert');
+        toast(tr('Proxy saved'));
       });
 
     const openDialog = (url, name) => browserWindow()?.openDialog(url, name, 'chrome,centerscreen,resizable,dialog=no');
 
     return page(section,
       group('DNS', [
-        row('Verschlüsseltes DNS', 'Bevorzugt: fällt auf das normale DNS zurück, wenn der Server nicht erreichbar ist. Immer: ohne Rückfall.', dnsMode),
-        row('Anbieter', 'Welcher Server die Adressen von Webseiten auflöst.', [dnsSelect, custom]),
-      ], 'Manche Virenscanner und Firmennetze blockieren verschlüsseltes DNS. Dann „Bevorzugt“ lassen.'),
-      group('Proxy', [row('Verbindung', null, proxySeg), manual, pac]),
-      group('Sicherheit', [
-        row('Zertifikate', 'Zertifikate von Zertifizierungsstellen und eigene Zertifikate verwalten.',
-          h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/certManager.xhtml', 'mozilla:certmanager') }, icon('key'), 'Verwalten')),
-        row('Sicherheitsgeräte', 'Smartcards und Hardware-Schlüssel (PKCS#11).',
-          h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/device_manager.xhtml', 'mozilla:devicemanager') }, icon('key'), 'Verwalten')),
-        prefToggleRow('Zertifikate online prüfen (OCSP)', 'Fragt nach, ob ein Zertifikat zurückgezogen wurde.', 'security.OCSP.enabled', { fallback: true }),
+        row(tr('Encrypted DNS'), tr('Preferred: falls back to normal DNS if the server can’t be reached. Always: no fallback.'), dnsMode),
+        row(tr('Provider'), tr('Which server resolves website addresses.'), [dnsSelect, custom]),
+      ], tr('Some antivirus programs and company networks block encrypted DNS. In that case keep “Preferred”.')),
+      group(tr('Proxy'), [row(tr('Connection'), null, proxySeg), manual, pac]),
+      group(tr('Security'), [
+        row(tr('Certificates'), tr('Manage certificate authorities and your own certificates.'),
+          h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/certManager.xhtml', 'mozilla:certmanager') }, icon('key'), tr('Manage'))),
+        row(tr('Security devices'), tr('Smart cards and hardware keys (PKCS#11).'),
+          h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/device_manager.xhtml', 'mozilla:devicemanager') }, icon('key'), tr('Manage'))),
+        prefToggleRow(tr('Check certificates online (OCSP)'), tr('Asks whether a certificate has been revoked.'), 'security.OCSP.enabled', { fallback: true }),
       ]));
   }
 
@@ -624,9 +640,9 @@
   const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.2, 1.33, 1.5, 1.7, 2];
 
   function renderBrowsing(section) {
-    if (!PRIVILEGED) return page(section, group('Bedienung', [note('Funktioniert nur innerhalb von Prism.')]));
+    if (!PRIVILEGED) return page(section, group(tr('Browsing'), [note(tr('Only works inside Prism.'))]));
     const P = S.prefs;
-    const zoomSelect = h('select', { class: 'field', 'aria-label': 'Standard-Zoom', disabled: true },
+    const zoomSelect = h('select', { class: 'field', 'aria-label': tr('Default zoom'), disabled: true },
       ZOOMS.map((z) => h('option', { value: String(z) }, `${Math.round(z * 100)} %`)));
     (async () => {
       const { ZoomUI } = ChromeUtils.importESModule('resource:///modules/ZoomUI.sys.mjs');
@@ -638,48 +654,48 @@
     zoomSelect.addEventListener('change', () => {
       const cps2 = Components.classes['@mozilla.org/content-pref/service;1'].getService(Components.interfaces.nsIContentPrefService2);
       cps2.setGlobal('browser.content.full-zoom', Number(zoomSelect.value), Components.utils.createLoadContext(), {
-        handleCompletion: () => toast(`Standard-Zoom: ${Math.round(Number(zoomSelect.value) * 100)} %`), handleError: () => toast('Hat nicht geklappt'),
+        handleCompletion: () => toast(tr('Default zoom: {0} %', Math.round(Number(zoomSelect.value) * 100))), handleError: () => toast(tr('That didn’t work')),
       });
     });
 
     const sizeRow = (label, hint, pref, sizes) => {
       const sel = h('select', { class: 'field', 'aria-label': label }, sizes.map(([v, t]) => h('option', { value: String(v) }, t)));
       sel.value = String(P.getIntPref(pref, sizes[0][0]));
-      sel.addEventListener('change', () => { P.setIntPref(pref, Number(sel.value)); toast('Gespeichert'); });
+      sel.addEventListener('change', () => { P.setIntPref(pref, Number(sel.value)); toast(tr('Saved')); });
       return row(label, hint, sel);
     };
-    const sizes = [12, 14, 16, 18, 20, 22, 24].map((n) => [n, `${n} px${n === 16 ? ' (Standard)' : ''}`]);
-    const minSizes = [[0, 'Keine'], ...[9, 10, 11, 12, 14, 16, 18].map((n) => [n, `${n} px`])];
+    const sizes = [12, 14, 16, 18, 20, 22, 24].map((n) => [n, tr(n === 16 ? '{0} px (default)' : '{0} px', n)]);
+    const minSizes = [[0, tr('None')], ...[9, 10, 11, 12, 14, 16, 18].map((n) => [n, `${n} px`])];
 
-    const hwAccel = toggle('Hardwarebeschleunigung', !P.getBoolPref('layers.acceleration.disabled', false), (v) => {
+    const hwAccel = toggle(tr('Hardware acceleration'), !P.getBoolPref('layers.acceleration.disabled', false), (v) => {
       P.setBoolPref('browser.preferences.defaultPerformanceSettings.enabled', false);
       P.setBoolPref('layers.acceleration.disabled', !v);
-      toast('Gilt nach einem Neustart von Prism');
+      toast(tr('Takes effect after restarting Prism'));
     });
 
     return page(section,
-      group('Zoom und Schrift', [
-        row('Standard-Zoom', 'Für alle Seiten. Einzelne Seiten merken sich ihren eigenen Zoom (Strg + Mausrad).', zoomSelect),
-        prefToggleRow('Nur Text zoomen', 'Bilder behalten ihre Grösse.', 'browser.zoom.full', { invert: true, fallback: true }),
-        sizeRow('Schriftgrösse', 'Wenn eine Seite keine eigene Grösse vorgibt.', 'font.size.variable.x-western', sizes),
-        sizeRow('Mindestgrösse', 'Kleinere Schrift wird auf diese Grösse vergrössert.', 'font.minimum-size.x-western', minSizes),
+      group(tr('Zoom and fonts'), [
+        row(tr('Default zoom'), tr('For all sites. Individual sites remember their own zoom (Ctrl + mouse wheel).'), zoomSelect),
+        prefToggleRow(tr('Zoom text only'), tr('Images keep their size.'), 'browser.zoom.full', { invert: true, fallback: true }),
+        sizeRow(tr('Font size'), tr('When a site doesn’t set its own size.'), 'font.size.variable.x-western', sizes),
+        sizeRow(tr('Minimum size'), tr('Smaller text is enlarged to this size.'), 'font.minimum-size.x-western', minSizes),
       ]),
-      group('Bedienung', [
-        prefToggleRow('Weiches Scrollen', null, 'general.smoothScroll', { fallback: true }),
-        prefToggleRow('Scrollen mit dem Mausrad-Klick', 'Mittlere Maustaste gedrückt halten und Maus bewegen.', 'general.autoScroll', { fallback: true }),
-        prefToggleRow('Strg+Tab nach letzter Nutzung', 'Wechselt zum zuletzt benutzten Tab statt zum nächsten.', 'browser.ctrlTab.sortByRecentlyUsed'),
-        prefToggleRow('Beim Tippen auf der Seite suchen', 'Einfach lostippen, ohne Strg+F.', 'accessibility.typeaheadfind'),
-        prefToggleRow('Textcursor auf Seiten (F7)', 'Mit den Pfeiltasten durch Text gehen und markieren.', 'accessibility.browsewithcaret'),
-        prefToggleRow('Medientasten der Tastatur', 'Play/Pause steuert Videos und Musik in Prism.', 'media.hardwaremediakeys.enabled', { fallback: true }),
-        prefToggleRow('Bild-im-Bild-Knopf auf Videos', 'Video in einem kleinen, schwebenden Fenster weiterschauen.', 'media.videocontrols.picture-in-picture.video-toggle.enabled', { fallback: true }),
-        prefToggleRow('PDFs in Prism öffnen', 'Sonst öffnet sich das PDF-Programm von Windows.', 'pdfjs.disabled', { invert: true, fallback: false }),
+      group(tr('Browsing'), [
+        prefToggleRow(tr('Smooth scrolling'), null, 'general.smoothScroll', { fallback: true }),
+        prefToggleRow(tr('Scroll with middle click'), tr('Hold the middle mouse button and move the mouse.'), 'general.autoScroll', { fallback: true }),
+        prefToggleRow(tr('Ctrl+Tab in recently used order'), tr('Switches to the last used tab instead of the next one.'), 'browser.ctrlTab.sortByRecentlyUsed'),
+        prefToggleRow(tr('Search for text when you start typing'), tr('Just start typing, no Ctrl+F needed.'), 'accessibility.typeaheadfind'),
+        prefToggleRow(tr('Caret browsing (F7)'), tr('Move through text and select it with the arrow keys.'), 'accessibility.browsewithcaret'),
+        prefToggleRow(tr('Keyboard media keys'), tr('Play/Pause controls videos and music in Prism.'), 'media.hardwaremediakeys.enabled', { fallback: true }),
+        prefToggleRow(tr('Picture-in-picture button on videos'), tr('Keep watching in a small floating window.'), 'media.videocontrols.picture-in-picture.video-toggle.enabled', { fallback: true }),
+        prefToggleRow(tr('Open PDFs in Prism'), tr('Otherwise the Windows PDF app opens.'), 'pdfjs.disabled', { invert: true, fallback: false }),
       ]),
-      group('Warnungen', [
-        prefToggleRow('Vor dem Schliessen mehrerer Tabs warnen', null, 'browser.tabs.warnOnClose'),
-        prefToggleRow('Vor dem Beenden mit Strg+Q warnen', null, 'browser.warnOnQuitShortcut', { fallback: true }),
+      group(tr('Warnings'), [
+        prefToggleRow(tr('Warn before closing multiple tabs'), null, 'browser.tabs.warnOnClose'),
+        prefToggleRow(tr('Warn before quitting with Ctrl+Q'), null, 'browser.warnOnQuitShortcut', { fallback: true }),
       ]),
-      group('Leistung', [
-        row('Hardwarebeschleunigung', 'Nutzt die Grafikkarte. Nur ausschalten, wenn Seiten flackern oder schwarz bleiben.', hwAccel),
+      group(tr('Performance'), [
+        row(tr('Hardware acceleration'), tr('Uses the graphics card. Only turn off if pages flicker or stay black.'), hwAccel),
       ]));
   }
 
@@ -708,8 +724,8 @@
       workspaces: workspaceList(),
       keys,
       stayLoggedIn: cookieOrigins(),
-    }, `prism-sicherung-${new Date().toISOString().slice(0, 10)}.json`);
-    toast('Sicherung exportiert');
+    }, `prism-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    toast(tr('Backup exported'));
   }
 
   async function importBackup() {
@@ -720,10 +736,10 @@
       data = JSON.parse(await file.text());
       if (!data || data.prismBackup !== 1) throw new Error();
     } catch {
-      toast('Diese Datei ist keine Prism-Sicherung');
+      toast(tr('This file is not a Prism backup'));
       return;
     }
-    if (!confirm('Alle Prism-Einstellungen durch die Sicherung ersetzen?')) return;
+    if (!confirm(tr('Replace all Prism settings with the backup?'))) return;
     // Jeder Teil wird geprüft: nur bekannte Felder und Typen werden übernommen
     if (data.theme && typeof data.theme === 'object') theme.replace(data.theme);
     if (Array.isArray(data.themes)) {
@@ -746,7 +762,7 @@
         S.perms.addFromPrincipal(S.scriptSecurityManager.createContentPrincipalFromOrigin(origin), 'cookie', S.perms.ALLOW_ACTION);
       }
     }
-    toast('Sicherung importiert');
+    toast(tr('Backup imported'));
     renderSection();
   }
 
@@ -766,41 +782,41 @@
   }
 
   function renderThemes(section) {
-    const nameInput = h('input', { class: 'field', type: 'text', value: state.name, maxlength: '40', 'aria-label': 'Name des Themes' });
-    const saveRow = row('Aktuelles Theme speichern', 'Speichert alle Einstellungen unter diesem Namen in „Meine Themes“',
+    const nameInput = h('input', { class: 'field', type: 'text', value: state.name, maxlength: '40', 'aria-label': tr('Theme name') });
+    const saveRow = row(tr('Save current theme'), tr('Saves all settings under this name in “My themes”'),
       [nameInput, h('button', {
         class: 'btn btn--primary',
-        onClick: () => { const n = theme.saveToLibrary(nameInput.value); toast(`„${n}“ gespeichert`); renderSection(); },
-      }, icon('save'), 'Speichern')]);
+        onClick: () => { const n = theme.saveToLibrary(nameInput.value); toast(tr('“{0}” saved', n)); renderSection(); },
+      }, icon('save'), tr('Save'))]);
 
     const mine = theme.library();
     const mineGallery = h('div', { class: 'gallery' }, mine.length
       ? mine.map((entry) => h('div', { class: 'card', 'aria-pressed': String(entry.theme.name === state.name) },
-        h('button', { class: 'card__hit', style: 'all:unset;cursor:pointer;display:block', title: `${entry.theme.name} anwenden`, onClick: () => { theme.applyFromLibrary(entry.id); toast(`„${entry.theme.name}“ aktiv`); } },
+        h('button', { class: 'card__hit', style: 'all:unset;cursor:pointer;display:block', title: `${entry.theme.name} anwenden`, onClick: () => { theme.applyFromLibrary(entry.id); toast(tr('“{0}” active', entry.theme.name)); } },
           themeArt(theme.normalize(entry.theme)),
           h('div', { class: 'card__label' }, h('span', {}, entry.theme.name))),
         h('button', {
-          class: 'card__remove', title: 'Löschen', 'aria-label': `${entry.theme.name} löschen`,
-          onClick: () => { if (confirm(`Theme „${entry.theme.name}“ löschen?`)) { theme.removeFromLibrary(entry.id); renderSection(); } },
+          class: 'card__remove', title: tr('Delete'), 'aria-label': tr('Delete {0}', entry.theme.name),
+          onClick: () => { if (confirm(tr('Delete theme “{0}”?', entry.theme.name))) { theme.removeFromLibrary(entry.id); renderSection(); } },
         }, icon('x'))))
-      : h('p', { class: 'empty', style: 'grid-column:1/-1;padding:16px 0' }, 'Noch keine eigenen Themes. Passe alles an und speichere es oben.'));
+      : h('p', { class: 'empty', style: 'grid-column:1/-1;padding:16px 0' }, tr('No themes of your own yet. Customize everything and save it above.')));
 
     const presetGallery = h('div', { class: 'gallery' }, theme.PRESETS.map((preset) => {
       const t = theme.normalize(preset);
       return h('button', {
         class: 'card', 'aria-pressed': String(state.name === preset.name),
-        onClick: () => { theme.replace(preset); toast(`Vorlage „${preset.name}“ aktiv`); },
+        onClick: () => { theme.replace(preset); toast(tr('Preset “{0}” active', preset.name)); },
       }, themeArt(t), h('div', { class: 'card__label' }, h('span', {}, preset.name)));
     }));
 
     return page(section,
-      group('Dein Theme', [saveRow]),
-      group('Meine Themes', [mineGallery]),
-      group('Vorlagen', [presetGallery], 'Eine Vorlage ersetzt alle aktuellen Einstellungen. Speichere dein Theme vorher, wenn du es behalten willst.'),
-      group('Teilen', [row('Als Datei', 'Themes als .json exportieren oder von jemand anderem importieren', [
-        h('button', { class: 'btn', onClick: exportTheme }, icon('download'), 'Exportieren'),
-        h('button', { class: 'btn', onClick: importTheme }, icon('upload'), 'Importieren'),
-      ])], 'Eigene Schriften und Bilder sind nicht in der Datei enthalten, nur ihre Namen.'));
+      group(tr('Your theme'), [saveRow]),
+      group(tr('My themes'), [mineGallery]),
+      group(tr('Presets'), [presetGallery], tr('A preset replaces all current settings. Save your theme first if you want to keep it.')),
+      group(tr('Share'), [row(tr('As a file'), tr('Export themes as .json or import them from someone else'), [
+        h('button', { class: 'btn', onClick: exportTheme }, icon('download'), tr('Export')),
+        h('button', { class: 'btn', onClick: importTheme }, icon('upload'), tr('Import')),
+      ])], tr('Custom fonts and images are not included in the file, only their names.')));
   }
 
   function exportTheme() {
@@ -820,12 +836,12 @@
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!data || typeof data !== 'object' || !data.colors) throw new Error('kein Prism-Theme');
+      if (!data || typeof data !== 'object' || !data.colors) throw new Error(tr('not a Prism theme'));
       const name = theme.addToLibrary(data); // normalize() übernimmt nur bekannte Felder
-      toast(`„${name}“ zu „Meine Themes“ hinzugefügt`);
+      toast(tr('“{0}” added to “My themes”', name));
       renderSection();
     } catch {
-      toast('Diese Datei ist kein gültiges Prism-Theme');
+      toast(tr('This file is not a valid Prism theme'));
     }
   }
 
@@ -834,21 +850,21 @@
   function renderLook(section) {
     const pct = (v) => `${Math.round(v * 100)} %`;
     return page(section,
-      group('Farben', [
+      group(tr('Colors'), [
         accentRow(),
-        colorRow('Hintergrund', 'colors.base', 'Fensterrahmen und Tab-Leiste'),
-        colorRow('Flächen', 'colors.surface', 'Adressleiste, Menüs, Einstellungen'),
-        colorRow('Text', 'colors.text'),
+        colorRow(tr('Background'), 'colors.base', tr('Window frame and tab bar')),
+        colorRow(tr('Surfaces'), 'colors.surface', tr('Address bar, menus, settings')),
+        colorRow(tr('Text'), 'colors.text'),
       ]),
-      group('Glas', [
-        toggleRow('Glas in den Leisten', 'glass.chrome', 'Das Hintergrundbild scheint durch Tabs und Adressleiste'),
-        rangeRow('Abdunkeln der Leisten', 'glass.tint', { min: 0.2, max: 0.95, step: 0.05, format: pct }),
-        rangeRow('Unschärfe', 'glass.blur', { min: 0, max: 60, format: (v) => `${v} px` }),
-        rangeRow('Glas-Deckkraft', 'glass.opacity', { min: 0, max: 0.3, step: 0.01, format: pct, hint: 'Kacheln, Suchfeld, Knöpfe' }),
+      group(tr('Glass'), [
+        toggleRow(tr('Glass toolbars'), 'glass.chrome', tr('The wallpaper shows through tabs and address bar')),
+        rangeRow(tr('Toolbar dimming'), 'glass.tint', { min: 0.2, max: 0.95, step: 0.05, format: pct }),
+        rangeRow(tr('Blur'), 'glass.blur', { min: 0, max: 60, format: (v) => `${v} px` }),
+        rangeRow('Glas-Deckkraft', 'glass.opacity', { min: 0, max: 0.3, step: 0.01, format: pct, hint: tr('Tiles, search field, buttons') }),
       ]),
-      group('Form', [
-        rangeRow('Rundungen', 'radius', { min: 0, max: 22, format: (v) => `${v} px` }),
-        segmentRow('Abstände', 'density', [['compact', 'Kompakt'], ['normal', 'Normal'], ['spacious', 'Luftig']]),
+      group(tr('Shape'), [
+        rangeRow(tr('Corner radius'), 'radius', { min: 0, max: 22, format: (v) => `${v} px` }),
+        segmentRow(tr('Spacing'), 'density', [['compact', tr('Compact')], ['normal', tr('Normal')], ['spacious', tr('Airy')]]),
       ]));
   }
 
@@ -861,9 +877,9 @@
       assets.fontFamily(document, `asset:${f.id}`, '').then((family) => { if (family) sample.style.fontFamily = family; });
       return h('div', { class: 'list-item list-item--simple' }, sample,
         h('button', {
-          class: 'icon-btn', title: 'Löschen', 'aria-label': `${f.name} löschen`,
+          class: 'icon-btn', title: tr('Delete'), 'aria-label': tr('Delete {0}', f.name),
           onClick: async () => {
-            if (!confirm(`Schrift „${f.name}“ löschen? Bereiche, die sie nutzen, wechseln zur Standardschrift.`)) return;
+            if (!confirm(tr('Delete font “{0}”? Areas using it switch to the default font.', f.name))) return;
             const ref = `asset:${f.id}`;
             const t = theme.get();
             const patch = { fonts: {} };
@@ -884,38 +900,38 @@
           const entry = await assets.put(file, 'font');
           if (!(await assets.loadFont(document, entry.id))) {
             await assets.remove(entry.id);
-            toast('Diese Schrift-Datei konnte nicht gelesen werden');
+            toast(tr('This font file couldn’t be read'));
             return;
           }
-          toast(`Schrift „${entry.name}“ hinzugefügt`);
+          toast(tr('Font “{0}” added', entry.name));
           renderSection();
         } catch (err) { toast(err.message); }
       },
-    }, icon('upload'), 'Schrift hochladen');
+    }, icon('upload'), tr('Upload font'));
 
     return page(section,
-      group('Verwendung', [
-        fontRow('Oberfläche', 'fonts.ui', { sample: 'Tabs Aa' }),
-        fontRow('Uhr', 'fonts.clock', { allowInherit: true, sample: '12:30' }),
-        fontRow('Begrüssung', 'fonts.greeting', { allowInherit: true, sample: 'Hallo' }),
+      group(tr('Usage'), [
+        fontRow(tr('Interface'), 'fonts.ui', { sample: 'Tabs Aa' }),
+        fontRow(tr('Clock'), 'fonts.clock', { allowInherit: true, sample: '12:30' }),
+        fontRow(tr('Greeting'), 'fonts.greeting', { allowInherit: true, sample: tr('Hello') }),
       ]),
-      group('Eigene Schriften', [
-        ...(items.length ? items : [h('p', { class: 'empty', style: 'padding:18px' }, 'Noch keine eigenen Schriften.')]),
+      group(tr('Custom fonts'), [
+        ...(items.length ? items : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No custom fonts yet.'))]),
         h('div', { class: 'list-foot' }, upload),
-      ], 'Unterstützt: TTF, OTF, WOFF, WOFF2. Die Dateien bleiben lokal auf deinem Computer.'));
+      ], tr('Supported: TTF, OTF, WOFF, WOFF2. The files stay on your computer.')));
   }
 
   /* ---------- Tabs ---------- */
 
   function renderTabs(section) {
     return page(section,
-      group('Tabs', [
-        segmentRow('Position', 'tabs.position', [['top', 'Oben'], ['side', 'Seitlich']]),
-        segmentRow('Stil', 'tabs.style', [['pill', 'Schwebend'], ['classic', 'Klassisch'], ['minimal', 'Minimal']], 'Schwebend: abgerundete Pillen mit Abstand'),
-        rangeRow('Breite', 'tabs.width', { min: 120, max: 320, step: 10, format: (v) => `${v} px`, hint: 'Nur bei Tabs oben' }),
-        segmentRow('Schliessen-Knopf', 'tabs.closeButton', [['always', 'Immer'], ['hover', 'Beim Drüberfahren']]),
-        toggleRow('Leuchten am aktiven Tab', 'tabs.glow'),
-      ], 'Knöpfe in der Toolbar verschieben: Rechtsklick auf die Toolbar → „Symbolleiste anpassen“.'));
+      group(tr('Tabs'), [
+        segmentRow(tr('Position'), 'tabs.position', [['top', tr('Top')], ['side', tr('Side')]]),
+        segmentRow(tr('Style'), 'tabs.style', [['pill', tr('Floating')], ['classic', tr('Classic')], ['minimal', tr('Minimal')]], tr('Floating: rounded pills with spacing')),
+        rangeRow(tr('Width'), 'tabs.width', { min: 120, max: 320, step: 10, format: (v) => `${v} px`, hint: tr('Only with tabs on top') }),
+        segmentRow(tr('Close button'), 'tabs.closeButton', [['always', tr('Always')], ['hover', tr('On hover')]]),
+        toggleRow(tr('Glow on the active tab'), 'tabs.glow'),
+      ], tr('To move toolbar buttons: right-click the toolbar → “Customize Toolbar”.')));
   }
 
   /* ---------- Startseite ---------- */
@@ -925,29 +941,29 @@
     fillWallpapers(gallery);
 
     return page(section,
-      group('Layout', [
-        segmentRow('Ausrichtung', 'home.align', [['center', 'Mitte'], ['top', 'Oben']]),
+      group(tr('Layout'), [
+        segmentRow(tr('Alignment'), 'home.align', [['center', tr('Center')], ['top', tr('Top')]]),
       ]),
-      group('Hintergrund', [
+      group(tr('Background'), [
         gallery,
-        rangeRow('Abdunkeln', 'home.dim', { min: 0, max: 0.85, step: 0.05, format: (v) => `${Math.round(v * 100)} %` }),
-        rangeRow('Unschärfe', 'home.blur', { min: 0, max: 40, format: (v) => `${v} px` }),
+        rangeRow(tr('Dimming'), 'home.dim', { min: 0, max: 0.85, step: 0.05, format: (v) => `${Math.round(v * 100)} %` }),
+        rangeRow(tr('Blur'), 'home.blur', { min: 0, max: 40, format: (v) => `${v} px` }),
       ]),
-      group('Suche', [
-        toggleRow('Suchfeld anzeigen', 'home.search.show', 'Sucht mit DuckDuckGo'),
-        segmentRow('Stil', 'home.search.style', [['glass', 'Glas'], ['solid', 'Fläche'], ['outline', 'Umriss']]),
-        rangeRow('Breite', 'home.search.width', { min: 320, max: 900, step: 10, format: (v) => `${v} px` }),
-        textRow('Platzhalter', 'home.search.placeholder', { maxlength: 50 }),
+      group(tr('Search'), [
+        toggleRow(tr('Show search field'), 'home.search.show', tr('Searches with DuckDuckGo')),
+        segmentRow(tr('Style'), 'home.search.style', [['glass', tr('Glass')], ['solid', tr('Filled')], ['outline', tr('Outline')]]),
+        rangeRow(tr('Width'), 'home.search.width', { min: 320, max: 900, step: 10, format: (v) => `${v} px` }),
+        textRow(tr('Placeholder'), 'home.search.placeholder', { maxlength: 50 }),
       ]),
-      group('Shortcuts: Darstellung', [
-        toggleRow('Shortcuts anzeigen', 'home.tiles.show'),
-        segmentRow('Form', 'home.tiles.shape', [['rounded', 'Abgerundet'], ['circle', 'Rund'], ['square', 'Eckig']]),
-        rangeRow('Grösse', 'home.tiles.size', { min: 64, max: 160, step: 4, format: (v) => `${v} px` }),
-        rangeRow('Pro Zeile', 'home.tiles.columns', { min: 0, max: 10, format: (v) => (v ? String(v) : 'Auto') }),
-        toggleRow('Namen anzeigen', 'home.tiles.labels'),
-        toggleRow('Glas-Kachel', 'home.tiles.glass', 'Aus: nur das Bild bzw. der Buchstabe'),
+      group(tr('Shortcuts: appearance'), [
+        toggleRow(tr('Show shortcuts'), 'home.tiles.show'),
+        segmentRow(tr('Shape'), 'home.tiles.shape', [['rounded', tr('Rounded')], ['circle', tr('Round')], ['square', tr('Square')]]),
+        rangeRow(tr('Size'), 'home.tiles.size', { min: 64, max: 160, step: 4, format: (v) => `${v} px` }),
+        rangeRow(tr('Per row'), 'home.tiles.columns', { min: 0, max: 10, format: (v) => (v ? String(v) : tr('Auto')) }),
+        toggleRow(tr('Show names'), 'home.tiles.labels'),
+        toggleRow('Glas-Kachel', 'home.tiles.glass', tr('Off: only the image or letter')),
       ]),
-      group('Shortcuts', shortcutEditor(), 'Klick auf das Bild links, um ein eigenes Bild zu wählen.'));
+      group(tr('Shortcuts'), shortcutEditor(), tr('Click the image on the left to choose your own.')));
   }
 
   async function fillWallpapers(gallery) {
@@ -955,7 +971,7 @@
     const items = Object.entries(theme.GRADIENTS).map(([id, g]) => ({ id: `gradient:${id}`, name: g.name }));
     try {
       const files = await (await fetch('../assets/backgrounds/list.json')).json();
-      files.forEach((file, i) => items.push({ id: `builtin:${file}`, name: `Bild ${i + 1}` }));
+      files.forEach((file, i) => items.push({ id: `builtin:${file}`, name: tr('Image {0}', i + 1) }));
     } catch { /* keine mitgelieferten Bilder */ }
     for (const a of assets.list('wallpaper')) items.push({ id: `asset:${a.id}`, name: a.name, assetId: a.id });
 
@@ -973,7 +989,7 @@
           },
         }, art, h('div', { class: 'card__label' }, h('span', {}, item.name))),
         item.assetId ? h('button', {
-          class: 'card__remove', title: 'Löschen', 'aria-label': `${item.name} löschen`,
+          class: 'card__remove', title: tr('Delete'), 'aria-label': tr('Delete {0}', item.name),
           onClick: async () => {
             if (theme.get().home.wallpaper === item.id) save('home.wallpaper', theme.DEFAULTS.home.wallpaper);
             await cleanupAsset(item.assetId);
@@ -993,10 +1009,10 @@
           save('home.wallpaper', `asset:${entry.id}`);
           state = theme.get();
           fillWallpapers(gallery);
-          toast('Hintergrund hinzugefügt');
+          toast(tr('Background added'));
         } catch (err) { toast(err.message); }
       },
-    }, icon('image'), 'Eigenes Bild'));
+    }, icon('image'), tr('Custom image')));
     gallery.replaceChildren(...cards);
   }
 
@@ -1008,7 +1024,7 @@
 
     function draw() {
       listEl.replaceChildren(...items.map((sc, index) => {
-        const thumb = h('button', { class: 'thumb', title: 'Bild wählen', 'aria-label': 'Bild wählen' }, (sc.name || '?').slice(0, 1).toUpperCase());
+        const thumb = h('button', { class: 'thumb', title: tr('Choose image'), 'aria-label': tr('Choose image') }, (sc.name || '?').slice(0, 1).toUpperCase());
         const imageId = assets.refId(sc.icon);
         if (imageId) assets.url(imageId).then((src) => { if (src) thumb.replaceChildren(h('img', { src, alt: '' })); });
         thumb.addEventListener('click', async () => {
@@ -1026,22 +1042,22 @@
 
         return h('div', { class: 'list-item' },
           thumb,
-          h('input', { class: 'field', type: 'text', value: sc.name, placeholder: 'Name', maxlength: '40', 'aria-label': 'Name', onChange: (e) => { sc.name = e.target.value.trim(); commit(); draw(); } }),
-          h('input', { class: 'field', type: 'url', value: sc.url, placeholder: 'https://…', 'data-field': 'url', 'aria-label': 'Adresse', onChange: (e) => { sc.url = e.target.value.trim(); commit(); } }),
+          h('input', { class: 'field', type: 'text', value: sc.name, placeholder: tr('Name'), maxlength: '40', 'aria-label': tr('Name'), onChange: (e) => { sc.name = e.target.value.trim(); commit(); draw(); } }),
+          h('input', { class: 'field', type: 'url', value: sc.url, placeholder: 'https://…', 'data-field': 'url', 'aria-label': tr('Address'), onChange: (e) => { sc.url = e.target.value.trim(); commit(); } }),
           h('div', { class: 'item-actions' },
-            imageId ? h('button', { class: 'icon-btn', title: 'Bild entfernen', 'aria-label': 'Bild entfernen', onClick: async () => { sc.icon = ''; commit(); await cleanupAsset(imageId); draw(); } }, icon('image')) : null,
-            h('button', { class: 'icon-btn', title: 'Nach oben', 'aria-label': 'Nach oben', disabled: index === 0, onClick: () => { items.splice(index - 1, 0, items.splice(index, 1)[0]); commit(); draw(); } }, icon('up')),
-            h('button', { class: 'icon-btn', title: 'Nach unten', 'aria-label': 'Nach unten', disabled: index === items.length - 1, onClick: () => { items.splice(index + 1, 0, items.splice(index, 1)[0]); commit(); draw(); } }, icon('down')),
-            h('button', { class: 'icon-btn', title: 'Entfernen', 'aria-label': 'Entfernen', onClick: async () => { const [gone] = items.splice(index, 1); commit(); await cleanupAsset(assets.refId(gone.icon)); draw(); } }, icon('trash'))));
+            imageId ? h('button', { class: 'icon-btn', title: tr('Remove image'), 'aria-label': tr('Remove image'), onClick: async () => { sc.icon = ''; commit(); await cleanupAsset(imageId); draw(); } }, icon('image')) : null,
+            h('button', { class: 'icon-btn', title: tr('Move up'), 'aria-label': tr('Move up'), disabled: index === 0, onClick: () => { items.splice(index - 1, 0, items.splice(index, 1)[0]); commit(); draw(); } }, icon('up')),
+            h('button', { class: 'icon-btn', title: tr('Move down'), 'aria-label': tr('Move down'), disabled: index === items.length - 1, onClick: () => { items.splice(index + 1, 0, items.splice(index, 1)[0]); commit(); draw(); } }, icon('down')),
+            h('button', { class: 'icon-btn', title: tr('Remove'), 'aria-label': tr('Remove'), onClick: async () => { const [gone] = items.splice(index, 1); commit(); await cleanupAsset(assets.refId(gone.icon)); draw(); } }, icon('trash'))));
       }));
-      if (!items.length) listEl.append(h('p', { class: 'empty', style: 'padding:18px' }, 'Keine Shortcuts.'));
+      if (!items.length) listEl.append(h('p', { class: 'empty', style: 'padding:18px' }, tr('No shortcuts.')));
     }
     draw();
 
     const add = h('button', {
       class: 'btn',
       onClick: () => { items.push({ name: '', url: '', icon: '' }); draw(); listEl.querySelector('.list-item:last-child input')?.focus(); },
-    }, icon('plus'), 'Shortcut hinzufügen');
+    }, icon('plus'), tr('Add shortcut'));
 
     return [listEl, h('div', { class: 'list-foot' }, add)];
   }
@@ -1050,33 +1066,33 @@
 
   function renderClock(section) {
     return page(section,
-      group('Uhr', [
-        toggleRow('Uhr anzeigen', 'clock.show'),
-        toggleRow('Liquid Glass', 'clock.glass', 'Das Hintergrundbild scheint durch die Ziffern'),
-        segmentRow('Format', 'clock.format24', [[true, '24 h'], [false, '12 h']]),
-        toggleRow('Sekunden', 'clock.seconds'),
-        toggleRow('Datum darunter', 'clock.date'),
+      group(tr('Clock'), [
+        toggleRow(tr('Show clock'), 'clock.show'),
+        toggleRow(tr('Liquid Glass'), 'clock.glass', tr('The wallpaper shows through the digits')),
+        segmentRow(tr('Format'), 'clock.format24', [[true, '24 h'], [false, '12 h']]),
+        toggleRow(tr('Seconds'), 'clock.seconds'),
+        toggleRow(tr('Date below'), 'clock.date'),
       ]),
-      group('Uhr: Schrift', [
-        fontRow('Schrift', 'fonts.clock', { allowInherit: true, sample: '12:30' }),
-        rangeRow('Grösse', 'clock.size', { min: 40, max: 180, step: 5, format: (v) => `${v} %` }),
-        rangeRow('Stärke', 'clock.weight', { min: 100, max: 900, step: 100, format: (v) => String(v) }),
-        rangeRow('Buchstabenabstand', 'clock.spacing', { min: -10, max: 20, format: (v) => `${v}` }),
-        optionalColorRow('Farbe', 'clock.color', 'Gilt, wenn Liquid Glass aus ist'),
+      group(tr('Clock: font'), [
+        fontRow(tr('Font'), 'fonts.clock', { allowInherit: true, sample: '12:30' }),
+        rangeRow(tr('Size'), 'clock.size', { min: 40, max: 180, step: 5, format: (v) => `${v} %` }),
+        rangeRow(tr('Weight'), 'clock.weight', { min: 100, max: 900, step: 100, format: (v) => String(v) }),
+        rangeRow(tr('Letter spacing'), 'clock.spacing', { min: -10, max: 20, format: (v) => `${v}` }),
+        optionalColorRow(tr('Color'), 'clock.color', tr('Applies when Liquid Glass is off')),
       ]),
-      group('Begrüssung', [
-        toggleRow('Begrüssung anzeigen', 'greeting.show'),
-        toggleRow('Liquid Glass', 'greeting.glass'),
-        fontRow('Schrift', 'fonts.greeting', { allowInherit: true, sample: 'Hallo' }),
-        rangeRow('Grösse', 'greeting.size', { min: 50, max: 200, step: 5, format: (v) => `${v} %` }),
-        rangeRow('Stärke', 'greeting.weight', { min: 100, max: 900, step: 100, format: (v) => String(v) }),
-        optionalColorRow('Farbe', 'greeting.color'),
+      group(tr('Greeting'), [
+        toggleRow(tr('Show greeting'), 'greeting.show'),
+        toggleRow(tr('Liquid Glass'), 'greeting.glass'),
+        fontRow(tr('Font'), 'fonts.greeting', { allowInherit: true, sample: tr('Hello') }),
+        rangeRow(tr('Size'), 'greeting.size', { min: 50, max: 200, step: 5, format: (v) => `${v} %` }),
+        rangeRow(tr('Weight'), 'greeting.weight', { min: 100, max: 900, step: 100, format: (v) => String(v) }),
+        optionalColorRow(tr('Color'), 'greeting.color'),
       ]),
-      group('Texte', [
-        textRow('Morgen', 'greeting.morning', { hint: '05:00 – 11:59' }),
-        textRow('Nachmittag', 'greeting.afternoon', { hint: '12:00 – 17:59' }),
-        textRow('Abend', 'greeting.evening', { hint: '18:00 – 21:59' }),
-        textRow('Nacht', 'greeting.night', { hint: '22:00 – 04:59' }),
+      group(tr('Texts'), [
+        textRow(tr('Morning'), 'greeting.morning', { hint: '05:00 – 11:59' }),
+        textRow(tr('Afternoon'), 'greeting.afternoon', { hint: '12:00 – 17:59' }),
+        textRow(tr('Evening'), 'greeting.evening', { hint: '18:00 – 21:59' }),
+        textRow(tr('Night'), 'greeting.night', { hint: '22:00 – 04:59' }),
       ]));
   }
 
@@ -1092,81 +1108,81 @@
     const cards = h('div', { class: 'mode-cards', role: 'radiogroup', 'aria-label': 'Datenschutz-Modus' },
       modes.map(([id, m]) => h('button', {
         class: 'mode-card', role: 'radio', 'aria-checked': String(id === mode),
-        onClick: () => { P.setMode(id); toast(`Datenschutz-Modus: ${m.label}`); renderSection(); },
+        onClick: () => { P.setMode(id); toast(tr('Privacy mode: {0}', m.label)); renderSection(); },
       },
-      h('span', { class: 'mode-card__title' }, m.label, id === P.DEFAULT_MODE ? h('small', {}, 'Empfohlen') : null),
+      h('span', { class: 'mode-card__title' }, m.label, id === P.DEFAULT_MODE ? h('small', {}, tr('Recommended')) : null),
       h('span', { class: 'mode-card__text' }, m.lead))));
     const custom = mode === 'custom'
-      ? h('p', { class: 'mode-custom' }, icon('check'), 'Eigene Auswahl: unten einzeln eingestellt.')
+      ? h('p', { class: 'mode-custom' }, icon('check'), tr('Custom: set individually below.'))
       : null;
 
     const items = P.ITEMS.map((item) => row(item.label, item.hint,
       toggle(`${item.label} behalten`, !state[item.id], (v) => { P.apply({ [item.id]: !v }); renderSection(); })));
 
     return [
-      group('Modus', [cards, custom].filter(Boolean),
-        'Jeder Modus stellt auch „Schutz“ und „Abfragen von Webseiten“ ein. Löschen gilt ab dem nächsten Beenden. Werbung wird in jedem Modus blockiert.'),
-      group('Beim Beenden behalten', items, 'Eingeschaltet = bleibt gespeichert. Ausgeschaltet = wird beim Schliessen von Prism gelöscht. Jede Änderung macht daraus eine eigene Auswahl.'),
+      group(tr('Mode'), [cards, custom].filter(Boolean),
+        tr('Each mode also sets “Protection” and “Website permissions”. Clearing applies from the next exit. Ads are blocked in every mode.')),
+      group(tr('Keep on exit'), items, tr('On = kept. Off = cleared when Prism closes. Any change turns this into a custom selection.')),
     ];
   }
 
   function renderPrivacy(section) {
     const facts = [
-      'Keine Telemetrie, keine Studien, keine Absturzberichte (gesperrt)',
-      'Suche mit DuckDuckGo, Google & Co. entfernt',
-      'uBlock Origin mit zusätzlichen Filterlisten',
-      'DNS über Mullvad mit Werbe- und Tracker-Filter',
-      'Keine Passwörter im Browser (dafür gibt es Proton Pass)',
+      tr('No telemetry, no studies, no crash reports (locked)'),
+      tr('Search with DuckDuckGo, Google & co. removed'),
+      tr('uBlock Origin with extra filter lists'),
+      tr('DNS via Mullvad with ad and tracker filter'),
+      tr('No passwords in the browser (use Proton Pass instead)'),
     ];
-    const factsGroup = group('Immer aktiv', [h('div', { class: 'status-list' }, facts.map((f) => h('div', {}, icon('check'), h('span', {}, f))))]);
+    const factsGroup = group(tr('Always on'), [h('div', { class: 'status-list' }, facts.map((f) => h('div', {}, icon('check'), h('span', {}, f))))]);
     if (!PRIVILEGED) return page(section, factsGroup);
     const cookiesCleared = window.Prism.privacy ? window.Prism.privacy.current().cookies : true;
     // Schutz-Schalter gehören zum Modus: danach Modus neu erkennen und die Karten oben nachführen
     const modeChanged = () => { if (window.Prism.privacy) window.Prism.privacy.syncMode(); renderSection(); };
     const BANNER_PREFS = ['cookiebanners.service.mode', 'cookiebanners.service.mode.privateBrowsing'];
-    const bannerRow = row('Cookie-Banner ablehnen', '„Wir verwenden Cookies“-Fenster werden automatisch abgelehnt.',
-      toggle('Cookie-Banner ablehnen', S.prefs.getIntPref(BANNER_PREFS[0], 0) !== 0,
+    const bannerRow = row(tr('Reject cookie banners'), tr('“We use cookies” pop-ups are rejected automatically.'),
+      toggle(tr('Reject cookie banners'), S.prefs.getIntPref(BANNER_PREFS[0], 0) !== 0,
         (v) => { for (const n of BANNER_PREFS) S.prefs.setIntPref(n, v ? 1 : 0); modeChanged(); }));
 
-    const trackingSeg = segmented('Schutz vor Tracking', S.prefs.getStringPref('browser.contentblocking.category', 'strict') === 'strict' ? 'strict' : 'standard',
-      [['standard', 'Normal'], ['strict', 'Streng']], (v) => { S.prefs.setStringPref('browser.contentblocking.category', v); toast(v === 'strict' ? 'Streng: blockiert mehr, selten gehen Seiten kaputt' : 'Normal: blockiert bekannte Tracker'); modeChanged(); });
+    const trackingSeg = segmented(tr('Tracking protection'), S.prefs.getStringPref('browser.contentblocking.category', 'strict') === 'strict' ? 'strict' : 'standard',
+      [['standard', tr('Standard')], ['strict', tr('Strict')]], (v) => { S.prefs.setStringPref('browser.contentblocking.category', v); toast(v === 'strict' ? tr('Strict: blocks more, occasionally breaks sites') : tr('Standard: blocks known trackers')); modeChanged(); });
 
-    const resetClear = (b) => { b.dataset.confirm = ''; b.replaceChildren(icon('trash'), 'Jetzt löschen'); };
+    const resetClear = (b) => { b.dataset.confirm = ''; b.replaceChildren(icon('trash'), tr('Clear now')); };
     const clearBtn = h('button', {
       class: 'btn btn--danger',
       onClick: (e) => {
         const b = e.currentTarget;
-        if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(() => resetClear(b), 4000); return; }
+        if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = tr('Really clear?'); setTimeout(() => resetClear(b), 4000); return; }
         const C = Components.interfaces.nsIClearDataService;
-        S.clearData.deleteData(C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES, () => toast('Cookies, Website-Daten und Cache gelöscht'));
+        S.clearData.deleteData(C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES, () => toast(tr('Cookies, site data and cache cleared')));
         resetClear(b);
       },
-    }, icon('trash'), 'Jetzt löschen');
+    }, icon('trash'), tr('Clear now'));
 
     return page(section,
       ...privacyModeGroups(),
-      group('Schutz', [
-        row('Schutz vor Tracking', 'Streng blockiert auch Fingerprinting und Tracker in fremden Inhalten.', trackingSeg),
-        prefToggleRow('Nur HTTPS', 'Unverschlüsselte Seiten erst nach Nachfrage öffnen.', 'dom.security.https_only_mode', { fallback: true, onChange: modeChanged }),
-        prefToggleRow('Seiten bitten, nichts zu verkaufen', 'Sendet „Global Privacy Control“ an jede Seite.', 'privacy.globalprivacycontrol.enabled', { onChange: modeChanged }),
+      group(tr('Protection'), [
+        row(tr('Tracking protection'), tr('Strict also blocks fingerprinting and trackers in third-party content.'), trackingSeg),
+        prefToggleRow(tr('HTTPS only'), tr('Ask before opening unencrypted sites.'), 'dom.security.https_only_mode', { fallback: true, onChange: modeChanged }),
+        prefToggleRow(tr('Ask sites not to sell your data'), tr('Sends “Global Privacy Control” to every site.'), 'privacy.globalprivacycontrol.enabled', { onChange: modeChanged }),
         bannerRow,
       ]),
-      group('Abfragen von Webseiten', [
-        blockRow('Benachrichtigungen blockieren', '„Diese Seite möchte Benachrichtigungen senden“ erscheint nicht mehr.', 'permissions.default.desktop-notification', modeChanged),
-        blockRow('Standort blockieren', 'Seiten können nicht nach deinem Standort fragen.', 'permissions.default.geo', modeChanged),
-        blockRow('Kamera blockieren', 'Für Videoanrufe einzeln erlauben.', 'permissions.default.camera', modeChanged),
-        blockRow('Mikrofon blockieren', 'Für Anrufe einzeln erlauben.', 'permissions.default.microphone', modeChanged),
-      ], 'Für einzelne Seiten erlauben: auf das Schloss in der Adressleiste klicken.'),
-      group('Daten', [row('Cookies, Website-Daten und Cache', 'Sofort löschen, z. B. wenn eine Seite hängt. Danach bist du überall abgemeldet, auch auf „Eingeloggt bleiben“-Seiten.', clearBtn)]),
+      group(tr('Website permissions'), [
+        blockRow(tr('Block notifications'), tr('“This site wants to send notifications” no longer appears.'), 'permissions.default.desktop-notification', modeChanged),
+        blockRow(tr('Block location'), tr('Sites can’t ask for your location.'), 'permissions.default.geo', modeChanged),
+        blockRow(tr('Block camera'), tr('Allow individually for video calls.'), 'permissions.default.camera', modeChanged),
+        blockRow(tr('Block microphone'), tr('Allow individually for calls.'), 'permissions.default.microphone', modeChanged),
+      ], tr('To allow for a single site: click the lock in the address bar.')),
+      group(tr('Data'), [row(tr('Cookies, site data and cache'), tr('Clear immediately, e.g. when a site is stuck. You’ll be signed out everywhere, including “Stay signed in” sites.'), clearBtn)]),
       cookiesCleared
-        ? group('Eingeloggt bleiben', exceptionEditor(),
-          'Für diese Seiten werden Cookies beim Beenden nicht gelöscht. Subdomains (z. B. www.) sind eingeschlossen.')
+        ? group(tr('Stay signed in'), exceptionEditor(),
+          tr('Cookies for these sites are not cleared on exit. Subdomains (e.g. www.) are included.'))
         : null,
       factsGroup);
   }
 
   function exceptionEditor() {
-    if (!PRIVILEGED) return [h('p', { class: 'empty', style: 'padding:18px' }, 'Diese Liste funktioniert nur innerhalb von Prism.')];
+    if (!PRIVILEGED) return [h('p', { class: 'empty', style: 'padding:18px' }, tr('This list only works inside Prism.'))];
     const ALLOW = S.perms.ALLOW_ACTION;
     const listEl = h('div', {});
     const origins = () => S.perms.all
@@ -1178,28 +1194,28 @@
       const rows = origins().map((origin) => h('div', { class: 'list-item list-item--simple' },
         h('span', {}, origin),
         h('button', {
-          class: 'icon-btn', title: 'Entfernen', 'aria-label': `${origin} entfernen`,
+          class: 'icon-btn', title: tr('Remove'), 'aria-label': `${origin} entfernen`,
           onClick: () => { S.perms.removeFromPrincipal(S.scriptSecurityManager.createContentPrincipalFromOrigin(origin), 'cookie'); draw(); },
         }, icon('trash'))));
-      listEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'empty', style: 'padding:18px' }, 'Noch keine Seiten.')]));
+      listEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No sites yet.'))]));
     }
 
-    const input = h('input', { class: 'field', type: 'text', placeholder: 'z. B. youtube.com', 'aria-label': 'Seite hinzufügen', style: 'flex:1' });
+    const input = h('input', { class: 'field', type: 'text', placeholder: 'z. B. youtube.com', 'aria-label': tr('Add site'), style: 'flex:1' });
     function add() {
       let host = '';
       const raw = input.value.trim();
       try { host = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : `https://${raw}`).hostname; } catch { host = ''; }
-      if (!host || !host.includes('.')) { toast('Bitte eine gültige Adresse eingeben'); return; }
+      if (!host || !host.includes('.')) { toast(tr('Please enter a valid address')); return; }
       for (const scheme of ['https', 'http']) {
         S.perms.addFromPrincipal(S.scriptSecurityManager.createContentPrincipalFromOrigin(`${scheme}://${host}`), 'cookie', ALLOW);
       }
       input.value = '';
       draw();
-      toast(`${host}: Login bleibt erhalten`);
+      toast(tr('{0}: stays signed in', host));
     }
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     draw();
-    return [listEl, h('div', { class: 'list-foot' }, input, h('button', { class: 'btn', onClick: add }, icon('plus'), 'Hinzufügen'))];
+    return [listEl, h('div', { class: 'list-foot' }, input, h('button', { class: 'btn', onClick: add }, icon('plus'), tr('Add')))];
   }
 
   /* ---------- Funktionen ---------- */
@@ -1208,8 +1224,8 @@
   const WS_COLORS = ['#8b9dff', '#34d399', '#fbbf24', '#f87171', '#f472b6', '#60a5fa', '#a78bfa', '#2dd4bf'];
 
   const FIXED_SHORTCUTS = [
-    ['Alt+1 … 9', 'Arbeitsbereich 1 bis 9'],
-    ['Strg+L', 'Adressleiste (holt im Kompaktmodus die Leisten zurück)'],
+    [tr('Alt+1 … 9'), tr('Workspace 1 to 9')],
+    [tr('Ctrl+L'), tr('Address bar (brings the toolbars back in compact mode)')],
   ];
   // Diese Tasten gehören fest zu Firefox und lassen sich nicht überschreiben
   const RESERVED = ['accel:T', 'accel:W', 'accel:N', 'accel:Q', 'accel,shift:T', 'accel,shift:P', 'accel,shift:N', 'accel,shift:W'];
@@ -1224,9 +1240,9 @@
     function draw() {
       const combos = K.get();
       listEl.replaceChildren(...Object.entries(combos).map(([id, c]) => {
-        const rec = h('button', { class: 'key-rec', title: 'Klicken und die neue Tastenkombination drücken', 'aria-label': `${c.label}: ${K.label(c)}, klicken zum Ändern` }, K.label(c));
+        const rec = h('button', { class: 'key-rec', title: tr('Click and press the new key combination'), 'aria-label': tr('{0}: {1}, click to change', c.label, K.label(c)) }, K.label(c));
         rec.addEventListener('click', () => {
-          rec.textContent = 'Tasten drücken … (Esc = abbrechen)';
+          rec.textContent = tr('Press keys … (Esc = cancel)');
           rec.classList.add('is-recording');
           const onKey = (e) => {
             if (['Control', 'Alt', 'Shift', 'Meta', 'AltGraph'].includes(e.key)) return;
@@ -1236,12 +1252,12 @@
             rec.removeEventListener('blur', cancel);
             if (e.key === 'Escape') { draw(); return; }
             const combo = K.fromEvent(e);
-            if (!combo) { toast('Bitte mit Strg oder Alt kombinieren, z. B. Strg+Alt+N'); draw(); return; }
-            if (combo.modifiers === 'alt' && /^[1-9]$/.test(combo.key)) { toast('Alt+1 … 9 gehören den Arbeitsbereichen'); draw(); return; }
-            if (combo.modifiers === 'accel,alt' && /^[0-9]$/.test(combo.key)) { toast('Strg+Alt+Zahl ist auf Schweizer Tastaturen AltGr (z. B. @ oder #)'); draw(); return; }
-            if (RESERVED.includes(`${combo.modifiers}:${combo.key}`)) { toast(`${K.label(combo)} gehört fest zum Browser`); draw(); return; }
+            if (!combo) { toast(tr('Please combine with Ctrl or Alt, e.g. Ctrl+Alt+N')); draw(); return; }
+            if (combo.modifiers === 'alt' && /^[1-9]$/.test(combo.key)) { toast(tr('Alt+1 … 9 belong to workspaces')); draw(); return; }
+            if (combo.modifiers === 'accel,alt' && /^[0-9]$/.test(combo.key)) { toast(tr('Ctrl+Alt+number is AltGr on Swiss keyboards (e.g. @ or #)')); draw(); return; }
+            if (RESERVED.includes(`${combo.modifiers}:${combo.key}`)) { toast(tr('{0} is reserved by the browser', K.label(combo))); draw(); return; }
             const other = K.conflict(id, combo);
-            if (other) { toast(`${K.label(combo)} ist schon belegt: ${combos[other].label}`); draw(); return; }
+            if (other) { toast(tr('{0} is already used: {1}', K.label(combo), combos[other].label)); draw(); return; }
             K.set(id, combo);
             toast(`${c.label}: ${K.label(combo)}`);
             draw();
@@ -1252,7 +1268,7 @@
         });
         return h('div', { class: 'list-item list-item--key' },
           h('span', {}, c.label), rec,
-          h('button', { class: 'icon-btn', title: 'Standard wiederherstellen', 'aria-label': `${c.label} zurücksetzen`, onClick: () => { K.set(id, null); draw(); } }, icon('reset')));
+          h('button', { class: 'icon-btn', title: tr('Restore default'), 'aria-label': tr('Reset {0}', c.label), onClick: () => { K.set(id, null); draw(); } }, icon('reset')));
       }));
     }
     draw();
@@ -1261,37 +1277,37 @@
 
   function renderFeatures(section) {
     return page(section,
-      group('Leisten', [
-        toggleRow('Kompaktmodus', 'features.autohide', 'Tabs und Adressleiste gleiten weg und erscheinen, wenn die Maus nach oben geht.'),
-        toggleRow('Befehlspalette', 'features.palette', 'Mit Strg+K alles per Tastatur finden.'),
-        toggleRow('Arbeitsbereich-Knopf', 'features.workspaces', 'Zeigt den aktuellen Bereich links in der Toolbar.'),
+      group(tr('Toolbars'), [
+        toggleRow(tr('Compact mode'), 'features.autohide', tr('Tabs and address bar slide away and reappear when the mouse moves to the top.')),
+        toggleRow(tr('Command palette'), 'features.palette', tr('Find everything from the keyboard with Ctrl+K.')),
+        toggleRow(tr('Workspace button'), 'features.workspaces', tr('Shows the current workspace on the left of the toolbar.')),
       ]),
-      group('Arbeitsbereiche', workspaceEditor(),
-        'Jeder Bereich hat eigene Tabs, z. B. Privat, Schule, Projekt. Angeheftete Tabs sind überall sichtbar.'),
-      group('Container', containerEditor(),
-        'Container trennen Cookies und Logins, z. B. zwei Konten auf derselben Seite. Öffnen: Rechtsklick auf „+“ oder Strg+K → „Container“. Der Wegwerf-Tab (Strg+Alt+D) nutzt einen eigenen Container, der beim Schliessen alles löscht.'),
-      group('Tastenkürzel', keyEditor(), 'Klicke auf eine Kombination und drücke die neue. Gilt sofort in allen Fenstern.'));
+      group(tr('Workspaces'), workspaceEditor(),
+        tr('Each workspace has its own tabs, e.g. Personal, School, Project. Pinned tabs are visible everywhere.')),
+      group(tr('Containers'), containerEditor(),
+        tr('Containers separate cookies and logins, e.g. two accounts on the same site. Open one: right-click “+” or Ctrl+K → “Container”. The disposable tab (Ctrl+Alt+D) uses its own container that clears everything when closed.')),
+      group(tr('Keyboard shortcuts'), keyEditor(), tr('Click a combination and press the new one. Applies immediately in all windows.')));
   }
 
   const CONTAINER_COLORS = [['blue', '#37adff'], ['turquoise', '#00c79a'], ['green', '#51cd00'], ['yellow', '#ffcb00'], ['orange', '#ff9f00'], ['red', '#ff613d'], ['pink', '#ff4bda'], ['purple', '#af51f5']];
-  const CONTAINER_ICONS = [['fingerprint', 'Fingerabdruck'], ['briefcase', 'Arbeit'], ['dollar', 'Geld'], ['cart', 'Einkaufen'], ['vacation', 'Ferien'], ['gift', 'Geschenk'], ['food', 'Essen'], ['fruit', 'Frucht'], ['pet', 'Tier'], ['tree', 'Baum'], ['chill', 'Freizeit'], ['circle', 'Kreis'], ['fence', 'Zaun']];
+  const CONTAINER_ICONS = [['fingerprint', tr('Fingerprint')], ['briefcase', tr('Work')], ['dollar', tr('Money')], ['cart', tr('Shopping')], ['vacation', tr('Vacation')], ['gift', tr('Gift')], ['food', tr('Food')], ['fruit', tr('Fruit')], ['pet', tr('Pet')], ['tree', tr('Tree')], ['chill', tr('Leisure')], ['circle', tr('Circle')], ['fence', tr('Fence')]];
 
   /** Container umbenennen, umfärben, hinzufügen, löschen (ersetzt die Firefox-Seite dafür) */
   function containerEditor() {
-    if (!PRIVILEGED) return [note('Funktioniert nur innerhalb von Prism.')];
+    if (!PRIVILEGED) return [note(tr('Only works inside Prism.'))];
     let CIS;
-    try { ({ ContextualIdentityService: CIS } = ChromeUtils.importESModule('resource://gre/modules/ContextualIdentityService.sys.mjs')); } catch (e) { return [note('Nicht verfügbar.')]; }
+    try { ({ ContextualIdentityService: CIS } = ChromeUtils.importESModule('resource://gre/modules/ContextualIdentityService.sys.mjs')); } catch (e) { return [note(tr('Not available.'))]; }
     let disposable = [];
     try { disposable = JSON.parse(S.prefs.getStringPref('prism.disposableContainers', '[]')); } catch (e) { /* keine */ }
     const listEl = h('div', {});
 
     function colorSelect(identity) {
-      const sel = h('select', { class: 'field', 'aria-label': 'Farbe' }, CONTAINER_COLORS.map(([v]) => h('option', { value: v }, ({ blue: 'Blau', turquoise: 'Türkis', green: 'Grün', yellow: 'Gelb', orange: 'Orange', red: 'Rot', pink: 'Pink', purple: 'Violett' })[v])));
+      const sel = h('select', { class: 'field', 'aria-label': tr('Color') }, CONTAINER_COLORS.map(([v]) => h('option', { value: v }, ({ blue: tr('Blue'), turquoise: tr('Turquoise'), green: tr('Green'), yellow: tr('Yellow'), orange: tr('Orange'), red: tr('Red'), pink: tr('Pink'), purple: tr('Purple') })[v])));
       sel.value = identity.color;
       return sel;
     }
     function iconSelect(identity) {
-      const sel = h('select', { class: 'field', 'aria-label': 'Symbol' }, CONTAINER_ICONS.map(([v, t]) => h('option', { value: v }, t)));
+      const sel = h('select', { class: 'field', 'aria-label': tr('Icon') }, CONTAINER_ICONS.map(([v, t]) => h('option', { value: v }, t)));
       sel.value = identity.icon;
       return sel;
     }
@@ -1299,7 +1315,7 @@
     function draw() {
       const ids = CIS.getPublicIdentities().filter((i) => !disposable.includes(i.userContextId));
       listEl.replaceChildren(...(ids.length ? ids.map((identity) => {
-        const name = h('input', { class: 'field', type: 'text', value: CIS.getUserContextLabel(identity.userContextId), maxlength: '40', 'aria-label': 'Name', style: 'flex:1' });
+        const name = h('input', { class: 'field', type: 'text', value: CIS.getUserContextLabel(identity.userContextId), maxlength: '40', 'aria-label': tr('Name'), style: 'flex:1' });
         const color = colorSelect(identity);
         const ic = iconSelect(identity);
         const dot = h('span', { class: 'ws-dot', style: `background:${(CONTAINER_COLORS.find(([c]) => c === identity.color) || CONTAINER_COLORS[0])[1]}` });
@@ -1307,7 +1323,7 @@
           const label = name.value.trim();
           if (!label) { name.value = CIS.getUserContextLabel(identity.userContextId); return; }
           CIS.update(identity.userContextId, label, ic.value, color.value);
-          toast('Container gespeichert');
+          toast(tr('Container saved'));
           draw();
         };
         name.addEventListener('change', commit);
@@ -1315,16 +1331,16 @@
         ic.addEventListener('change', commit);
         return h('div', { class: 'list-item list-item--container' }, dot, name, ic, color,
           h('button', {
-            class: 'icon-btn', title: 'Container löschen', 'aria-label': `Container ${name.value} löschen`,
+            class: 'icon-btn', title: tr('Delete container'), 'aria-label': tr('Delete container {0}', name.value),
             onClick: (e) => {
               const b = e.currentTarget;
-              if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.title = 'Nochmals klicken: löscht den Container und seine Cookies'; toast('Nochmals klicken zum Löschen. Seine Cookies und Logins gehen verloren.'); return; }
+              if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.title = tr('Click again: deletes the container and its cookies'); toast(tr('Click again to delete. Its cookies and logins will be lost.')); return; }
               CIS.remove(identity.userContextId);
-              toast('Container gelöscht');
+              toast(tr('Container deleted'));
               draw();
             },
           }, icon('trash')));
-      }) : [note('Keine Container.')]));
+      }) : [note(tr('No containers.'))]));
     }
 
     const add = h('button', {
@@ -1332,11 +1348,11 @@
       onClick: () => {
         const used = CIS.getPublicIdentities().map((i) => i.color);
         const color = (CONTAINER_COLORS.find(([c]) => !used.includes(c)) || CONTAINER_COLORS[0])[0];
-        CIS.create('Neuer Container', 'circle', color);
+        CIS.create(tr('New container'), 'circle', color);
         draw();
         listEl.querySelector('.list-item:last-child input')?.select();
       },
-    }, icon('plus'), 'Container hinzufügen');
+    }, icon('plus'), tr('Add container'));
     draw();
     return [listEl, h('div', { class: 'list-foot' }, add)];
   }
@@ -1346,7 +1362,7 @@
       const list = JSON.parse(S.prefs.getStringPref(WS_PREF, '[]'));
       if (Array.isArray(list) && list.length) return list;
     } catch (e) { /* Standard */ }
-    return [{ id: 'main', name: 'Standard', color: WS_COLORS[0] }];
+    return [{ id: 'main', name: tr('Default'), color: WS_COLORS[0] }];
   }
 
   function workspaceEditor() {
@@ -1356,32 +1372,32 @@
     function draw() {
       const list = workspaceList();
       listEl.replaceChildren(...list.map((ws, i) => h('div', { class: 'list-item list-item--ws' },
-        colorInput(`Farbe von ${ws.name}`, ws.color || WS_COLORS[0], (v) => { const l = workspaceList(); l[i].color = v; store(l); }),
+        colorInput(tr('Color of {0}', ws.name), ws.color || WS_COLORS[0], (v) => { const l = workspaceList(); l[i].color = v; store(l); }),
         h('input', {
-          class: 'field', type: 'text', value: ws.name, maxlength: '40', 'aria-label': 'Name',
+          class: 'field', type: 'text', value: ws.name, maxlength: '40', 'aria-label': tr('Name'),
           onChange: (e) => { const name = e.target.value.trim(); if (!name) return; const l = workspaceList(); l[i].name = name; store(l); },
         }),
         h('span', { class: 'ws-key' }, i < 9 ? `Alt+${i + 1}` : ''),
         h('button', {
-          class: 'icon-btn', title: 'Löschen', 'aria-label': `${ws.name} löschen`, disabled: list.length < 2,
-          onClick: () => { store(workspaceList().filter((w) => w.id !== ws.id)); draw(); toast(`„${ws.name}“ gelöscht – Tabs sind in einen anderen Bereich gewandert`); },
+          class: 'icon-btn', title: tr('Delete'), 'aria-label': tr('Delete {0}', ws.name), disabled: list.length < 2,
+          onClick: () => { store(workspaceList().filter((w) => w.id !== ws.id)); draw(); toast(tr('“{0}” deleted – its tabs moved to another workspace', ws.name)); },
         }, icon('trash')))));
     }
 
-    const input = h('input', { class: 'field', type: 'text', placeholder: 'Neuer Bereich, z. B. Schule', 'aria-label': 'Neuer Arbeitsbereich', maxlength: '40', style: 'flex:1' });
+    const input = h('input', { class: 'field', type: 'text', placeholder: tr('New workspace, e.g. School'), 'aria-label': tr('New workspace'), maxlength: '40', style: 'flex:1' });
     function add() {
       const name = input.value.trim();
-      if (!name) { toast('Bitte einen Namen eingeben'); return; }
+      if (!name) { toast(tr('Please enter a name')); return; }
       const list = workspaceList();
       list.push({ id: `ws${Date.now().toString(36)}`, name, color: WS_COLORS[list.length % WS_COLORS.length] });
       store(list);
       input.value = '';
       draw();
-      toast(`Arbeitsbereich „${name}“ erstellt`);
+      toast(tr('Workspace “{0}” created', name));
     }
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     draw();
-    return [listEl, h('div', { class: 'list-foot' }, input, h('button', { class: 'btn', onClick: add }, icon('plus'), 'Hinzufügen'))];
+    return [listEl, h('div', { class: 'list-foot' }, input, h('button', { class: 'btn', onClick: add }, icon('plus'), tr('Add')))];
   }
 
   /* ---------- Chrome-Erweiterungen ---------- */
@@ -1390,27 +1406,27 @@
 
   function renderExtensions(section) {
     if (!PRIVILEGED || !window.Prism.crx) {
-      return page(section, group('Installieren', [h('p', { class: 'empty', style: 'padding:18px' }, 'Funktioniert nur innerhalb von Prism.')]));
+      return page(section, group(tr('Install'), [h('p', { class: 'empty', style: 'padding:18px' }, tr('Only works inside Prism.'))]));
     }
     const { crx } = window.Prism;
     const status = h('p', { class: 'install-status', role: 'status' });
-    const input = h('input', { class: 'field', type: 'url', placeholder: 'https://chromewebstore.google.com/detail/…', 'aria-label': 'Link aus dem Chrome Web Store', style: 'flex:1' });
-    const button = h('button', { class: 'btn btn--primary', onClick: () => run(input.value) }, icon('download'), 'Installieren');
-    const listEl = h('div', {}, h('p', { class: 'empty', style: 'padding:18px' }, 'Lade …'));
+    const input = h('input', { class: 'field', type: 'url', placeholder: 'https://chromewebstore.google.com/detail/…', 'aria-label': tr('Link from the Chrome Web Store'), style: 'flex:1' });
+    const button = h('button', { class: 'btn btn--primary', onClick: () => run(input.value) }, icon('download'), tr('Install'));
+    const listEl = h('div', {}, h('p', { class: 'empty', style: 'padding:18px' }, tr('Loading …')));
 
     async function run(link) {
-      if (!crx.extractId(link)) { toast('Im Link fehlt die Erweiterungs-ID'); return; }
+      if (!crx.extractId(link)) { toast(tr('The link has no extension ID')); return; }
       button.disabled = true;
       status.className = 'install-status';
       try {
         const result = await crx.install(link, (text) => { status.textContent = text; });
         status.classList.add('is-ok');
-        status.textContent = `„${result.name}“ ${result.version} ist installiert.` + (result.notes.length ? ` Hinweis: ${result.notes.join(' · ')}` : '');
+        status.textContent = tr('“{0}” {1} is installed.', result.name, result.version) + (result.notes.length ? tr(' Note: {0}', result.notes.join(' · ')) : '');
         input.value = '';
         drawList();
       } catch (e) {
         status.classList.add('is-error');
-        status.textContent = `Hat nicht geklappt: ${e.message || e}`;
+        status.textContent = tr('That didn’t work: {0}', e.message || e);
       } finally {
         button.disabled = false;
       }
@@ -1421,9 +1437,9 @@
       listEl.replaceChildren(...(addons.length ? addons.map((a) => h('div', { class: 'list-item list-item--simple' },
         h('span', {}, `${a.name} `, h('small', { class: 'muted' }, a.version + (a.isActive ? '' : ' · deaktiviert'))),
         h('button', {
-          class: 'icon-btn', title: 'Entfernen', 'aria-label': `${a.name} entfernen`,
+          class: 'icon-btn', title: tr('Remove'), 'aria-label': `${a.name} entfernen`,
           onClick: async () => { await crx.uninstall(a.id); drawList(); toast(`${a.name} entfernt`); },
-        }, icon('trash')))) : [h('p', { class: 'empty', style: 'padding:18px' }, 'Noch keine Chrome-Erweiterungen.')]));
+        }, icon('trash')))) : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No Chrome extensions yet.'))]));
     }
 
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(input.value); });
@@ -1435,30 +1451,30 @@
       setTimeout(() => run(link), 0);
     }
 
-    const amoRow = row('Add-on-Store', 'Der offizielle Store mit tausenden Erweiterungen, z. B. Proton Pass, Dark Reader oder SponsorBlock.',
-      h('button', { class: 'btn btn--primary', onClick: () => browserWindow()?.openTrustedLinkIn(AMO, 'tab') }, icon('extensions'), 'Store öffnen'));
+    const amoRow = row('Add-on-Store', tr('The official store with thousands of extensions, e.g. Proton Pass, Dark Reader or SponsorBlock.'),
+      h('button', { class: 'btn btn--primary', onClick: () => browserWindow()?.openTrustedLinkIn(AMO, 'tab') }, icon('extensions'), tr('Open store')));
 
     return page(section,
-      group('Add-ons', [amoRow],
-        'Prism ist ein Browser, der auf Firefox basiert. Darum laufen alle Firefox-Add-ons direkt und aktualisieren sich selbst.'),
-      group('Chrome-Erweiterung installieren', [h('div', { class: 'list-foot' }, input, button), status],
-        'Link einer Erweiterung im Chrome Web Store einfügen. Prism lädt sie, wandelt sie um und installiert sie. Tipp: Auf der Store-Seite Strg+K → „Diese Chrome-Erweiterung hinzufügen“.'),
-      group('Umgewandelte Chrome-Erweiterungen', [listEl]));
+      group(tr('Add-ons'), [amoRow],
+        tr('Prism is built on Firefox, so every Firefox add-on runs as is and updates itself.')),
+      group(tr('Install Chrome extension'), [h('div', { class: 'list-foot' }, input, button), status],
+        tr('Paste the link of an extension in the Chrome Web Store. Prism downloads, converts and installs it. Tip: on the store page, Ctrl+K → “Add this Chrome extension”.')),
+      group(tr('Converted Chrome extensions'), [listEl]));
   }
 
   /* ---------- Updates ---------- */
 
   function renderUpdates(section) {
     if (!PRIVILEGED || !window.Prism.updater) {
-      return page(section, group('Version', [h('p', { class: 'empty', style: 'padding:18px' }, 'Funktioniert nur innerhalb von Prism.')]));
+      return page(section, group(tr('Version'), [h('p', { class: 'empty', style: 'padding:18px' }, tr('Only works inside Prism.'))]));
     }
     const { updater } = window.Prism;
     const version = h('span', {}, '…');
-    updater.currentVersion().then((v) => { version.textContent = `Prism ${v.prism}` + (v.engine ? ` · Engine ${v.engine} ESR` : ''); });
+    updater.currentVersion().then((v) => { version.textContent = tr('Prism {0}', v.prism) + (v.engine ? tr(' · Engine {0} ESR', v.engine) : ''); });
 
     const repoInput = h('input', { class: 'field', type: 'text', value: updater.repo(), placeholder: 'erikspinnler/prism-browser', 'aria-label': 'GitHub-Repo', style: 'flex:1' });
     repoInput.addEventListener('change', () => {
-      try { repoInput.value = updater.setRepo(repoInput.value); toast('Repo gespeichert'); } catch (e) { toast(e.message); }
+      try { repoInput.value = updater.setRepo(repoInput.value); toast(tr('Repository saved')); } catch (e) { toast(e.message); }
     });
     const status = h('p', { class: 'install-status', role: 'status' });
     const action = h('div', {});
@@ -1466,16 +1482,16 @@
     async function check() {
       action.replaceChildren();
       status.className = 'install-status';
-      status.textContent = 'Frage GitHub …';
+      status.textContent = tr('Checking GitHub …');
       try {
         updater.setRepo(repoInput.value);
         const result = await updater.check();
         if (!result.update) {
           status.classList.add('is-ok');
-          status.textContent = `Alles aktuell (neueste Version: ${result.latest || result.current}).`;
+          status.textContent = tr('Up to date (latest version: {0}).', result.latest || result.current);
           return;
         }
-        status.textContent = `Neue Version ${result.latest} verfügbar (du hast ${result.current}).`;
+        status.textContent = tr('New version {0} available (you have {1}).', result.latest, result.current);
         action.append(h('button', {
           class: 'btn btn--primary',
           onClick: async (e) => {
@@ -1483,13 +1499,13 @@
             try {
               await updater.downloadAndRun(result.asset, (t) => { status.textContent = t; });
               status.classList.add('is-ok');
-              status.textContent = 'Installer gestartet. Schliesse Prism, damit er das Update einspielen kann.';
+              status.textContent = tr('Installer started. Close Prism so it can install the update.');
             } catch (err) {
               status.classList.add('is-error');
-              status.textContent = `Hat nicht geklappt: ${err.message || err}`;
+              status.textContent = tr('That didn’t work: {0}', err.message || err);
             }
           },
-        }, icon('download'), `Version ${result.latest} installieren`));
+        }, icon('download'), tr('Install version {0}', result.latest)));
       } catch (e) {
         status.classList.add('is-error');
         status.textContent = e.message || String(e);
@@ -1499,20 +1515,20 @@
     const about = h('div', { class: 'about' },
       h('img', { src: '../assets/prism-logo.png', alt: '', width: 64, height: 64 }),
       h('div', {},
-        h('p', {}, 'Prism ist ein eigener Browser von Erik: schnell, dunkel, frei anpassbar und ohne Datensammeln. Keine Telemetrie, DuckDuckGo und uBlock Origin sind fest eingebaut, und du bestimmst selbst, was beim Beenden gelöscht wird.'),
-        h('p', { class: 'muted' }, 'Prism basiert auf Firefox ESR von Mozilla und ist wie Firefox Open Source unter der Mozilla Public License 2.0. Prism ist kein Produkt von Mozilla.')));
+        h('p', {}, tr('Prism is a fast, dark, fully customizable browser that doesn’t collect data. No telemetry, DuckDuckGo and uBlock Origin built in, and you decide what gets cleared on exit.')),
+        h('p', { class: 'muted' }, tr('Prism is based on Firefox ESR by Mozilla and, like Firefox, is open source under the Mozilla Public License 2.0. Prism is not a Mozilla product.'))));
 
     return page(section,
       group('', [about]),
-      group('Version', [row('Installiert', '', version)]),
+      group(tr('Version'), [row(tr('Installed'), '', version)]),
       group('GitHub', [
-        row('Repo', 'Wo die Prism-Releases liegen, Standard: erikspinnler/prism-browser.', repoInput),
-        toggleRow('Beim Start nachschauen', 'features.updateCheck', 'Höchstens einmal am Tag. Gibt es ein Update, erscheint oben ein Hinweis. Installiert wird nie ohne Klick.'),
-        h('div', { class: 'list-foot' }, h('button', { class: 'btn', onClick: check }, icon('updates'), 'Nach Updates suchen'), action),
+        row(tr('Repository'), tr('Where Prism releases are published. Default: erikspinnler/prism-browser.'), repoInput),
+        toggleRow(tr('Check at startup'), 'features.updateCheck', tr('At most once a day. If there’s an update, a notice appears at the top. Nothing is installed without a click.')),
+        h('div', { class: 'list-foot' }, h('button', { class: 'btn', onClick: check }, icon('updates'), tr('Check for updates')), action),
         status,
-      ], 'Ohne „Beim Start nachschauen“ fragt Prism nie von selbst. Dann kontaktiert erst dieser Knopf GitHub.'),
-      group('Ersteinrichtung', [row('Ersteinrichtung erneut starten', 'Darstellung, Standardbrowser und Passwörter in drei Schritten.',
-        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), 'Starten'))]));
+      ], tr('Without “Check at startup”, Prism never checks on its own. Only this button contacts GitHub.')),
+      group(tr('Setup'), [row(tr('Run setup again'), tr('Appearance, default browser and passwords in three steps.'),
+        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), tr('Start')))]));
   }
 
   /* ======================================================================
@@ -1547,7 +1563,7 @@
 
   /** Suche über alle Bereiche: zeigt nur passende Zeilen, gruppiert nach Bereich */
   function renderSearch(query) {
-    const out = h('div', { class: 'page' }, h('header', { class: 'page__head' }, h('div', {}, h('h1', {}, 'Suche'), h('p', { class: 'lead' }, `Treffer für „${query}“`))));
+    const out = h('div', { class: 'page' }, h('header', { class: 'page__head' }, h('div', {}, h('h1', {}, tr('Search')), h('p', { class: 'lead' }, tr('Results for “{0}”', query)))));
     let hits = 0;
     for (const section of SECTIONS) {
       const rows = [...section.render(section).querySelectorAll('.row')]
@@ -1556,7 +1572,7 @@
       hits += rows.length;
       out.append(h('div', { class: 'hit-section' }, icon(section.id), section.title), h('div', { class: 'panel' }, rows));
     }
-    if (!hits) out.append(h('p', { class: 'empty' }, 'Nichts gefunden.'));
+    if (!hits) out.append(h('p', { class: 'empty' }, tr('Nothing found.')));
     return out;
   }
 

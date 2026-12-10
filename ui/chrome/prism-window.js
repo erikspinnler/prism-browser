@@ -19,6 +19,7 @@
 */
 (function prismWindow(win) {
   'use strict';
+  const tr = (s, ...a) => (win.Prism && win.Prism.tr ? win.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
   if (win.PrismWindow) return;
 
   const doc = win.document;
@@ -122,7 +123,7 @@
           return list.filter((w) => w && typeof w.id === 'string' && typeof w.name === 'string');
         }
       } catch (e) { /* kaputter Wert → Standard */ }
-      return [{ id: 'main', name: 'Standard', color: WS_COLORS[0] }];
+      return [{ id: 'main', name: tr('Default'), color: WS_COLORS[0] }];
     },
     save(list) {
       S.prefs.setStringPref(WS_PREF, JSON.stringify(list));
@@ -212,7 +213,7 @@
       const list = this.list();
       const id = 'ws' + Date.now().toString(36);
       const color = WS_COLORS[list.length % WS_COLORS.length];
-      list.push({ id, name: name.trim().slice(0, 40) || `Bereich ${list.length + 1}`, color });
+      list.push({ id, name: name.trim().slice(0, 40) || tr('Workspace {0}', list.length + 1), color });
       this.save(list);
       this.switchTo(id);
       return id;
@@ -270,7 +271,7 @@
       if (!button) return;
       const ws = this.current();
       button.setAttribute('label', ws.name);
-      button.setAttribute('tooltiptext', `Arbeitsbereich: ${ws.name} (Alt+1…9 zum Wechseln)`);
+      button.setAttribute('tooltiptext', tr('Workspace: {0} (Alt+1…9 to switch)', ws.name));
       button.style.setProperty('--ws-color', ws.color || WS_COLORS[0]);
     },
   };
@@ -289,7 +290,7 @@
       try { return this.service().getPublicIdentities(); } catch (e) { return []; }
     },
     label(identity) {
-      try { return this.service().getUserContextLabel(identity.userContextId); } catch (e) { return identity.name || 'Container'; }
+      try { return this.service().getUserContextLabel(identity.userContextId); } catch (e) { return identity.name || tr('Containers'); }
     },
     openIn(userContextId, url = NEW_TAB) {
       const tab = gBrowser.addTab(url, { userContextId, triggeringPrincipal: systemPrincipal() });
@@ -304,7 +305,7 @@
       S.prefs.setStringPref(DISPOSABLE_PREF, JSON.stringify(ids));
     },
     openDisposable(url = NEW_TAB) {
-      const identity = this.service().create('Wegwerf', 'fence', 'red');
+      const identity = this.service().create(tr('Disposable'), 'fence', 'red');
       this.setDisposableIds([...this.disposableIds(), identity.userContextId]);
       return this.openIn(identity.userContextId, url);
     },
@@ -317,7 +318,7 @@
       try {
         S.clearData.deleteDataFromOriginAttributesPattern({ userContextId });
       } catch (e) {
-        log('Wegwerf-Daten löschen', e);
+        log(tr('Clear disposable data'), e);
       }
       try { this.service().remove(userContextId); } catch (e) { /* schon weg */ }
       this.setDisposableIds(this.disposableIds().filter((id) => id !== userContextId));
@@ -375,15 +376,15 @@
     build() {
       this.input = el('input', {
         class: 'pp-input', type: 'text', spellcheck: 'false',
-        placeholder: 'Tab, Lesezeichen, Befehl oder Adresse …',
-        'aria-label': 'Befehlspalette',
+        placeholder: tr('Tab, bookmark, command or address …'),
+        'aria-label': tr('Command palette'),
         oninput: () => this.update(),
         onkeydown: (e) => this.onKey(e),
       });
       this.listEl = el('div', { class: 'pp-list', role: 'listbox' });
       const hint = el('div', { class: 'pp-hint' },
-        el('span', { text: '↑↓ auswählen' }), el('span', { text: '↵ öffnen' }), el('span', { text: 'Esc schliessen' }));
-      const box = el('div', { class: 'pp-box', role: 'dialog', 'aria-label': 'Befehlspalette' }, this.input, this.listEl, hint);
+        el('span', { text: tr('↑↓ select') }), el('span', { text: tr('↵ open') }), el('span', { text: tr('Esc close') }));
+      const box = el('div', { class: 'pp-box', role: 'dialog', 'aria-label': tr('Command palette') }, this.input, this.listEl, hint);
       this.root = el('div', { id: 'prism-palette', hidden: 'true' }, box);
       this.root.addEventListener('mousedown', (e) => { if (e.target === this.root) this.close(); });
       doc.documentElement.append(this.root);
@@ -398,7 +399,7 @@
       this.mode = mode;
       this.nameAction = onName;
       this.input.value = prefill;
-      this.input.placeholder = placeholder || (mode === 'ws' ? 'Arbeitsbereich wählen oder neuen Namen eingeben …' : 'Tab, Lesezeichen, Befehl oder Adresse …');
+      this.input.placeholder = placeholder || (mode === 'ws' ? tr('Choose a workspace or type a new name …') : tr('Tab, bookmark, command or address …'));
       this.root.hidden = false;
       this.input.focus();
       this.input.select();
@@ -438,9 +439,9 @@
       this.close();
       try {
         const result = item.run();
-        if (result && result.catch) result.catch((e) => log('Befehl', e));
+        if (result && result.catch) result.catch((e) => log(tr('Command'), e));
       } catch (e) {
-        log('Befehl', e);
+        log(tr('Command'), e);
       }
     },
 
@@ -460,49 +461,49 @@
     commands() {
       const t = theme();
       const cmds = [
-        { title: 'Neuer Tab', sub: 'Strg+T', icon: 'plus', run: () => gBrowser.selectedTab = gBrowser.addTrustedTab(NEW_TAB) },
-        { title: 'Neuer Wegwerf-Tab', sub: `Vergisst alles beim Schliessen · ${keyLabel('disposable')}`, icon: 'trash', run: () => containers.openDisposable() },
-        { title: 'Neues privates Fenster', sub: 'Strg+Umschalt+P', icon: 'mask', run: () => win.OpenBrowserWindow({ private: true }) },
-        { title: 'Neues Fenster', sub: 'Strg+N', icon: 'window', run: () => win.OpenBrowserWindow() },
-        { title: gBrowser.selectedTab.splitview ? 'Geteilte Ansicht beenden' : 'Geteilte Ansicht', sub: `Zwei Tabs nebeneinander · ${keyLabel('split')}`, icon: 'split', run: () => split.toggle() },
-        { title: 'Arbeitsbereich wechseln …', sub: `Aktuell: ${workspaces.current().name}`, icon: 'workspace', run: () => win.setTimeout(() => this.open('ws'), 0) },
-        { title: 'Neuer Arbeitsbereich …', icon: 'workspace', run: () => win.setTimeout(() => this.askName('Name des neuen Arbeitsbereichs', (n) => workspaces.create(n)), 0) },
-        { title: 'Arbeitsbereich umbenennen …', sub: workspaces.current().name, icon: 'workspace', run: () => win.setTimeout(() => this.askName('Neuer Name', (n) => workspaces.rename(workspaces.active, n), workspaces.current().name), 0) },
-        { title: t.features.autohide ? 'Kompaktmodus ausschalten' : 'Kompaktmodus einschalten', sub: 'Leisten nur zeigen, wenn die Maus oben ist', icon: 'eye', run: () => win.Prism.theme.update({ features: { autohide: !t.features.autohide } }) },
-        { title: 'Seite übersetzen', sub: `Lokal auf diesem Computer, ohne Google · ${keyLabel('translate')}`, icon: 'translate', run: () => translate.open() },
-        { title: notes.isOpen() ? 'Notizen schliessen' : 'Notizen öffnen', sub: `Seitenleiste rechts · ${keyLabel('notes')}`, icon: 'note', run: () => notes.toggle() },
-        { title: 'Tab-Gruppe erstellen', sub: `Aktuellen bzw. markierte Tabs gruppieren · ${keyLabel('group')}`, icon: 'group', run: () => groups.create() },
-        gBrowser.selectedTab.group ? { title: 'Tab aus der Gruppe nehmen', sub: gBrowser.selectedTab.group.label || 'Gruppe', icon: 'group', run: () => groups.ungroup() } : null,
-        { title: 'Andere Tabs schlafen legen', sub: `Gibt Arbeitsspeicher frei · ${keyLabel('sleep')}`, icon: 'moon', run: () => sleep.others() },
-        { title: t.tabs.position === 'side' ? 'Tabs oben anzeigen' : 'Tabs seitlich anzeigen', sub: 'Vertikale Tabs', icon: 'tabsSide', run: () => win.Prism.theme.update({ tabs: { position: t.tabs.position === 'side' ? 'top' : 'side' } }) },
-        { title: t.features.gestures ? 'Mausgesten ausschalten' : 'Mausgesten einschalten', sub: 'Rechte Maustaste halten und ziehen', icon: 'command', run: () => win.Prism.theme.update({ features: { gestures: !t.features.gestures } }) },
-        { title: 'Prism anpassen', sub: 'Theme, Farben, Schriften, Startseite', icon: 'settings', run: () => win.PrismWindow.openSettings() },
-        { title: 'Einstellungen', sub: 'Suche, Datenschutz, Websites, Netzwerk, Funktionen, Erweiterungen', icon: 'settings', run: () => win.PrismWindow.openPrefs() },
-        { title: 'Datenschutz-Modus', sub: 'Null, Normal oder Ultra: was Prism behält und wie streng es schützt', icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
-        { title: 'Website-Berechtigungen', sub: 'Kamera, Standort, Pop-ups … pro Seite', icon: 'settings', run: () => win.PrismWindow.openPrefs('sites') },
-        { title: 'Netzwerk', sub: 'DNS, Proxy, Zertifikate', icon: 'settings', run: () => win.PrismWindow.openPrefs('network') },
-        { title: 'Chrome-Erweiterung installieren …', sub: 'Link aus dem Chrome Web Store', icon: 'puzzle', run: () => win.PrismWindow.openSettings('extensions') },
-        { title: 'Erweiterungen verwalten', icon: 'puzzle', run: () => win.BrowserAddonUI.openAddonsMgr('addons://list/extension') },
-        { title: 'Lesezeichen verwalten', icon: 'bookmark', run: () => win.PlacesCommandHook.showPlacesOrganizer('AllBookmarks') },
-        { title: 'Downloads', sub: 'Strg+J', icon: 'command', run: () => win.DownloadsPanel.showDownloadsHistory() },
-        { title: 'Ersteinrichtung starten', sub: 'Darstellung, Standardbrowser, Passwörter', icon: 'settings', run: () => win.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') },
-        { title: 'Chronik', sub: 'Besuchte Seiten · Strg+H', icon: 'clock', run: () => win.openTrustedLinkIn('chrome://prism/content/history/index.html', 'tab') },
+        { title: tr('New tab'), sub: tr('Ctrl+T'), icon: 'plus', run: () => gBrowser.selectedTab = gBrowser.addTrustedTab(NEW_TAB) },
+        { title: tr('New disposable tab'), sub: tr('Forgets everything when closed · {0}', keyLabel('disposable')), icon: 'trash', run: () => containers.openDisposable() },
+        { title: tr('New private window'), sub: tr('Ctrl+Shift+P'), icon: 'mask', run: () => win.OpenBrowserWindow({ private: true }) },
+        { title: tr('New window'), sub: tr('Ctrl+N'), icon: 'window', run: () => win.OpenBrowserWindow() },
+        { title: gBrowser.selectedTab.splitview ? tr('Exit split view') : tr('Split view'), sub: tr('Two tabs side by side · {0}', keyLabel('split')), icon: 'split', run: () => split.toggle() },
+        { title: tr('Switch workspace …'), sub: tr('Current: {0}', workspaces.current().name), icon: 'workspace', run: () => win.setTimeout(() => this.open('ws'), 0) },
+        { title: tr('New workspace …'), icon: 'workspace', run: () => win.setTimeout(() => this.askName(tr('Name of the new workspace'), (n) => workspaces.create(n)), 0) },
+        { title: tr('Rename workspace …'), sub: workspaces.current().name, icon: 'workspace', run: () => win.setTimeout(() => this.askName(tr('New name'), (n) => workspaces.rename(workspaces.active, n), workspaces.current().name), 0) },
+        { title: t.features.autohide ? tr('Turn off compact mode') : tr('Turn on compact mode'), sub: tr('Show toolbars only when the mouse is at the top'), icon: 'eye', run: () => win.Prism.theme.update({ features: { autohide: !t.features.autohide } }) },
+        { title: tr('Translate page'), sub: tr('Locally on this computer, without Google · {0}', keyLabel('translate')), icon: 'translate', run: () => translate.open() },
+        { title: notes.isOpen() ? tr('Close notes') : tr('Open notes'), sub: tr('Sidebar on the right · {0}', keyLabel('notes')), icon: 'note', run: () => notes.toggle() },
+        { title: tr('Create tab group'), sub: tr('Group the current or selected tabs · {0}', keyLabel('group')), icon: 'group', run: () => groups.create() },
+        gBrowser.selectedTab.group ? { title: tr('Remove tab from group'), sub: gBrowser.selectedTab.group.label || tr('Group'), icon: 'group', run: () => groups.ungroup() } : null,
+        { title: tr('Put other tabs to sleep'), sub: tr('Frees memory · {0}', keyLabel('sleep')), icon: 'moon', run: () => sleep.others() },
+        { title: t.tabs.position === 'side' ? tr('Show tabs on top') : tr('Show tabs on the side'), sub: tr('Vertical tabs'), icon: 'tabsSide', run: () => win.Prism.theme.update({ tabs: { position: t.tabs.position === 'side' ? 'top' : 'side' } }) },
+        { title: t.features.gestures ? tr('Turn off mouse gestures') : tr('Turn on mouse gestures'), sub: tr('Hold the right mouse button and drag'), icon: 'command', run: () => win.Prism.theme.update({ features: { gestures: !t.features.gestures } }) },
+        { title: tr('Customize Prism'), sub: tr('Theme, colors, fonts, New Tab'), icon: 'settings', run: () => win.PrismWindow.openSettings() },
+        { title: tr('Settings'), sub: tr('Search, privacy, websites, network, features, extensions'), icon: 'settings', run: () => win.PrismWindow.openPrefs() },
+        { title: 'Datenschutz-Modus', sub: tr('Null, Normal or Ultra: what Prism keeps and how strictly it protects'), icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
+        { title: 'Website-Berechtigungen', sub: tr('Camera, location, pop-ups … per site'), icon: 'settings', run: () => win.PrismWindow.openPrefs('sites') },
+        { title: tr('Network'), sub: tr('DNS, proxy, certificates'), icon: 'settings', run: () => win.PrismWindow.openPrefs('network') },
+        { title: tr('Install Chrome extension …'), sub: tr('Link from the Chrome Web Store'), icon: 'puzzle', run: () => win.PrismWindow.openSettings('extensions') },
+        { title: tr('Manage extensions'), icon: 'puzzle', run: () => win.BrowserAddonUI.openAddonsMgr('addons://list/extension') },
+        { title: tr('Manage bookmarks'), icon: 'bookmark', run: () => win.PlacesCommandHook.showPlacesOrganizer('AllBookmarks') },
+        { title: tr('Downloads'), sub: tr('Ctrl+J'), icon: 'command', run: () => win.DownloadsPanel.showDownloadsHistory() },
+        { title: tr('Run setup'), sub: tr('Appearance, default browser, passwords'), icon: 'settings', run: () => win.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') },
+        { title: tr('History'), sub: tr('Visited pages · Ctrl+H'), icon: 'clock', run: () => win.openTrustedLinkIn('chrome://prism/content/history/index.html', 'tab') },
       ];
       if (workspaces.list().length > 1) {
-        cmds.push({ title: 'Arbeitsbereich löschen …', sub: `„${workspaces.current().name}“ – Tabs wandern in einen anderen Bereich`, icon: 'trash', run: () => workspaces.remove(workspaces.active) });
+        cmds.push({ title: tr('Delete workspace …'), sub: tr('“{0}” – its tabs move to another workspace', workspaces.current().name), icon: 'trash', run: () => workspaces.remove(workspaces.active) });
         for (const ws of workspaces.list()) {
           if (ws.id === workspaces.active) continue;
-          cmds.push({ title: `Tab verschieben nach: ${ws.name}`, icon: 'workspace', run: () => workspaces.moveTab(gBrowser.selectedTab, ws.id) });
+          cmds.push({ title: tr('Move tab to: {0}', ws.name), icon: 'workspace', run: () => workspaces.moveTab(gBrowser.selectedTab, ws.id) });
         }
       }
       const store = /^https:\/\/chromewebstore\.google\.com\/detail\//.test(gBrowser.currentURI.spec);
       if (store) {
-        cmds.unshift({ title: 'Diese Chrome-Erweiterung zu Prism hinzufügen', sub: 'Wird umgewandelt und installiert', icon: 'puzzle', run: () => win.PrismWindow.installChromeExtension(gBrowser.currentURI.spec) });
+        cmds.unshift({ title: tr('Add this Chrome extension to Prism'), sub: tr('Gets converted and installed'), icon: 'puzzle', run: () => win.PrismWindow.installChromeExtension(gBrowser.currentURI.spec) });
       }
       for (const identity of containers.list()) {
-        cmds.push({ title: `Neuer Tab im Container: ${containers.label(identity)}`, sub: 'Eigene Cookies und Logins', icon: 'container', run: () => containers.openIn(identity.userContextId) });
+        cmds.push({ title: tr('New tab in container: {0}', containers.label(identity)), sub: tr('Separate cookies and logins'), icon: 'container', run: () => containers.openIn(identity.userContextId) });
       }
-      return cmds.filter(Boolean).map((c) => ({ ...c, kind: 'Befehl' }));
+      return cmds.filter(Boolean).map((c) => ({ ...c, kind: tr('Command') }));
     },
 
     tabs() {
@@ -512,8 +513,8 @@
           if (tab === gBrowser.selectedTab) continue;
           const ws = workspaces.get(tab.getAttribute('prism-ws'));
           out.push({
-            kind: 'Tab', icon: 'tab', image: tab.getAttribute('image') || '',
-            title: tab.label || 'Tab',
+            kind: tr('Tab'), icon: 'tab', image: tab.getAttribute('image') || '',
+            title: tab.label || tr('Tab'),
             sub: [ws && workspaces.list().length > 1 ? ws.name : '', tab.linkedBrowser.currentURI.spec].filter(Boolean).join(' · '),
             run: () => { w.focus(); w.gBrowser.selectedTab = tab; },
           });
@@ -524,9 +525,9 @@
 
     workspaceItems() {
       return workspaces.list().map((ws, i) => ({
-        kind: 'Arbeitsbereich', icon: 'workspace', color: ws.color,
+        kind: tr('Workspace'), icon: 'workspace', color: ws.color,
         title: ws.name + (ws.id === workspaces.active ? '  (aktiv)' : ''),
-        sub: `${workspaces.tabsOf(ws.id).length} Tabs${i < 9 ? ` · Alt+${i + 1}` : ''}`,
+        sub: tr('{0} tabs', workspaces.tabsOf(ws.id).length) + (i < 9 ? ` · Alt+${i + 1}` : ''),
         run: () => workspaces.switchTo(ws.id),
       }));
     },
@@ -536,7 +537,7 @@
       try {
         const results = await win.PlacesUtils.bookmarks.search({ query });
         return results.filter((b) => b.url).slice(0, 6).map((b) => ({
-          kind: 'Lesezeichen', icon: 'bookmark', title: b.title || b.url.href, sub: b.url.href,
+          kind: tr('Bookmark'), icon: 'bookmark', title: b.title || b.url.href, sub: b.url.href,
           run: () => openUrl(b.url.href),
         }));
       } catch (e) {
@@ -554,7 +555,7 @@
       let items = [];
 
       if (this.mode === 'name') {
-        items = [{ kind: 'Eingabe', icon: 'command', title: query ? `„${query}“ übernehmen` : 'Namen eingeben …', run: () => query && this.nameAction && this.nameAction(query) }];
+        items = [{ kind: tr('Input'), icon: 'command', title: query ? tr('Use “{0}”', query) : tr('Type a name …'), run: () => query && this.nameAction && this.nameAction(query) }];
         // run() schliesst zuerst und löscht nameAction → Funktion vorher festhalten
         const action = this.nameAction;
         items[0].run = () => query && action && action(query);
@@ -564,7 +565,7 @@
 
       if (this.mode === 'ws') {
         items = this.workspaceItems().filter((i) => this.score(i.title, query) > 0);
-        if (query) items.push({ kind: 'Neu', icon: 'plus', title: `Neuer Arbeitsbereich „${query}“`, run: () => workspaces.create(query) });
+        if (query) items.push({ kind: tr('New'), icon: 'plus', title: tr('New workspace “{0}”', query), run: () => workspaces.create(query) });
         this.render(items);
         return;
       }
@@ -580,8 +581,8 @@
 
       if (query) {
         const go = looksLikeUrl(query)
-          ? { kind: 'Öffnen', icon: 'globe', title: query, sub: 'Adresse öffnen', run: () => openUrl(/^[a-z]+:\/\//i.test(query) ? query : 'https://' + query) }
-          : { kind: 'Suche', icon: 'search', title: `„${query}“ suchen`, sub: 'Mit DuckDuckGo', run: async () => openUrl(await searchUrl(query)) };
+          ? { kind: tr('Open'), icon: 'globe', title: query, sub: tr('Open address'), run: () => openUrl(/^[a-z]+:\/\//i.test(query) ? query : 'https://' + query) }
+          : { kind: tr('Search'), icon: 'search', title: tr('Search for “{0}”', query), sub: tr('With DuckDuckGo'), run: async () => openUrl(await searchUrl(query)) };
         if (looksLikeUrl(query)) items.unshift(go); else items.push(go);
       }
       this.render(items);
@@ -613,7 +614,7 @@
         row.addEventListener('click', () => this.run(item));
         return row;
       });
-      if (!rows.length) rows.push(el('div', { class: 'pp-empty', text: 'Nichts gefunden' }));
+      if (!rows.length) rows.push(el('div', { class: 'pp-empty', text: tr('Nothing found') }));
       this.listEl.replaceChildren(...rows);
       this.select(0);
     },
@@ -669,7 +670,7 @@
     others() {
       let n = 0;
       for (const tab of gBrowser.tabs) if (this.put(tab)) n++;
-      hint(n ? `${n} Tab${n > 1 ? 's' : ''} schlafen gelegt` : 'Keine Tabs zum Schlafenlegen');
+      hint(n ? tr(n > 1 ? '{0} tabs put to sleep' : '{0} tab put to sleep', n) : tr('No tabs to put to sleep'));
       return n;
     },
     tick() {
@@ -692,7 +693,7 @@
     create() {
       const marked = gBrowser.selectedTabs.filter((t) => !t.pinned && !t.group);
       const tabs = marked.length ? marked : [gBrowser.selectedTab].filter((t) => !t.pinned);
-      if (!tabs.length) { hint('Angeheftete Tabs können nicht gruppiert werden'); return null; }
+      if (!tabs.length) { hint(tr('Pinned tabs can’t be grouped')); return null; }
       return gBrowser.addTabGroup(tabs, { insertBefore: tabs[0], isUserTriggered: true });
     },
     ungroup() {
@@ -704,14 +705,14 @@
   const translate = {
     open() {
       if (theme().features.translate === false) {
-        hint('Übersetzen ist ausgeschaltet (Prism anpassen → Allgemein)');
+        hint(tr('Translation is turned off (Settings → Language & Translation)'));
         return;
       }
-      if (!/^https?:/.test(gBrowser.currentURI.spec)) { hint('Nur normale Webseiten lassen sich übersetzen'); return; }
+      if (!/^https?:/.test(gBrowser.currentURI.spec)) { hint(tr('Only regular websites can be translated')); return; }
       try {
         win.FullPageTranslationsPanel.open(new win.CustomEvent('command'));
       } catch (e) {
-        log('Übersetzen', e);
+        log(tr('Translation'), e);
       }
     },
   };
@@ -728,15 +729,15 @@
     timer: 0,
 
     build() {
-      this.area = el('textarea', { class: 'pn-area', placeholder: 'Notizen … Sie bleiben lokal auf diesem Computer.', 'aria-label': 'Notizen' });
+      this.area = el('textarea', { class: 'pn-area', placeholder: tr('Notes … They stay on this computer.'), 'aria-label': tr('Notes') });
       this.area.addEventListener('input', () => {
         win.clearTimeout(this.timer);
         this.timer = win.setTimeout(() => this.save(), 400);
       });
       this.area.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.toggle(false); });
-      const close = el('button', { class: 'pn-close', title: 'Schliessen', 'aria-label': 'Notizen schliessen', onclick: () => this.toggle(false) }, icon('x'));
+      const close = el('button', { class: 'pn-close', title: tr('Close'), 'aria-label': tr('Close notes'), onclick: () => this.toggle(false) }, icon('x'));
       this.panel = el('div', { id: 'prism-notes', hidden: 'true' },
-        el('div', { class: 'pn-head' }, icon('note'), el('span', { text: 'Notizen' }), close),
+        el('div', { class: 'pn-head' }, icon('note'), el('span', { text: tr('Notes') }), close),
         this.area);
       (doc.getElementById('browser') || doc.documentElement).append(this.panel);
       // Andere Fenster haben geschrieben → neu laden (ausser man tippt hier gerade)
@@ -753,7 +754,7 @@
         await IOUtils.writeUTF8(this.file, this.area.value, { tmpPath: this.file + '.tmp' });
         S.obs.notifyObservers(null, 'prism-notes-changed', this.token);
       } catch (e) {
-        log('Notizen speichern', e);
+        log(tr('Save notes'), e);
       }
     },
     isOpen() {
@@ -780,12 +781,12 @@
      ====================================================================== */
 
   const GESTURES = {
-    L: ['← Zurück', () => gBrowser.goBack()],
-    R: ['→ Vor', () => gBrowser.goForward()],
-    U: ['↑ Neuer Tab', () => { gBrowser.selectedTab = gBrowser.addTrustedTab(NEW_TAB); }],
-    DR: ['↓→ Tab schliessen', () => gBrowser.removeTab(gBrowser.selectedTab, { animate: true })],
-    UD: ['↑↓ Neu laden', () => gBrowser.reload()],
-    LU: ['←↑ Geschlossenen Tab öffnen', () => win.SessionStore.undoCloseTab(win, 0)],
+    L: [tr('← Back'), () => gBrowser.goBack()],
+    R: [tr('→ Forward'), () => gBrowser.goForward()],
+    U: [tr('↑ New tab'), () => { gBrowser.selectedTab = gBrowser.addTrustedTab(NEW_TAB); }],
+    DR: [tr('↓→ Close tab'), () => gBrowser.removeTab(gBrowser.selectedTab, { animate: true })],
+    UD: [tr('↑↓ Reload'), () => gBrowser.reload()],
+    LU: [tr('←↑ Reopen closed tab'), () => win.SessionStore.undoCloseTab(win, 0)],
   };
 
   const gestures = {
@@ -880,7 +881,7 @@
   }
 
   function watchKeys() {
-    const observer = () => { try { addKeys(); } catch (e) { log('Tastenkürzel', e); } };
+    const observer = () => { try { addKeys(); } catch (e) { log(tr('Keyboard shortcuts'), e); } };
     S.prefs.addObserver(win.Prism.keys.PREF, observer);
     win.addEventListener('unload', () => S.prefs.removeObserver(win.Prism.keys.PREF, observer), { once: true });
   }
@@ -890,16 +891,16 @@
      ====================================================================== */
 
   const safe = (name, fn) => { try { fn(); } catch (e) { log(name, e); } };
-  safe('Arbeitsbereiche', () => workspaces.init());
-  safe('Container', () => containers.init());
-  safe('Kompaktmodus', () => compact.init());
+  safe(tr('Workspaces'), () => workspaces.init());
+  safe(tr('Containers'), () => containers.init());
+  safe(tr('Compact mode'), () => compact.init());
   safe('Tab-Schlafmodus', () => sleep.init());
-  safe('Tastenkürzel', () => {
+  safe(tr('Keyboard shortcuts'), () => {
     S.scriptloader.loadSubScript('chrome://prism/content/shared/keys.js', win);
     addKeys();
     watchKeys();
     // Firefox setzt seine Tasten über die Übersetzung erst später → Konflikte danach nochmals prüfen
-    doc.l10n?.ready.then(() => win.setTimeout(() => safe('Tastenkürzel', addKeys), 500));
+    doc.l10n?.ready.then(() => win.setTimeout(() => safe(tr('Keyboard shortcuts'), addKeys), 500));
   });
 
   win.PrismWindow = {

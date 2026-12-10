@@ -20,6 +20,7 @@
 */
 (function (global) {
   'use strict';
+  const tr = (s, ...a) => (global.Prism && global.Prism.tr ? global.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const CHROME_VERSION = '140.0.0.0';
   const ID_RE = /\b([a-p]{32})\b/;
@@ -41,12 +42,12 @@
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
     if (magic === 'PK\u0003\u0004') return bytes; // schon ein ZIP
-    if (magic !== 'Cr24') throw new Error('Keine Chrome-Erweiterung (CRX) erhalten');
+    if (magic !== 'Cr24') throw new Error(tr('Didn’t receive a Chrome extension (CRX)'));
     const version = view.getUint32(4, true);
     let start;
     if (version === 3) start = 12 + view.getUint32(8, true);
     else if (version === 2) start = 16 + view.getUint32(8, true) + view.getUint32(12, true);
-    else throw new Error(`Unbekanntes CRX-Format (Version ${version})`);
+    else throw new Error(tr('Unknown CRX format (version {0})', version));
     return bytes.subarray(start);
   }
 
@@ -59,7 +60,7 @@
 
     if (m.background && m.background.service_worker) {
       m.background = { scripts: [m.background.service_worker], ...(m.background.type ? { type: m.background.type } : {}) };
-      notes.push('Hintergrund-Skript auf Firefox-Event-Page umgestellt');
+      notes.push(tr('Background script converted to a Firefox event page'));
     }
 
     for (const key of UNSUPPORTED_KEYS) {
@@ -71,7 +72,7 @@
       const removed = m[field].filter((p) => UNSUPPORTED_PERMISSIONS.has(p));
       if (removed.length) {
         m[field] = m[field].filter((p) => !UNSUPPORTED_PERMISSIONS.has(p));
-        notes.push(`Nicht unterstützt (Funktion fehlt evtl.): ${removed.join(', ')}`);
+        notes.push(tr('Not supported (a feature may be missing): {0}', removed.join(', ')));
       }
     }
 
@@ -137,29 +138,29 @@
    */
   async function install(linkOrId, status = () => {}) {
     const id = extractId(linkOrId);
-    if (!id) throw new Error('Keine Erweiterungs-ID im Link gefunden');
+    if (!id) throw new Error(tr('No extension ID found in the link'));
 
-    status('Lade aus dem Chrome Web Store …');
+    status(tr('Downloading from the Chrome Web Store …'));
     const response = await fetch(downloadUrl(id), { credentials: 'omit', cache: 'no-store' });
-    if (!response.ok) throw new Error(`Download fehlgeschlagen (HTTP ${response.status})`);
+    if (!response.ok) throw new Error(tr('Download failed (HTTP {0})', response.status));
     const zipBytes = crxToZip(new Uint8Array(await response.arrayBuffer()));
 
-    status('Wandle für Prism um …');
+    status(tr('Converting for Prism …'));
     await IOUtils.makeDirectory(extensionsDir(), { ignoreExisting: true });
     const xpiPath = PathUtils.join(extensionsDir(), `${id}.xpi`);
     await IOUtils.write(xpiPath, zipBytes);
     const file = await IOUtils.getFile(xpiPath);
 
     const raw = readZipEntry(file, 'manifest.json');
-    if (!raw) throw new Error('manifest.json fehlt in der Erweiterung');
+    if (!raw) throw new Error(tr('manifest.json is missing from the extension'));
     const source = JSON.parse(raw.replace(/^﻿/, ''));
     const { manifest, notes } = convertManifest(source, id);
     replaceZipEntry(file, 'manifest.json', JSON.stringify(manifest, null, 2));
 
-    status('Installiere …');
+    status(tr('Installing …'));
     const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
     const installer = await AddonManager.getInstallForFile(file, null, { source: 'file-url' });
-    if (!installer || installer.error) throw new Error('Firefox konnte die Datei nicht lesen');
+    if (!installer || installer.error) throw new Error(tr('The file couldn’t be read'));
     const addon = await installer.install();
 
     // MV3: Seitenzugriffe gleich erlauben, sonst ist die Erweiterung erst mal „stumm“
@@ -170,7 +171,7 @@
         const ext = global.WebExtensionPolicy && WebExtensionPolicy.getByID(addon.id);
         await ExtensionPermissions.add(addon.id, { permissions: [], origins }, ext && ext.extension);
       } catch (e) {
-        notes.push('Seitenzugriff bitte in den Add-on-Einstellungen erlauben');
+        notes.push(tr('Please allow site access in the add-on settings'));
       }
     }
 

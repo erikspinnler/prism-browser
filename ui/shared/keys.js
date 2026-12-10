@@ -7,18 +7,19 @@
 */
 (function (global) {
   'use strict';
+  const tr = (s, ...a) => (global.Prism && global.Prism.tr ? global.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const PREF = 'prism.keys';
   const MODS = ['accel', 'alt', 'shift'];
 
   const DEFAULTS = {
-    palette:    { key: 'K', modifiers: 'accel',     label: 'Befehlspalette' },
-    split:      { key: 'S', modifiers: 'accel,alt', label: 'Geteilte Ansicht an/aus' },
-    disposable: { key: 'D', modifiers: 'accel,alt', label: 'Neuer Wegwerf-Tab' },
-    notes:      { key: 'N', modifiers: 'accel,alt', label: 'Notizen an/aus' },
-    translate:  { key: 'T', modifiers: 'accel,alt', label: 'Seite übersetzen' },
-    sleep:      { key: 'Z', modifiers: 'accel,alt', label: 'Andere Tabs schlafen legen' },
-    group:      { key: 'G', modifiers: 'accel,alt', label: 'Tab-Gruppe erstellen' },
+    palette:    { key: 'K', modifiers: 'accel',     label: tr('Command palette') },
+    split:      { key: 'S', modifiers: 'accel,alt', label: tr('Split view on/off') },
+    disposable: { key: 'D', modifiers: 'accel,alt', label: tr('New disposable tab') },
+    notes:      { key: 'N', modifiers: 'accel,alt', label: tr('Notes on/off') },
+    translate:  { key: 'T', modifiers: 'accel,alt', label: tr('Translate page') },
+    sleep:      { key: 'Z', modifiers: 'accel,alt', label: tr('Put other tabs to sleep') },
+    group:      { key: 'G', modifiers: 'accel,alt', label: tr('Create tab group') },
   };
 
   const clean = (combo) => {
@@ -56,7 +57,7 @@
   }
 
   function label(combo) {
-    const names = { accel: 'Strg', alt: 'Alt', shift: 'Umschalt' };
+    const names = { accel: tr('Ctrl'), alt: 'Alt', shift: tr('Shift') };
     return [...combo.modifiers.split(',').filter(Boolean).map((m) => names[m] || m), combo.key].join('+');
   }
 

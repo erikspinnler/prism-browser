@@ -4,6 +4,7 @@
  */
 (function () {
   'use strict';
+  const tr = (s, ...a) => (window.Prism && window.Prism.tr ? window.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const { theme, glassText, assets } = window.Prism;
   const $ = (id) => document.getElementById(id);
@@ -25,7 +26,7 @@
   /* ---------- Uhr & Begrüssung ---------- */
 
   const pad = (n) => String(n).padStart(2, '0');
-  const dateFormat = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateFormat = new Intl.DateTimeFormat((window.Prism && window.Prism.i18n && window.Prism.i18n.lang === 'de' ? 'de-CH' : 'en-US'), { weekday: 'long', day: 'numeric', month: 'long' });
 
   function greetingFor(hour, g) {
     if (hour >= 5 && hour < 12) return g.morning;
@@ -157,7 +158,7 @@
     els.greeting.hidden = !t.greeting.show;
     els.search.hidden = !h.search.show;
     els.search.dataset.style = h.search.style;
-    els.searchInput.placeholder = h.search.placeholder || 'Suchen';
+    els.searchInput.placeholder = h.search.placeholder || tr('Search');
 
     renderShortcuts(h.shortcuts, h.tiles);
 

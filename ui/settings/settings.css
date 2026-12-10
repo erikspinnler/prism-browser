@@ -451,7 +451,7 @@ select.field option { background: var(--prism-surface); color: var(--prism-text)
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 
 .thumb::after {
-  content: "Bild";
+  content: "Image";
   position: absolute;
   inset: 0;
   display: grid;
@@ -743,3 +743,5 @@ kbd {
   .list-item--container { grid-template-columns: 14px minmax(0, 1fr) auto; }
   .list-item--container select { display: none; }
 }
+
+:root:lang(de) .thumb::after { content: "Bild"; }

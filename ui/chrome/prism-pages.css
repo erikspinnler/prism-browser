@@ -72,10 +72,13 @@
     display: none !important;
   }
   #detailsBox::after {
-    content: "Prism – ein eigener, freier Browser. Open Source, ohne Telemetrie. Lizenz: siehe unten.";
+    content: "Prism – an independent, free browser. Open source, no telemetry. License: see below.";
     display: block;
     margin-top: 1em;
     line-height: 1.4;
+  }
+  :root:lang(de) #detailsBox::after {
+    content: "Prism – ein eigener, freier Browser. Open Source, ohne Telemetrie. Lizenz: siehe unten.";
   }
 }
 
@@ -124,7 +127,7 @@
    Firewall Prism (z. B. nach einem Fehlalarm). Hinweis unter der Fehlerkarte. */
 @-moz-document regexp("about:neterror\\?e=(connectionFailure|netTimeout)&.*") {
   net-error-card::after {
-    content: "Geht keine einzige Seite? Dann blockiert wahrscheinlich ein Virenscanner oder eine Firewall (z. B. Bitdefender, Norton, Kaspersky) Prism. Gib Prism dort frei: in der Firewall unter „Regeln“ bzw. „Anwendungen“ den Eintrag prism.exe auf „Zulassen“ stellen oder löschen, danach Prism neu starten. Mehr dazu im Prism-README unter „Antivirus flags Prism“.";
+    content: "No page loads at all? Then an antivirus program or firewall (e.g. Bitdefender, Norton, Kaspersky) is probably blocking Prism. Allow Prism there: in the firewall under “Rules” or “Applications”, set the entry for prism.exe to “Allow” or delete it, then restart Prism. More in the Prism README under “Antivirus flags Prism”.";
     display: block;
     max-width: 640px;
     margin: 20px auto 0;
@@ -224,5 +227,11 @@
     --dropdown-btn-bg-color: rgba(255, 255, 255, 0.06) !important;
     --progressBar-color: #8b9dff !important;
     --accent-color: #8b9dff !important;
+  }
+}
+
+@-moz-document regexp("about:neterror\\?e=(connectionFailure|netTimeout)&.*") {
+  :root:lang(de) net-error-card::after {
+    content: "Geht keine einzige Seite? Dann blockiert wahrscheinlich ein Virenscanner oder eine Firewall (z. B. Bitdefender, Norton, Kaspersky) Prism. Gib Prism dort frei: in der Firewall unter „Regeln“ bzw. „Anwendungen“ den Eintrag prism.exe auf „Zulassen“ stellen oder löschen, danach Prism neu starten. Mehr dazu im Prism-README unter „Antivirus flags Prism“.";
   }
 }

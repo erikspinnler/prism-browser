@@ -20,6 +20,7 @@
 */
 (function (global) {
   'use strict';
+  const tr = (s, ...a) => (global.Prism && global.Prism.tr ? global.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
   // eslint-disable-next-line no-undef
   const S = global.Services || (typeof Services !== 'undefined' ? Services : null);
   if (!S || !S.prefs) return;
@@ -30,22 +31,22 @@
 
   /** Die einzelnen Punkte. clear = true heisst: beim Beenden löschen. */
   const ITEMS = [
-    { id: 'tabs', label: 'Offene Tabs', hint: 'Beim nächsten Start öffnen sich die Tabs von vorher wieder (nur die Adressen).' },
-    { id: 'history', label: 'Chronik und Downloads-Liste', hint: 'Besuchte Seiten (☰ → Chronik, Vorschläge in der Adressleiste) und die Liste der Downloads. Die Dateien selbst bleiben immer.' },
-    { id: 'searches', label: 'Such- und Formularverlauf', hint: 'Was du in Suchfelder und Formulare getippt hast, wird beim nächsten Mal vorgeschlagen.' },
-    { id: 'cookies', label: 'Cookies und Logins', hint: 'Damit bleibst du auf Webseiten angemeldet. Ausnahmen: Liste „Eingeloggt bleiben“.' },
-    { id: 'cache', label: 'Cache', hint: 'Zwischengespeicherte Bilder und Dateien. Löschen spart Platz, Seiten laden beim ersten Mal etwas langsamer.' },
+    { id: 'tabs', label: tr('Open tabs'), hint: tr('Your tabs reopen at the next start (addresses only).') },
+    { id: 'history', label: tr('History and download list'), hint: tr('Visited pages (☰ → History, address bar suggestions) and the download list. The files themselves always stay.') },
+    { id: 'searches', label: tr('Search and form history'), hint: tr('What you typed into search fields and forms is suggested next time.') },
+    { id: 'cookies', label: tr('Cookies and logins'), hint: tr('Keeps you signed in on websites. Exceptions: the “Stay signed in” list.') },
+    { id: 'cache', label: tr('Cache'), hint: tr('Cached images and files. Clearing saves space; sites load a little slower the first time.') },
   ];
 
   /** Pro Modus: welche Punkte beim Beenden gelöscht werden */
   const MODES = {
-    null: { label: 'Null', lead: 'Wie Chrome oder Edge: Prism merkt sich alles. Tracking-Schutz Normal, keine weiteren Sperren.',
+    null: { label: 'Null', lead: tr('Like Chrome or Edge: Prism keeps everything. Standard tracking protection, nothing else blocked.'),
       clear: { tabs: false, history: false, searches: false, cookies: false, cache: false },
       protect: { tracking: 'standard', httpsOnly: false, gpc: false, cookieBanners: false, notifications: false, geo: false, camera: false, microphone: false } },
-    normal: { label: 'Normal', lead: 'Wie Brave: Prism merkt sich alles. Strenger Tracking-Schutz, nur HTTPS, Cookie-Banner werden abgelehnt, Standort und Benachrichtigungen blockiert.',
+    normal: { label: tr('Normal'), lead: tr('Like Brave: Prism keeps everything. Strict tracking protection, HTTPS only, cookie banners rejected, location and notifications blocked.'),
       clear: { tabs: false, history: false, searches: false, cookies: false, cache: false },
       protect: { tracking: 'strict', httpsOnly: true, gpc: true, cookieBanners: true, notifications: true, geo: true, camera: false, microphone: false } },
-    ultra: { label: 'Ultra', lead: 'Nichts wird gespeichert: beim Beenden wird alles gelöscht. Jeder Schutz ist an, auch Kamera und Mikrofon sind blockiert.',
+    ultra: { label: 'Ultra', lead: tr('Nothing is kept: everything is cleared on exit. Every protection is on, camera and microphone are blocked too.'),
       clear: { tabs: true, history: true, searches: true, cookies: true, cache: true },
       protect: { tracking: 'strict', httpsOnly: true, gpc: true, cookieBanners: true, notifications: true, geo: true, camera: true, microphone: true } },
   };

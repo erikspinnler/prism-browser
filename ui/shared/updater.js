@@ -11,6 +11,7 @@
 */
 (function (global) {
   'use strict';
+  const tr = (s, ...a) => (global.Prism && global.Prism.tr ? global.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const REPO_PREF = 'prism.update.repo';
   const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
@@ -30,7 +31,7 @@
 
   function setRepo(value) {
     const clean = String(value || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
-    if (clean && !REPO_RE.test(clean)) throw new Error('Format: besitzer/repo');
+    if (clean && !REPO_RE.test(clean)) throw new Error(tr('Format: owner/repo'));
     Services.prefs.setStringPref(REPO_PREF, clean);
     return clean;
   }
@@ -50,12 +51,12 @@
   /** @returns {Promise<{update:boolean, current, latest, asset, notes, url}>} */
   async function check() {
     const name = repo();
-    if (!name) throw new Error('Kein GitHub-Repo eingetragen');
+    if (!name) throw new Error(tr('No GitHub repository set'));
     const response = await fetch(`https://api.github.com/repos/${name}/releases/latest`, {
       credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/vnd.github+json' },
     });
-    if (response.status === 404) throw new Error('Repo oder Release nicht gefunden');
-    if (!response.ok) throw new Error(`GitHub antwortet mit ${response.status}`);
+    if (response.status === 404) throw new Error(tr('Repository or release not found'));
+    if (!response.ok) throw new Error(tr('GitHub responded with {0}', response.status));
     const release = await response.json();
     const current = (await currentVersion()).prism;
     const asset = (release.assets || []).find((a) => /\.exe$/i.test(a.name));
@@ -72,15 +73,15 @@
   /** Installer herunterladen und starten. Prism sollte danach geschlossen werden. */
   async function downloadAndRun(asset, progress = () => {}) {
     if (!asset || !/^https:\/\/github\.com\//.test(asset.url)) throw new Error('Ungültiger Download');
-    progress('Lade Installer …');
+    progress(tr('Downloading installer …'));
     const response = await fetch(asset.url, { credentials: 'omit' });
-    if (!response.ok) throw new Error(`Download fehlgeschlagen (${response.status})`);
+    if (!response.ok) throw new Error(tr('Download failed ({0})', response.status));
     const bytes = new Uint8Array(await response.arrayBuffer());
     const dir = Services.dirsvc.get('DfltDwnld', Ci.nsIFile).path;
     const safeName = asset.name.replace(/[^\w.-]/g, '_');
     const target = PathUtils.join(dir, safeName);
     await IOUtils.write(target, bytes);
-    progress('Starte Installer …');
+    progress(tr('Starting installer …'));
     (await IOUtils.getFile(target)).launch();
     return target;
   }

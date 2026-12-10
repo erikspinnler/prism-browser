@@ -4,6 +4,7 @@
  */
 (function () {
   'use strict';
+  const tr = (s, ...a) => (window.Prism && window.Prism.tr ? window.Prism.tr(s, ...a) : s.replace(/\{(\d+)\}/g, (m, i) => String(a[i]))); // Sprache: shared/i18n.js
 
   const { theme, assets, defaultBrowser } = window.Prism;
   const root = document.documentElement;
@@ -29,11 +30,11 @@
     if (i >= steps.length) { location.href = HOME; return; }
     current = Math.max(0, i);
     steps.forEach((s, n) => s.classList.toggle('is-active', n === current));
-    $('count').textContent = `Schritt ${current + 1} von ${steps.length}`;
+    $('count').textContent = tr('Step {0} of {1}', current + 1, steps.length);
     $('progress').style.width = `${((current + 1) / steps.length) * 100}%`;
     $('back').hidden = current === 0;
     $('skip').hidden = current === 0 || current === steps.length - 1;
-    $('next').textContent = current === steps.length - 1 ? 'Fertig' : 'Weiter';
+    $('next').textContent = current === steps.length - 1 ? tr('Done') : tr('Next');
   }
   $('next').addEventListener('click', () => show(current + 1));
   $('skip').addEventListener('click', () => show(current + 1));
@@ -69,8 +70,8 @@
   const status = $('default-status');
   function markDone() {
     setBtn.disabled = true;
-    setBtn.textContent = 'Erledigt';
-    status.textContent = 'Prism ist dein Standardbrowser.';
+    setBtn.textContent = tr('Done');
+    status.textContent = tr('Prism is your default browser.');
     status.classList.add('is-ok');
   }
   if (!defaultBrowser) setBtn.disabled = true;
@@ -80,7 +81,7 @@
     const result = await defaultBrowser.set().catch(() => 'settings');
     if (result === 'done') { markDone(); return; }
     setBtn.disabled = false;
-    status.textContent = 'Die Windows-Einstellungen sind offen: oben auf „Als Standard festlegen“ klicken.';
+    status.textContent = tr('Windows Settings is open: click “Set default” at the top.');
   });
   // Zurück aus den Windows-Einstellungen → Status prüfen
   window.addEventListener('focus', () => { if (defaultBrowser && defaultBrowser.isDefault()) markDone(); });

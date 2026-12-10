@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Einstellungen</title>
+  <title>Settings</title>
   <link rel="icon" href="../assets/prism-mark.svg">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="settings.css">
@@ -13,21 +13,21 @@
 
   <div class="layout">
     <aside class="sidebar">
-      <a class="brand" href="../home/index.html" title="Zur Startseite">
+      <a class="brand" href="../home/index.html" title="To New Tab">
         <img src="../assets/prism-mark.svg" alt="" width="24" height="24">
-        <span>Einstellungen</span>
+        <span>Settings</span>
       </a>
       <label class="search-box">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="search" type="search" placeholder="Suchen" aria-label="Bereiche durchsuchen" autocomplete="off">
+        <input id="search" type="search" placeholder="Search" aria-label="Search sections" autocomplete="off">
       </label>
-      <nav class="nav" id="nav" aria-label="Bereiche"></nav>
+      <nav class="nav" id="nav" aria-label="Sections"></nav>
       <a class="switch-page" href="index.html">
         <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3 9 12l3 3 9-9a2.1 2.1 0 0 0-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1-1 2-2 2 2 2 5 2 7 0 2-2 2-5 0-7z"/></svg>
-        <span>Prism anpassen</span>
+        <span>Customize Prism</span>
         <svg class="i switch-page__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </a>
-      <p class="sidebar__foot">Alles wird sofort gespeichert.</p>
+      <p class="sidebar__foot">Everything is saved instantly.</p>
     </aside>
 
     <main class="content" id="content"></main>
@@ -35,6 +35,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/theme.js"></script>
   <script src="../shared/assets.js"></script>
   <script src="../shared/keys.js"></script>

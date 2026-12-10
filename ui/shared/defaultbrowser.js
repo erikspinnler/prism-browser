@@ -78,7 +78,7 @@
     writeKey(cls + ids.url, { '': 'Prism URL', FriendlyTypeName: 'Prism URL', 'URL Protocol': '' });
     writeKey(cls + ids.url + '\\DefaultIcon', { '': `${exe},1` });
     writeKey(cls + ids.url + '\\shell\\open\\command', { '': open });
-    for (const [id, name] of [[ids.html, 'Prism HTML-Dokument'], [ids.pdf, 'Prism PDF-Dokument']]) {
+    for (const [id, name] of [[ids.html, 'Prism HTML Document'], [ids.pdf, 'Prism PDF Document']]) {
       writeKey(cls + id, { '': name, FriendlyTypeName: name });
       writeKey(cls + id + '\\DefaultIcon', { '': `${exe},1` });
       writeKey(cls + id + '\\shell\\open\\command', { '': open });
@@ -87,7 +87,7 @@
     writeKey(base, { '': 'Prism' });
     writeKey(base + '\\DefaultIcon', { '': `${exe},0` });
     writeKey(base + '\\shell\\open\\command', { '': `"${exe}"` });
-    writeKey(base + '\\Capabilities', { ApplicationName: 'Prism', ApplicationDescription: 'Prism – privater Browser', ApplicationIcon: `${exe},0` });
+    writeKey(base + '\\Capabilities', { ApplicationName: 'Prism', ApplicationDescription: 'Prism – private browser', ApplicationIcon: `${exe},0` });
     writeKey(base + '\\Capabilities\\StartMenu', { StartMenuInternet: app });
     writeKey(base + '\\Capabilities\\URLAssociations', { http: ids.url, https: ids.url });
     writeKey(base + '\\Capabilities\\FileAssociations', { '.htm': ids.html, '.html': ids.html, '.xhtml': ids.html, '.svg': ids.html, '.webp': ids.html, '.avif': ids.html, '.pdf': ids.pdf });
@@ -196,7 +196,7 @@
       register();
       S.prefs.setBoolPref(REGISTERED_PREF, true);
     } catch (e) {
-      S.console.logStringMessage('[Prism] Anmeldung bei Windows ging nicht: ' + e);
+      S.console.logStringMessage('[Prism] Registering with Windows failed: ' + e);
     }
     openWindowsSettings();
     return 'settings';

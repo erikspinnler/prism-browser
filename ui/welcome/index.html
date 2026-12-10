@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Willkommen bei Prism</title>
+  <title>Welcome to Prism</title>
   <link rel="icon" href="../assets/prism-mark.svg">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="../settings/settings.css">
@@ -21,48 +21,49 @@
   <main class="setup" id="setup" aria-labelledby="step-title" hidden>
     <header class="setup__head">
       <span class="setup__brand"><img src="../assets/prism-mark.svg" alt="" width="20" height="20"> Prism</span>
-      <span class="setup__count" id="count">Schritt 1 von 3</span>
+      <span class="setup__count" id="count">Step 1 of 3</span>
     </header>
     <div class="setup__progress" aria-hidden="true"><span id="progress"></span></div>
 
-    <section class="step is-active" data-title="Darstellung wählen">
-      <h1 id="step-title">Darstellung wählen</h1>
-      <p class="step__lead">Farben und Hintergrund lassen sich später jederzeit unter „Prism anpassen“ ändern.</p>
-      <div class="themes" id="themes" role="radiogroup" aria-label="Darstellung"></div>
+    <section class="step is-active" data-title="Choose a look">
+      <h1 id="step-title">Choose a look</h1>
+      <p class="step__lead">Colors and background can be changed anytime under “Customize Prism”.</p>
+      <div class="themes" id="themes" role="radiogroup" aria-label="Appearance"></div>
     </section>
 
-    <section class="step" data-title="Standardbrowser">
-      <h1>Standardbrowser</h1>
-      <p class="step__lead">Links aus E-Mails, Chats und anderen Programmen öffnen sich dann in Prism.</p>
+    <section class="step" data-title="Default browser">
+      <h1>Default browser</h1>
+      <p class="step__lead">Links from email, chats and other apps then open in Prism.</p>
       <div class="option">
         <div class="option__text">
-          <strong>Prism als Standardbrowser verwenden</strong>
-          <span id="default-status">Windows öffnet dazu die passende Einstellung. Dort auf „Als Standard festlegen“ klicken.</span>
+          <strong>Use Prism as your default browser</strong>
+          <span id="default-status">Windows opens the right setting. Click “Set default” there.</span>
         </div>
-        <button class="btn btn--primary" id="set-default" type="button">Festlegen</button>
+        <button class="btn btn--primary" id="set-default" type="button">Set default</button>
       </div>
     </section>
 
-    <section class="step" data-title="Passwörter">
-      <h1>Passwörter</h1>
-      <p class="step__lead">Prism speichert keine Passwörter. Für sichere Logins auf allen Geräten empfiehlt sich ein Passwort-Manager.</p>
+    <section class="step" data-title="Passwords">
+      <h1>Passwords</h1>
+      <p class="step__lead">Prism doesn’t store passwords. A password manager is recommended for secure logins on all your devices.</p>
       <div class="option">
         <div class="option__text">
           <strong>Proton Pass</strong>
-          <span>Kostenlos, Ende-zu-Ende-verschlüsselt, Open Source, aus der Schweiz.</span>
+          <span>Free, end-to-end encrypted, open source, made in Switzerland.</span>
         </div>
-        <button class="btn" id="proton" type="button">Erweiterung ansehen</button>
+        <button class="btn" id="proton" type="button">View extension</button>
       </div>
     </section>
 
     <footer class="setup__foot">
-      <button class="btn btn--quiet" id="back" type="button">Zurück</button>
+      <button class="btn btn--quiet" id="back" type="button">Back</button>
       <span class="setup__spacer"></span>
-      <button class="btn btn--quiet" id="skip" type="button">Überspringen</button>
-      <button class="btn btn--primary" id="next" type="button">Weiter</button>
+      <button class="btn btn--quiet" id="skip" type="button">Skip</button>
+      <button class="btn btn--primary" id="next" type="button">Next</button>
     </footer>
   </main>
 
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/theme.js"></script>
   <script src="../shared/assets.js"></script>
   <script src="../shared/defaultbrowser.js"></script>

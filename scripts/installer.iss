@@ -54,6 +54,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
@@ -179,8 +180,8 @@ begin
   if DirExists(OldRoaming) and not DirExists(NewRoaming) then
   begin
     if not RenameFile(OldRoaming, NewRoaming) then
-      MsgBox('Das Prism-Profil konnte nicht nach ' + NewRoaming + ' verschoben werden.' + #13#10 +
-             'Es liegt weiterhin unter ' + OldRoaming + '.', mbError, MB_OK);
+      MsgBox('The Prism profile could not be moved to ' + NewRoaming + '.' + #13#10 +
+             'It is still in ' + OldRoaming + '.', mbError, MB_OK);
   end;
   if DirExists(OldLocal) then DelTree(OldLocal, True, True, True);
   RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Mozilla\Prism');
