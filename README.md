@@ -33,7 +33,7 @@ Prism keeps the Gecko engine of Firefox — no Chromium — and replaces everyth
 - No telemetry, studies or crash reports
 - DuckDuckGo and uBlock Origin built in
 - Strict tracking protection, HTTPS-only, encrypted DNS
-- Three privacy modes — Null (keep everything), Normal (keep tabs, history and logins) and Ultra (clear everything on exit) — or pick each item yourself
+- Three privacy modes — Null (keep everything, relaxed like Chrome), Normal (keep everything, strict protection like Brave) and Ultra (clear everything on exit, every protection on) — or pick each item yourself
 - Cookie banners rejected automatically
 - No password storage; Proton Pass recommended instead
 

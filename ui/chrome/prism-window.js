@@ -478,7 +478,7 @@
         { title: t.features.gestures ? 'Mausgesten ausschalten' : 'Mausgesten einschalten', sub: 'Rechte Maustaste halten und ziehen', icon: 'command', run: () => win.Prism.theme.update({ features: { gestures: !t.features.gestures } }) },
         { title: 'Prism anpassen', sub: 'Theme, Farben, Schriften, Startseite', icon: 'settings', run: () => win.PrismWindow.openSettings() },
         { title: 'Einstellungen', sub: 'Suche, Datenschutz, Websites, Netzwerk, Funktionen, Erweiterungen', icon: 'settings', run: () => win.PrismWindow.openPrefs() },
-        { title: 'Datenschutz-Modus', sub: 'Null, Normal oder Ultra: was beim Beenden gelöscht wird', icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
+        { title: 'Datenschutz-Modus', sub: 'Null, Normal oder Ultra: was Prism behält und wie streng es schützt', icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
         { title: 'Website-Berechtigungen', sub: 'Kamera, Standort, Pop-ups … pro Seite', icon: 'settings', run: () => win.PrismWindow.openPrefs('sites') },
         { title: 'Netzwerk', sub: 'DNS, Proxy, Zertifikate', icon: 'settings', run: () => win.PrismWindow.openPrefs('network') },
         { title: 'Chrome-Erweiterung installieren …', sub: 'Link aus dem Chrome Web Store', icon: 'puzzle', run: () => win.PrismWindow.openSettings('extensions') },

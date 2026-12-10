@@ -289,14 +289,14 @@
   const note = (text) => h('p', { class: 'empty', style: 'padding:18px' }, text);
 
   /** Schalter für eine Firefox-Berechtigung: an = blockieren (2), aus = fragen (0) */
-  function blockRow(label, hint, pref) {
-    return row(label, hint, toggle(label, S.prefs.getIntPref(pref, 0) === 2, (v) => S.prefs.setIntPref(pref, v ? 2 : 0)));
+  function blockRow(label, hint, pref, onChange) {
+    return row(label, hint, toggle(label, S.prefs.getIntPref(pref, 0) === 2, (v) => { S.prefs.setIntPref(pref, v ? 2 : 0); if (onChange) onChange(v); }));
   }
 
   /** Schalter für eine Firefox-Einstellung (true/false). Gesperrte Werte sind nicht änderbar. */
-  function prefToggleRow(label, hint, pref, { invert = false, fallback = false } = {}) {
+  function prefToggleRow(label, hint, pref, { invert = false, fallback = false, onChange = null } = {}) {
     const value = S.prefs.getBoolPref(pref, fallback);
-    const sw = toggle(label, invert ? !value : value, (v) => S.prefs.setBoolPref(pref, invert ? !v : v));
+    const sw = toggle(label, invert ? !value : value, (v) => { S.prefs.setBoolPref(pref, invert ? !v : v); if (onChange) onChange(v); });
     if (S.prefs.prefIsLocked(pref)) { sw.disabled = true; sw.title = 'Von Prism fest eingestellt'; }
     return row(label, hint, sw);
   }
@@ -1082,7 +1082,7 @@
 
   /* ---------- Privatsphäre ---------- */
 
-  /** Datenschutz-Modus (Null / Normal / Ultra) und was beim Beenden gelöscht wird */
+  /** Datenschutz-Modus (Null / Normal / Ultra) und was beim Beenden behalten wird */
   function privacyModeGroups() {
     const P = window.Prism.privacy;
     if (!P) return [];
@@ -1101,12 +1101,12 @@
       : null;
 
     const items = P.ITEMS.map((item) => row(item.label, item.hint,
-      toggle(`${item.label} beim Beenden löschen`, state[item.id], (v) => { P.apply({ [item.id]: v }); renderSection(); })));
+      toggle(`${item.label} behalten`, !state[item.id], (v) => { P.apply({ [item.id]: !v }); renderSection(); })));
 
     return [
       group('Modus', [cards, custom].filter(Boolean),
-        'Normal und Ultra stellen auch „Schutz“ und „Abfragen von Webseiten“ ein, Null lässt sie, wie sie sind. Löschen gilt ab dem nächsten Beenden. Werbung und Cookie-Banner werden in jedem Modus blockiert.'),
-      group('Beim Beenden löschen', items, 'Eingeschaltet = wird beim Schliessen von Prism gelöscht. Jede Änderung macht daraus eine eigene Auswahl.'),
+        'Jeder Modus stellt auch „Schutz“ und „Abfragen von Webseiten“ ein. Löschen gilt ab dem nächsten Beenden. Werbung wird in jedem Modus blockiert.'),
+      group('Beim Beenden behalten', items, 'Eingeschaltet = bleibt gespeichert. Ausgeschaltet = wird beim Schliessen von Prism gelöscht. Jede Änderung macht daraus eine eigene Auswahl.'),
     ];
   }
 
@@ -1116,15 +1116,20 @@
       'Suche mit DuckDuckGo, Google & Co. entfernt',
       'uBlock Origin mit zusätzlichen Filterlisten',
       'DNS über Mullvad mit Werbe- und Tracker-Filter',
-      'Cookie-Banner werden automatisch abgelehnt',
       'Keine Passwörter im Browser (dafür gibt es Proton Pass)',
     ];
     const factsGroup = group('Immer aktiv', [h('div', { class: 'status-list' }, facts.map((f) => h('div', {}, icon('check'), h('span', {}, f))))]);
     if (!PRIVILEGED) return page(section, factsGroup);
     const cookiesCleared = window.Prism.privacy ? window.Prism.privacy.current().cookies : true;
+    // Schutz-Schalter gehören zum Modus: danach Modus neu erkennen und die Karten oben nachführen
+    const modeChanged = () => { if (window.Prism.privacy) window.Prism.privacy.syncMode(); renderSection(); };
+    const BANNER_PREFS = ['cookiebanners.service.mode', 'cookiebanners.service.mode.privateBrowsing'];
+    const bannerRow = row('Cookie-Banner ablehnen', '„Wir verwenden Cookies“-Fenster werden automatisch abgelehnt.',
+      toggle('Cookie-Banner ablehnen', S.prefs.getIntPref(BANNER_PREFS[0], 0) !== 0,
+        (v) => { for (const n of BANNER_PREFS) S.prefs.setIntPref(n, v ? 1 : 0); modeChanged(); }));
 
     const trackingSeg = segmented('Schutz vor Tracking', S.prefs.getStringPref('browser.contentblocking.category', 'strict') === 'strict' ? 'strict' : 'standard',
-      [['standard', 'Normal'], ['strict', 'Streng']], (v) => { S.prefs.setStringPref('browser.contentblocking.category', v); toast(v === 'strict' ? 'Streng: blockiert mehr, selten gehen Seiten kaputt' : 'Normal: blockiert bekannte Tracker'); });
+      [['standard', 'Normal'], ['strict', 'Streng']], (v) => { S.prefs.setStringPref('browser.contentblocking.category', v); toast(v === 'strict' ? 'Streng: blockiert mehr, selten gehen Seiten kaputt' : 'Normal: blockiert bekannte Tracker'); modeChanged(); });
 
     const resetClear = (b) => { b.dataset.confirm = ''; b.replaceChildren(icon('trash'), 'Jetzt löschen'); };
     const clearBtn = h('button', {
@@ -1142,14 +1147,15 @@
       ...privacyModeGroups(),
       group('Schutz', [
         row('Schutz vor Tracking', 'Streng blockiert auch Fingerprinting und Tracker in fremden Inhalten.', trackingSeg),
-        prefToggleRow('Nur HTTPS', 'Unverschlüsselte Seiten erst nach Nachfrage öffnen.', 'dom.security.https_only_mode', { fallback: true }),
-        prefToggleRow('Seiten bitten, nichts zu verkaufen', 'Sendet „Global Privacy Control“ an jede Seite.', 'privacy.globalprivacycontrol.enabled'),
+        prefToggleRow('Nur HTTPS', 'Unverschlüsselte Seiten erst nach Nachfrage öffnen.', 'dom.security.https_only_mode', { fallback: true, onChange: modeChanged }),
+        prefToggleRow('Seiten bitten, nichts zu verkaufen', 'Sendet „Global Privacy Control“ an jede Seite.', 'privacy.globalprivacycontrol.enabled', { onChange: modeChanged }),
+        bannerRow,
       ]),
       group('Abfragen von Webseiten', [
-        blockRow('Benachrichtigungen blockieren', '„Diese Seite möchte Benachrichtigungen senden“ erscheint nicht mehr.', 'permissions.default.desktop-notification'),
-        blockRow('Standort blockieren', 'Seiten können nicht nach deinem Standort fragen.', 'permissions.default.geo'),
-        blockRow('Kamera blockieren', 'Für Videoanrufe einzeln erlauben.', 'permissions.default.camera'),
-        blockRow('Mikrofon blockieren', 'Für Anrufe einzeln erlauben.', 'permissions.default.microphone'),
+        blockRow('Benachrichtigungen blockieren', '„Diese Seite möchte Benachrichtigungen senden“ erscheint nicht mehr.', 'permissions.default.desktop-notification', modeChanged),
+        blockRow('Standort blockieren', 'Seiten können nicht nach deinem Standort fragen.', 'permissions.default.geo', modeChanged),
+        blockRow('Kamera blockieren', 'Für Videoanrufe einzeln erlauben.', 'permissions.default.camera', modeChanged),
+        blockRow('Mikrofon blockieren', 'Für Anrufe einzeln erlauben.', 'permissions.default.microphone', modeChanged),
       ], 'Für einzelne Seiten erlauben: auf das Schloss in der Adressleiste klicken.'),
       group('Daten', [row('Cookies, Website-Daten und Cache', 'Sofort löschen, z. B. wenn eine Seite hängt. Danach bist du überall abgemeldet, auch auf „Eingeloggt bleiben“-Seiten.', clearBtn)]),
       cookiesCleared

@@ -3,12 +3,14 @@
   ------------------------
   Was Prism beim Beenden löscht und was es behält. Drei Modi und beliebige eigene Kombinationen:
 
-    Null    nichts wird gelöscht, Tabs kommen beim nächsten Start wieder
-    Normal  wie Brave: Tabs, Chronik, Suchverlauf und Logins bleiben, nur der Cache wird geleert
-            dazu strenger Tracking-Schutz, nur HTTPS, Benachrichtigungen blockiert
+    Null    wie Chrome/Edge: nichts wird gelöscht, Tracking-Schutz Normal, keine Sperren,
+            Cookie-Banner werden nicht abgelehnt
+    Normal  wie Brave: nichts wird gelöscht, dazu strenger Tracking-Schutz, nur HTTPS,
+            Global Privacy Control, Cookie-Banner ablehnen, Standort und Benachrichtigungen blockiert
     Ultra   alles wird beim Beenden gelöscht (so war Prism bis 0.8.0), dazu jeder Schutz an
-            (Global Privacy Control, Standort, Kamera, Mikrofon, Benachrichtigungen blockiert)
-  Null ändert die Schutz-Einstellungen nicht. Erkannt wird der Modus nur an den Lösch-Einstellungen.
+            (zusätzlich Kamera und Mikrofon blockiert)
+  Erkannt wird der Modus an den Lösch- und den Schutz-Einstellungen zusammen.
+  In den Einstellungen heisst ein eingeschalteter Schalter „wird behalten“ (also clear = false).
 
   Gespeichert wird direkt in Firefox' eigenen Einstellungen (privacy.clearOnShutdown_v2.*), damit
   Firefox selbst beim Beenden löscht. Tabs merkt sich Prism selbst (features.restoreTabs in prism.theme,
@@ -37,14 +39,15 @@
 
   /** Pro Modus: welche Punkte beim Beenden gelöscht werden */
   const MODES = {
-    null: { label: 'Null', lead: 'Nichts wird gelöscht. Prism merkt sich alles, auch die offenen Tabs.',
-      clear: { tabs: false, history: false, searches: false, cookies: false, cache: false } },
-    normal: { label: 'Normal', lead: 'Wie Brave: Tabs, Chronik, Suchverlauf und Logins bleiben. Strenger Tracking-Schutz, nur HTTPS, keine Benachrichtigungs-Anfragen.',
-      clear: { tabs: false, history: false, searches: false, cookies: false, cache: true },
-      protect: { tracking: 'strict', httpsOnly: true, gpc: false, notifications: true, geo: false, camera: false, microphone: false } },
-    ultra: { label: 'Ultra', lead: 'Beim Beenden wird alles gelöscht und jeder Schutz ist an: Standort, Kamera, Mikrofon und Benachrichtigungen blockiert.',
+    null: { label: 'Null', lead: 'Wie Chrome oder Edge: Prism merkt sich alles. Tracking-Schutz Normal, keine weiteren Sperren.',
+      clear: { tabs: false, history: false, searches: false, cookies: false, cache: false },
+      protect: { tracking: 'standard', httpsOnly: false, gpc: false, cookieBanners: false, notifications: false, geo: false, camera: false, microphone: false } },
+    normal: { label: 'Normal', lead: 'Wie Brave: Prism merkt sich alles. Strenger Tracking-Schutz, nur HTTPS, Cookie-Banner werden abgelehnt, Standort und Benachrichtigungen blockiert.',
+      clear: { tabs: false, history: false, searches: false, cookies: false, cache: false },
+      protect: { tracking: 'strict', httpsOnly: true, gpc: true, cookieBanners: true, notifications: true, geo: true, camera: false, microphone: false } },
+    ultra: { label: 'Ultra', lead: 'Nichts wird gespeichert: beim Beenden wird alles gelöscht. Jeder Schutz ist an, auch Kamera und Mikrofon sind blockiert.',
       clear: { tabs: true, history: true, searches: true, cookies: true, cache: true },
-      protect: { tracking: 'strict', httpsOnly: true, gpc: true, notifications: true, geo: true, camera: true, microphone: true } },
+      protect: { tracking: 'strict', httpsOnly: true, gpc: true, cookieBanners: true, notifications: true, geo: true, camera: true, microphone: true } },
   };
   const DEFAULT_MODE = 'normal';
 
@@ -66,13 +69,33 @@
     };
   }
 
+  const PERMS = { notifications: 'desktop-notification', geo: 'geo', camera: 'camera', microphone: 'microphone' };
+  const CAT = 'browser.contentblocking.category';
+  const BANNERS = ['cookiebanners.service.mode', 'cookiebanners.service.mode.privateBrowsing'];
+
+  /** Aktuelle Schutz-Einstellungen. Alles ausser „Streng“ zählt als Normal (wie in den Einstellungen). */
+  function currentProtection() {
+    const p = {
+      tracking: S.prefs.getStringPref(CAT, 'strict') === 'strict' ? 'strict' : 'standard',
+      httpsOnly: S.prefs.getBoolPref('dom.security.https_only_mode', false),
+      gpc: S.prefs.getBoolPref('privacy.globalprivacycontrol.enabled', false),
+      cookieBanners: S.prefs.getIntPref(BANNERS[0], 0) !== 0,
+    };
+    for (const [key, perm] of Object.entries(PERMS)) p[key] = S.prefs.getIntPref('permissions.default.' + perm, 0) === 2;
+    return p;
+  }
+
   /** Welcher Modus passt zum Zustand? Sonst „custom“ (eigene Auswahl). */
-  function detectMode(state = current()) {
+  function detectMode(state = current(), protection = currentProtection()) {
     for (const [id, mode] of Object.entries(MODES)) {
-      if (ITEMS.every((item) => mode.clear[item.id] === state[item.id])) return id;
+      if (ITEMS.every((item) => mode.clear[item.id] === state[item.id])
+        && Object.keys(mode.protect).every((k) => mode.protect[k] === protection[k])) return id;
     }
     return 'custom';
   }
+
+  /** Den gemerkten Modus nachführen (z. B. nachdem ein Schutz-Schalter geändert wurde) */
+  const syncMode = () => S.prefs.setStringPref(MODE_PREF, detectMode());
 
   /** Immer aus dem echten Zustand bestimmt (z. B. nach „Funktionen → Zurücksetzen“) */
   const mode = () => detectMode();
@@ -119,19 +142,18 @@
     S.prefs.setStringPref(MODE_PREF, detectMode(s));
   }
 
-  /** Schutz und Abfragen von Webseiten. Null lässt sie, wie sie sind. */
-  const PERMS = { notifications: 'desktop-notification', geo: 'geo', camera: 'camera', microphone: 'microphone' };
+  /** Schutz und Abfragen von Webseiten */
   function applyProtection(p) {
     if (!p) return;
     // Ist der Wert schon Prisms Standard (strict), nur die eigene Einstellung entfernen. Ein früh beim
     // Start gesetzter Wert würde von Firefox sonst als „custom“ erkannt.
-    const CAT = 'browser.contentblocking.category';
     if (!S.prefs.prefIsLocked(CAT)) {
       if (S.prefs.getDefaultBranch('').getStringPref(CAT, '') === p.tracking) S.prefs.clearUserPref(CAT);
       else S.prefs.setStringPref(CAT, p.tracking);
     }
     setBool('dom.security.https_only_mode', p.httpsOnly);
     setBool('privacy.globalprivacycontrol.enabled', p.gpc);
+    for (const name of BANNERS) if (!S.prefs.prefIsLocked(name)) S.prefs.setIntPref(name, p.cookieBanners ? 1 : 0);
     for (const [key, perm] of Object.entries(PERMS)) {
       const name = 'permissions.default.' + perm;
       if (!S.prefs.prefIsLocked(name)) S.prefs.setIntPref(name, p[key] ? 2 : 0);
@@ -142,6 +164,7 @@
     if (!MODES[id]) throw new Error('Unbekannter Modus: ' + id);
     apply(MODES[id].clear);
     applyProtection(MODES[id].protect);
+    syncMode();
   }
 
   /** Einmal pro Profil beim Start: neue Profile bekommen „Normal“. Bestehende Profile
@@ -155,5 +178,5 @@
   }
 
   global.Prism = global.Prism || {};
-  global.Prism.privacy = { ITEMS, MODES, DEFAULT_MODE, current, detectMode, mode, apply, setMode, ensureInitialized };
+  global.Prism.privacy = { ITEMS, MODES, DEFAULT_MODE, current, currentProtection, detectMode, syncMode, mode, apply, setMode, ensureInitialized };
 })(this);
