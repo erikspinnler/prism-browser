@@ -1,12 +1,13 @@
 /*
-  Prism – Standardbrowser mit einem Klick
-  ---------------------------------------
-  Windows 11 schützt die Standardbrowser-Wahl (Treiber „UCPD“). Firefox' eingebauter Weg funktioniert
-  trotzdem: Er schreibt den Eintrag „UserChoice“ samt Prüf-Hash selbst (Default Browser Agent,
-  browser.shell.setDefaultBrowserUserChoice). Dafür müssen die Programm-IDs existieren, die Firefox'
-  Code erwartet: FirefoxURL-<Installations-Hash>, FirefoxHTML-…, FirefoxPDF-… (Windows zeigt nur den
-  Anzeigenamen „Prism“). Klappt es nicht (neuere Windows-Versionen blockieren auch das), öffnet Prism wie
-  Firefox die eigene Seite in den Windows-Einstellungen: dort reicht ein Klick auf „Als Standard festlegen“.
+  Prism – Standardbrowser
+  -----------------------
+  Ab 0.9.0 (Phase C) nur noch auf Klick und ohne Umweg um Windows' Schutz (UCPD): Prism meldet sich bei
+  Windows als Browser an und öffnet seine Seite in den Windows-Einstellungen. Dort legt man Prism selbst
+  als Standard fest. Programme, die die Standardbrowser-Wahl selbst schreiben, wirken auf Virenscanner
+  wie Browser-Hijacker.
+  Die Anmeldung nutzt die Namen, die Firefox' Code erwartet: Firefox-<Installations-Hash>,
+  FirefoxURL-<Hash>, FirefoxHTML-…, FirefoxPDF-… (Windows zeigt nur den Anzeigenamen „Prism“).
+  Beim Start wird sie nur aufgefrischt, wenn man Prism schon einmal angemeldet hat oder es Standard ist.
 
   Wird von prism.cfg (Psst-Leiste) und den Einstellungen geladen.
 */
@@ -106,24 +107,31 @@
     return ids;
   }
 
-  /** Läuft die installierte Prism-Version? (Der Installer trägt HKCU\Software\Prism\InstallDir ein.)
-      Test-Builds sollen sich nicht bei Windows anmelden, sonst steht Prism dort mehrfach. */
+  const REGISTERED_PREF = 'prism.defaultBrowser.registered';
+
+  /** Läuft die installierte Prism-Version? Der Installer trägt HKLM\Software\Prism\InstallDir ein
+      (bis 0.8.x HKCU). Test-Builds sollen sich nicht bei Windows anmelden, sonst steht Prism dort mehrfach. */
   function isInstalled() {
-    try {
-      const key = regKey();
-      key.open(key.ROOT_KEY_CURRENT_USER, 'Software\\Prism', key.ACCESS_READ);
-      const dir = key.readStringValue('InstallDir');
-      key.close();
-      const exeDir = S.dirsvc.get('XREExeF', Ci.nsIFile).parent.path;
-      return dir.replace(/\\+$/, '').toLowerCase() === exeDir.toLowerCase();
-    } catch (e) {
-      return false;
+    const exeDir = S.dirsvc.get('XREExeF', Ci.nsIFile).parent.path.toLowerCase();
+    for (const root of ['ROOT_KEY_LOCAL_MACHINE', 'ROOT_KEY_CURRENT_USER']) {
+      try {
+        const key = regKey();
+        key.open(key[root], 'Software\\Prism', key.ACCESS_READ);
+        const dir = key.readStringValue('InstallDir');
+        key.close();
+        if (dir.replace(/\\+$/, '').toLowerCase() === exeDir) return true;
+      } catch (e) { /* nicht vorhanden */ }
     }
+    return false;
   }
 
-  /** Beim Start: Anmeldung auffrischen, aber nur in der installierten Version */
+  /** Beim Start: Anmeldung nur auffrischen, wenn man Prism schon angemeldet hat (oder es Standard ist),
+      und nur in der installierten Version. Sonst schreibt Prism beim Start nichts in die Registry. */
   function registerIfInstalled() {
-    if (isInstalled()) register();
+    if (!isInstalled()) return;
+    if (!S.prefs.getBoolPref(REGISTERED_PREF, false) && !isDefault()) return;
+    register();
+    S.prefs.setBoolPref(REGISTERED_PREF, true);
   }
 
   /** Liest eine ProgId unter HKCU (oder null) */
@@ -150,8 +158,27 @@
       if (shell.isDefaultBrowser(false, false)) return true;
     } catch (e) { /* weiter mit der Registry */ }
     const mine = ['PrismURL', progIds().url];
-    return [ASSOC.replace(/UserChoice$/, 'UserChoiceLatest\\ProgId'), ASSOC]
-      .some((path) => mine.includes(readProgId(path)));
+    const exe = S.dirsvc.get('XREExeF', Ci.nsIFile).path.toLowerCase();
+    return [ASSOC.replace(/UserChoice$/, 'UserChoiceLatest\\ProgId'), ASSOC].some((path) => {
+      const id = readProgId(path);
+      if (!id) return false;
+      if (mine.includes(id)) return true;
+      // Nach dem Umzug nach C:\Programme (0.9.0) zeigt die alte Programm-ID auf das neue prism.exe
+      return /^FirefoxURL-/.test(id) && openCommand(id).includes(exe);
+    });
+  }
+
+  /** Befehl, mit dem eine Programm-ID Links öffnet (klein geschrieben, oder '') */
+  function openCommand(progId) {
+    try {
+      const key = regKey();
+      key.open(key.ROOT_KEY_CURRENT_USER, `Software\\Classes\\${progId}\\shell\\open\\command`, key.ACCESS_READ);
+      const cmd = key.readStringValue('');
+      key.close();
+      return cmd.toLowerCase();
+    } catch (e) {
+      return '';
+    }
   }
 
   /** Genau wie Firefox: Prisms Seite in den Windows-Einstellungen öffnen („Als Standard festlegen“) */
@@ -160,17 +187,16 @@
   }
 
   /**
-   * Prism als Standard setzen. Gibt 'done' (ein Klick, fertig) oder 'settings'
-   * (Windows-Einstellungen geöffnet) zurück.
+   * Prism als Standard setzen (nur auf Klick): bei Windows anmelden und Prisms Seite in den
+   * Windows-Einstellungen öffnen. Gibt 'settings' zurück (oder 'done', falls Prism schon Standard ist).
    */
   async function set() {
+    if (isDefault()) return 'done';
     try {
       register();
-      const { ShellService } = ChromeUtils.importESModule('moz-src:///browser/components/shell/ShellService.sys.mjs');
-      await ShellService.setAsDefaultUserChoice();
-      if (isDefault()) return 'done';
+      S.prefs.setBoolPref(REGISTERED_PREF, true);
     } catch (e) {
-      S.console.logStringMessage('[Prism] Standardbrowser mit einem Klick ging nicht: ' + e);
+      S.console.logStringMessage('[Prism] Anmeldung bei Windows ging nicht: ' + e);
     }
     openWindowsSettings();
     return 'settings';

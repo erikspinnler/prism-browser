@@ -1,6 +1,8 @@
 ; Prism - Installer (Inno Setup 6)
 ; Wird von build-phase-a.ps1 aufgerufen, mit /DSourceDir, /DOutputDir und /DFirefoxVersion.
-; Installiert nur fuer den aktuellen Benutzer (keine Admin-Rechte noetig).
+; Ab 0.9.0 (Phase C): Installation fuer alle Benutzer nach C:\Programme\Prism (Admin-Rechte, UAC),
+; wie Firefox oder Chrome. Unsignierte Programme in AppData wirken auf Virenscanner verdaechtig.
+; Alte Installationen aus %LOCALAPPDATA%\Programs\Prism werden beim Installieren entfernt (MigrateOldInstall).
 
 #ifndef SourceDir
   #define SourceDir "..\build\Prism"
@@ -33,10 +35,14 @@ VersionInfoProductName=Prism
 VersionInfoDescription=Prism Setup
 AppPublisher=Prism
 AppComments=Prism Browser {#PrismVersion}
-DefaultDirName={localappdata}\Programs\Prism
+DefaultDirName={autopf}\Prism
 DefaultGroupName=Prism
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
+UsePreviousAppDir=no
+; MigrateOldInstall raeumt absichtlich die alte Installation im Benutzerprofil ab
+UsedUserAreasWarning=no
+CloseApplications=yes
 OutputDir={#OutputDir}
 OutputBaseFilename=Prism-Setup-{#PrismVersion}
 SetupIconFile={#SourceDir}\prism\prism.ico
@@ -67,7 +73,7 @@ Name: "{autodesktop}\Prism"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; T
 ; aus Versionen bis 0.7.0 ("Prism", PrismURL, PrismHTML) werden hier entfernt.
 [Registry]
 ; Merkt sich den Programmordner: nur die installierte Prism-Version meldet sich bei Windows an
-Root: HKCU; Subkey: "Software\Prism"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Prism"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
 
 [InstallDelete]
 ; Firefox-Hilfsprogramm aus alten Versionen (meldete sich als "Mozilla Developer Preview" an)
@@ -182,12 +188,54 @@ begin
   RemoveDir(ExpandConstant('{localappdata}\Mozilla'));
 end;
 
+{ Bis 0.8.x lag Prism nur fuer den aktuellen Benutzer in %LOCALAPPDATA%\Programs\Prism.
+  Diese Installation wird entfernt: Programmordner, Verknuepfungen, Eintrag unter "Apps".
+  Windows-Anmeldungen (Firefox-<Hash>) der alten Installation: der Eintrag in der Browser-Liste wird
+  geloescht, die Programm-IDs (FirefoxURL-<Hash> usw.) zeigen danach auf das neue prism.exe. So bleibt
+  Prism Standardbrowser, falls es das war (Windows merkt sich die Programm-ID, nicht den Pfad).
+  Laeuft das Setup mit einem anderen Admin-Konto, trifft das nur dessen HKCU; das alte Konto
+  raeumt Prism beim naechsten Start nicht auf, der alte Ordner bleibt dann liegen. }
+procedure MigrateOldInstall();
+var
+  OldDir, OldDirL, NewExe, Cmd, Key, Hash: String;
+  Names: TArrayOfString;
+  I: Integer;
+begin
+  OldDir := ExpandConstant('{localappdata}\Programs\Prism');
+  OldDirL := Lowercase(OldDir);
+  NewExe := ExpandConstant('{app}\{#AppExe}');
+  if CompareText(OldDir, ExpandConstant('{app}')) = 0 then Exit;
+  if RegGetSubkeyNames(HKCU, 'Software\Clients\StartMenuInternet', Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+    begin
+      if Pos('Firefox-', Names[I]) <> 1 then Continue;
+      Key := 'Software\Clients\StartMenuInternet\' + Names[I];
+      if not RegQueryStringValue(HKCU, Key + '\shell\open\command', '', Cmd) then Continue;
+      if Pos(OldDirL, Lowercase(Cmd)) = 0 then Continue;
+      Hash := Copy(Names[I], 9, 64);
+      RegDeleteKeyIncludingSubkeys(HKCU, Key);
+      RegDeleteValue(HKCU, 'Software\RegisteredApplications', Names[I]);
+      RegWriteStringValue(HKCU, 'Software\Classes\FirefoxURL-' + Hash + '\shell\open\command', '', '"' + NewExe + '" -osint -url "%1"');
+      RegWriteStringValue(HKCU, 'Software\Classes\FirefoxURL-' + Hash + '\DefaultIcon', '', NewExe + ',1');
+      RegWriteStringValue(HKCU, 'Software\Classes\FirefoxHTML-' + Hash + '\shell\open\command', '', '"' + NewExe + '" -osint -url "%1"');
+      RegWriteStringValue(HKCU, 'Software\Classes\FirefoxHTML-' + Hash + '\DefaultIcon', '', NewExe + ',1');
+      RegWriteStringValue(HKCU, 'Software\Classes\FirefoxPDF-' + Hash + '\shell\open\command', '', '"' + NewExe + '" -osint -url "%1"');
+      RegWriteStringValue(HKCU, 'Software\Classes\FirefoxPDF-' + Hash + '\DefaultIcon', '', NewExe + ',1');
+    end;
+  if FileExists(OldDir + '\{#AppExe}') then DelTree(OldDir, True, True, True);
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B7E4C1A-2F0D-4E8B-9C35-5A1D3E7F9B20}_is1');
+  RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Prism');
+  DeleteFile(ExpandConstant('{userprograms}\Prism.lnk'));
+  DeleteFile(ExpandConstant('{userdesktop}\Prism.lnk'));
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
   begin
     CleanAppDir();
     MigrateProfile();
+    MigrateOldInstall();
   end;
   if CurStep = ssPostInstall then CleanRegistrations(True);
 end;

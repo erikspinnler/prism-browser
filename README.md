@@ -72,7 +72,7 @@ Prism keeps the Gecko engine of Firefox — no Chromium — and replaces everyth
 ## 📥 Installation
 
 1. Download `Prism-Setup-<version>.exe` from the [latest release](https://github.com/erikspinnler/prism-browser/releases/latest).
-2. Run it. Prism installs for the current user only — no administrator rights needed.
+2. Run it and confirm the Windows administrator prompt. Prism installs to `C:\Program Files\Prism` for all users, like Firefox or Chrome. Older versions in `%LOCALAPPDATA%\Programs\Prism` are removed automatically; your profile is kept.
 3. On first launch, the setup guides you through theme, default browser and password manager.
 
 > [!NOTE]
@@ -89,8 +89,8 @@ Some antivirus products (Bitdefender in particular) report `prism.exe` as someth
 - Prism starts, but **no website loads at all**. The error page says *Verbindung fehlgeschlagen* (connection failed), and Prism shows a hint about firewalls below it. The antivirus firewall has created a block rule for Prism, often after a quarantine you might not have noticed.
 
 **How to fix it (Bitdefender; other products are similar)**
-1. *Protection → Antivirus → Settings → Manage exceptions*: add `%LOCALAPPDATA%\Programs\Prism\` and restore `prism.exe` from quarantine if needed.
-2. *Protection → Firewall → Settings → Rules → Applications*: delete every entry for `…\Programs\Prism\prism.exe`, or set it to **Allow**. Exceptions from step 1 do **not** remove firewall rules.
+1. *Protection → Antivirus → Settings → Manage exceptions*: add `C:\Program Files\Prism\` (before 0.9.0: `%LOCALAPPDATA%\Programs\Prism\`) and restore `prism.exe` from quarantine if needed.
+2. *Protection → Firewall → Settings → Rules → Applications*: delete every entry for `…\Prism\prism.exe`, or set it to **Allow**. Exceptions from step 1 do **not** remove firewall rules.
 3. Restart Prism.
 
 **Don't want to take our word for it?** Everything is open source: check the code in this repository, build Prism yourself (see [Building from source](#%EF%B8%8F-building-from-source)), or upload the installer to [VirusTotal](https://www.virustotal.com). If your antivirus flags Prism, reporting it to the vendor as a false positive helps every other user too. Code signing is the real fix and is in progress (see [Code signing policy](#%EF%B8%8F-code-signing-policy)).
