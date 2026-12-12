@@ -23,6 +23,7 @@
   if (!S || !S.prefs) return;
 
   const MODE_PREF = 'prism.performance.mode';
+  const START_PREF = 'prism.performance.softwareAtStart'; // Rendering, mit dem Prism gerade läuft
   const THEME_PREF = 'prism.theme';
 
   /** Firefox-Einstellungen pro Modus (Name → Wert) */
@@ -32,15 +33,16 @@
     processes: 'dom.ipc.processCount',                       // Prozesse für Webseiten (gilt für neu geöffnete Seiten)
     prelaunch: 'dom.ipc.processPrelaunch.enabled',           // nächsten Prozess vorab starten
     lowMemory: 'browser.low_commit_space_threshold_percent', // Tabs entladen, wenn weniger RAM frei ist als …
+    software: 'gfx.webrender.software',                      // Software-Rendering: ~200 MB weniger, Grafikkarte frei (Neustart)
   };
 
   const MODES = {
     speed: { label: tr('Speed'), lead: tr('Everything stays fast. Tabs sleep after 1 hour. Uses the most memory.'),
-      values: { sleepAfter: 60, backgroundSleep: 0, cache: -1, viewers: -1, processes: 8, prelaunch: true, lowMemory: 5 } },
+      values: { sleepAfter: 60, backgroundSleep: 0, cache: -1, viewers: -1, processes: 8, prelaunch: true, lowMemory: 5, software: false } },
     working: { label: tr('Working'), lead: tr('Balanced for many tabs. Tabs sleep after 30 minutes, fewer processes and a smaller cache.'),
-      values: { sleepAfter: 30, backgroundSleep: 0, cache: 65536, viewers: 3, processes: 4, prelaunch: true, lowMemory: 10 } },
-    gaming: { label: tr('Gaming'), lead: tr('As little memory as possible. Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.'),
-      values: { sleepAfter: 10, backgroundSleep: 2, cache: 16384, viewers: 0, processes: 2, prelaunch: false, lowMemory: 20 } },
+      values: { sleepAfter: 30, backgroundSleep: 0, cache: 65536, viewers: 3, processes: 4, prelaunch: true, lowMemory: 10, software: false } },
+    gaming: { label: tr('Gaming'), lead: tr('As little memory as possible, the graphics card stays free for games. Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.'),
+      values: { sleepAfter: 10, backgroundSleep: 2, cache: 16384, viewers: 0, processes: 2, prelaunch: false, lowMemory: 20, software: true } },
   };
   const DEFAULT_MODE = 'working';
 
@@ -62,6 +64,7 @@
       processes: getInt(PREFS.processes),
       prelaunch: getBool(PREFS.prelaunch),
       lowMemory: getInt(PREFS.lowMemory),
+      software: getBool(PREFS.software),
     };
   }
 
@@ -100,8 +103,21 @@
 
   /** Einmal pro Profil: Modus „Working“ */
   function ensureInitialized() {
+    S.prefs.setBoolPref(START_PREF, !!getBool(PREFS.software)); // Firefox wechselt das Rendering nur beim Start
     if (S.prefs.prefHasUserValue(MODE_PREF)) return;
     setMode(DEFAULT_MODE);
+  }
+
+  /** Wurde das Rendering umgestellt, ohne Prism neu zu starten? */
+  const needsRestart = () => S.prefs.prefHasUserValue(START_PREF) && !!getBool(PREFS.software) !== S.prefs.getBoolPref(START_PREF);
+
+  /** Prism neu starten (fragt wie Firefox nach, falls z. B. ein Download läuft) */
+  function restart() {
+    // eslint-disable-next-line no-undef
+    const C = global.Components || Components;
+    const cancel = C.classes['@mozilla.org/supports-PRBool;1'].createInstance(C.interfaces.nsISupportsPRBool);
+    S.obs.notifyObservers(cancel, 'quit-application-requested', 'restart');
+    if (!cancel.data) S.startup.quit(S.startup.eAttemptQuit | S.startup.eRestart);
   }
 
   /** Arbeitsspeicher aller Prism-Prozesse in Bytes */
@@ -127,5 +143,5 @@
   }
 
   global.Prism = global.Prism || {};
-  global.Prism.performance = { MODES, DEFAULT_MODE, current, detectMode, mode, syncMode, apply, setMode, ensureInitialized, memoryUsage, freeMemory };
+  global.Prism.performance = { MODES, DEFAULT_MODE, current, detectMode, mode, syncMode, apply, setMode, ensureInitialized, needsRestart, restart, memoryUsage, freeMemory };
 })(this);

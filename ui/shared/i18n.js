@@ -22,6 +22,22 @@
   const lang = detect();
 
   const DE = {
+    "As little memory as possible, the graphics card stays free for games. Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.": "So wenig Arbeitsspeicher wie möglich, die Grafikkarte bleibt frei für Spiele. Tabs schlafen nach 10 Minuten und 2 Minuten, nachdem Prism in den Hintergrund gegangen ist.",
+    "Restart needed": "Neustart nötig",
+    "The new rendering mode takes effect after a restart.": "Die neue Darstellungsart gilt nach einem Neustart.",
+    "Ad blocker": "Werbeblocker",
+    "uBlock Origin uses about 130 MB in every mode. uBlock Origin Lite blocks almost as well with only a few MB.": "uBlock Origin braucht in jedem Modus etwa 130 MB. uBlock Origin Lite blockt fast gleich gut mit nur wenigen MB.",
+    "Change under Privacy": "Unter Datenschutz ändern",
+    "Ad blocker: {0}": "Werbeblocker: {0}",
+    "That didn’t work. Is Prism online?": "Das hat nicht geklappt. Ist Prism online?",
+    "Both are made by the developer of uBlock Origin. Lite is downloaded from addons.mozilla.org when you switch to it.": "Beide stammen vom Entwickler von uBlock Origin. Lite wird beim Umschalten von addons.mozilla.org geladen.",
+    "Ad blocker built in (uBlock Origin or Lite)": "Werbeblocker eingebaut (uBlock Origin oder Lite)",
+    "uBlock Origin": "uBlock Origin",
+    "uBlock Origin Lite": "uBlock Origin Lite",
+    "Blocks the most, including special filters. Uses about 130 MB of memory.": "Blockt am meisten, auch mit Spezialfiltern. Braucht etwa 130 MB Arbeitsspeicher.",
+    "Prism filters with its built-in engine. Blocks almost as well and uses only a few MB.": "Prism filtert mit der eingebauten Engine. Blockt fast gleich gut und braucht nur wenige MB.",
+    "Downloading uBlock Origin Lite …": "uBlock Origin Lite wird geladen …",
+    "Performance mode: {0} · restart Prism to finish": "Leistungsmodus: {0} · Prism zum Abschliessen neu starten",
     "Performance mode, memory, zoom, fonts, scrolling and warnings.": "Leistungsmodus, Arbeitsspeicher, Zoom, Schriften, Scrollen und Warnungen.",
     "Speed": "Speed",
     "Working": "Working",

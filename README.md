@@ -34,7 +34,7 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 ### <img src=".github/assets/icons/shield.svg" width="20" height="20" align="top" alt=""> Private by default
 
 - No telemetry, studies or crash reports
-- DuckDuckGo and uBlock Origin built in
+- DuckDuckGo built in, ad blocking with uBlock Origin or the lighter uBlock Origin Lite
 - Strict tracking protection, HTTPS-only, encrypted DNS
 - Three privacy modes: **Null** (keeps everything, like Chrome), **Normal** (keeps everything, strict protection, like Brave) and **Ultra** (clears everything on exit), or set each item yourself
 - Cookie banners rejected automatically
@@ -61,7 +61,7 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 - Workspaces with their own sets of tabs
 - Disposable tabs that forget everything when closed
 - Split view, tab groups, sleeping tabs
-- Performance modes Speed, Working and Gaming, with live memory usage
+- Performance modes Speed, Working and Gaming (software rendering keeps the graphics card free for games), with live memory usage
 - Local page translation without cloud services
 - Notes sidebar, mouse gestures, history page
 - Installs Firefox add-ons and Chrome Web Store extensions
@@ -132,7 +132,8 @@ Prism collects no data. It only connects to other systems when a feature you use
 | --- | --- |
 | Websites and your search engine (default: DuckDuckGo) | When you open or search them |
 | Mullvad DNS (encrypted DNS, changeable) | Name lookups for the sites you open |
-| uBlock Origin filter lists | Regular list updates |
+| uBlock Origin filter lists | Regular list updates (uBlock Origin Lite: with extension updates) |
+| addons.mozilla.org | Once, when you switch to uBlock Origin Lite |
 | Translation language models | Downloaded on first use of a language |
 | addons.mozilla.org, Chrome Web Store | Only when you open them or install an extension |
 | GitHub | Only when you check for updates or turn on automatic checks |

@@ -484,7 +484,7 @@
         } },
         ...Object.entries(win.Prism.performance.MODES).map(([id, m]) => ({
           title: tr('Performance mode: {0}', m.label) + (win.Prism.performance.mode() === id ? ' ✓' : ''), sub: m.lead, icon: 'command',
-          run: () => { win.Prism.performance.setMode(id); hint(tr('Performance mode: {0}', m.label)); },
+          run: () => { win.Prism.performance.setMode(id); hint(win.Prism.performance.needsRestart() ? tr('Performance mode: {0} · restart Prism to finish', m.label) : tr('Performance mode: {0}', m.label)); },
         })),
         { title: t.tabs.position === 'side' ? tr('Show tabs on top') : tr('Show tabs on the side'), sub: tr('Vertical tabs'), icon: 'tabsSide', run: () => win.Prism.theme.update({ tabs: { position: t.tabs.position === 'side' ? 'top' : 'side' } }) },
         { title: t.features.gestures ? tr('Turn off mouse gestures') : tr('Turn on mouse gestures'), sub: tr('Hold the right mouse button and drag'), icon: 'command', run: () => win.Prism.theme.update({ features: { gestures: !t.features.gestures } }) },

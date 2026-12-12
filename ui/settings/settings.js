@@ -726,8 +726,17 @@
       window.setTimeout(refresh, 2500);
     } }, tr('Free up memory'));
 
+    const restartNote = PF.needsRestart()
+      ? row(tr('Restart needed'), tr('The new rendering mode takes effect after a restart.'), h('button', { class: 'btn', onClick: () => PF.restart() }, tr('Restart now')))
+      : null;
+    const AB = window.Prism.adblock;
+    const adNote = AB && AB.current() === 'full'
+      ? row(tr('Ad blocker'), tr('uBlock Origin uses about 130 MB in every mode. uBlock Origin Lite blocks almost as well with only a few MB.'),
+        h('button', { class: 'btn', onClick: () => { location.hash = 'privacy'; } }, tr('Change under Privacy')))
+      : null;
+
     return [
-      group(tr('Performance mode'), [cards, custom].filter(Boolean),
+      group(tr('Performance mode'), [cards, custom, restartNote, adNote].filter(Boolean),
         tr('Gaming suits playing or working in other apps: Prism then uses as little memory as possible. Fewer processes take effect as tabs are closed or put to sleep.')),
       group(tr('Memory'), [
         row(tr('Memory in use'), tr('All Prism processes together.'), h('div', { class: 'row__control' }, usage, free)),
@@ -1162,11 +1171,34 @@
     ];
   }
 
+  /** Werbeblocker: uBlock Origin oder uBlock Origin Lite (ui/shared/adblock.js) */
+  function adblockGroups() {
+    const AB = window.Prism.adblock;
+    if (!AB) return [];
+    const now = AB.current();
+    const status = h('p', { class: 'mode-custom', hidden: true });
+    const seg = segmented(tr('Ad blocker'), now, Object.entries(AB.OPTIONS).map(([id, o]) => [id, o.label]), async (v) => {
+      if (v === AB.current()) return;
+      seg.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      status.hidden = false;
+      try {
+        await AB.set(v, (text) => { status.textContent = text; });
+        toast(tr('Ad blocker: {0}', AB.OPTIONS[v].label));
+      } catch (e) {
+        console.error(e);
+        toast(tr('That didn’t work. Is Prism online?'));
+      }
+      renderSection();
+    });
+    return [group(tr('Ad blocker'), [row(AB.OPTIONS[now].label, AB.OPTIONS[now].hint, seg), status],
+      tr('Both are made by the developer of uBlock Origin. Lite is downloaded from addons.mozilla.org when you switch to it.'))];
+  }
+
   function renderPrivacy(section) {
     const facts = [
       tr('No telemetry, no studies, no crash reports (locked)'),
       tr('Search with DuckDuckGo, Google & co. removed'),
-      tr('uBlock Origin with extra filter lists'),
+      tr('Ad blocker built in (uBlock Origin or Lite)'),
       tr('DNS via Mullvad with ad and tracker filter'),
       tr('No passwords in the browser (use Proton Pass instead)'),
     ];
@@ -1203,6 +1235,7 @@
         prefToggleRow(tr('Ask sites not to sell your data'), tr('Sends “Global Privacy Control” to every site.'), 'privacy.globalprivacycontrol.enabled', { onChange: modeChanged }),
         bannerRow,
       ]),
+      ...adblockGroups(),
       group(tr('Website permissions'), [
         blockRow(tr('Block notifications'), tr('“This site wants to send notifications” no longer appears.'), 'permissions.default.desktop-notification', modeChanged),
         blockRow(tr('Block location'), tr('Sites can’t ask for your location.'), 'permissions.default.geo', modeChanged),
