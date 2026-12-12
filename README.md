@@ -61,6 +61,7 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 - Workspaces with their own sets of tabs
 - Disposable tabs that forget everything when closed
 - Split view, tab groups, sleeping tabs
+- Performance modes Speed, Working and Gaming, with live memory usage
 - Local page translation without cloud services
 - Notes sidebar, mouse gestures, history page
 - Installs Firefox add-ons and Chrome Web Store extensions

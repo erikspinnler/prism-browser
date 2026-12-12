@@ -745,3 +745,5 @@ kbd {
 }
 
 :root:lang(de) .thumb::after { content: "Bild"; }
+
+.row__value { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }

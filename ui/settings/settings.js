@@ -258,7 +258,7 @@
     { app: 'settings', id: 'sites', title: tr('Websites'), lead: tr('What individual sites may do and what data they have stored.'), render: renderSites },
     { app: 'settings', id: 'downloads', title: tr('Downloads'), lead: tr('Where downloaded files are saved.'), render: renderDownloads },
     { app: 'settings', id: 'network', title: tr('Network'), lead: tr('Encrypted DNS, proxy and certificates.'), render: renderNetwork },
-    { app: 'settings', id: 'browsing', title: tr('Browsing & Performance'), lead: tr('Zoom, font size, scrolling, warnings and graphics.'), render: renderBrowsing },
+    { app: 'settings', id: 'browsing', title: tr('Browsing & Performance'), lead: tr('Performance mode, memory, zoom, fonts, scrolling and warnings.'), render: renderBrowsing },
     { app: 'settings', id: 'language', title: tr('Language & Translation'), lead: tr('Languages for websites, spell checking and translation.'), render: renderLanguage },
     { app: 'settings', id: 'features', title: tr('Features'), lead: tr('Workspaces, command palette, compact mode and keyboard shortcuts.'), render: renderFeatures, reset: ['features'] },
     { app: 'settings', id: 'extensions', title: tr('Extensions'), lead: tr('Add-ons from the add-on store and extensions from the Chrome Web Store.'), render: renderExtensions },
@@ -342,7 +342,7 @@
         tr('Prism deliberately doesn’t store passwords. A password manager like Proton Pass does it more securely and works on your phone too.')),
       group(tr('Tabs'), [
         prefToggleRow(tr('Preview on hover'), tr('Shows a small image of the page when you hover over a tab.'), 'browser.tabs.hoverPreview.showThumbnails', { fallback: true }),
-        segmentRow(tr('Put inactive tabs to sleep'), 'features.sleepAfter', [[0, tr('Never')], [15, tr('15 min')], [30, tr('30 min')], [60, tr('1 hour')]],
+        segmentRow(tr('Put inactive tabs to sleep'), 'features.sleepAfter', [[0, tr('Never')], [10, tr('10 min')], [15, tr('15 min')], [30, tr('30 min')], [60, tr('1 hour')]],
           tr('Saves memory. A sleeping tab reloads when you click it. Tabs playing audio stay awake.')),
       ], tr('Whether your tabs come back at the next start is set under Privacy. Tab groups: right-click a tab → “Add Tab to New Group”, or Ctrl+K → “Tab group”.')),
       group(tr('Mouse gestures'), [
@@ -674,6 +674,7 @@
     });
 
     return page(section,
+      ...performanceGroups(),
       group(tr('Zoom and fonts'), [
         row(tr('Default zoom'), tr('For all sites. Individual sites remember their own zoom (Ctrl + mouse wheel).'), zoomSelect),
         prefToggleRow(tr('Zoom text only'), tr('Images keep their size.'), 'browser.zoom.full', { invert: true, fallback: true }),
@@ -697,6 +698,41 @@
       group(tr('Performance'), [
         row(tr('Hardware acceleration'), tr('Uses the graphics card. Only turn off if pages flicker or stay black.'), hwAccel),
       ]));
+  }
+
+  /** Leistungsmodus (Speed / Working / Gaming), RAM-Anzeige und „Speicher freigeben“ */
+  function performanceGroups() {
+    const PF = window.Prism.performance;
+    if (!PF) return [];
+    const mode = PF.mode();
+    const cards = h('div', { class: 'mode-cards', role: 'radiogroup', 'aria-label': tr('Performance mode') },
+      Object.entries(PF.MODES).map(([id, m]) => h('button', {
+        class: 'mode-card', role: 'radio', 'aria-checked': String(id === mode),
+        onClick: () => { PF.setMode(id); toast(tr('Performance mode: {0}', m.label)); renderSection(); },
+      },
+      h('span', { class: 'mode-card__title' }, m.label, id === PF.DEFAULT_MODE ? h('small', {}, tr('Recommended')) : null),
+      h('span', { class: 'mode-card__text' }, m.lead))));
+    const custom = mode === 'custom'
+      ? h('p', { class: 'mode-custom' }, icon('check'), tr('Custom: changed individually (e.g. tab sleep under Customize Prism → Tabs).'))
+      : null;
+
+    const usage = h('span', { class: 'row__value' }, '…');
+    const gb = (bytes) => tr('{0} GB', (bytes / 1073741824).toFixed(1));
+    const refresh = () => PF.memoryUsage().then((b) => { usage.textContent = gb(b); }).catch(() => { usage.textContent = '–'; });
+    refresh();
+    const free = h('button', { class: 'btn', onClick: () => {
+      const n = PF.freeMemory();
+      toast(n ? tr(n > 1 ? '{0} tabs put to sleep, memory released' : '{0} tab put to sleep, memory released', n) : tr('Memory released'));
+      window.setTimeout(refresh, 2500);
+    } }, tr('Free up memory'));
+
+    return [
+      group(tr('Performance mode'), [cards, custom].filter(Boolean),
+        tr('Gaming suits playing or working in other apps: Prism then uses as little memory as possible. Fewer processes take effect as tabs are closed or put to sleep.')),
+      group(tr('Memory'), [
+        row(tr('Memory in use'), tr('All Prism processes together.'), h('div', { class: 'row__control' }, usage, free)),
+      ]),
+    ];
   }
 
   /* ---------- Sichern (Export/Import aller Prism-Einstellungen) ---------- */
@@ -1105,7 +1141,7 @@
     const state = P.current();
     const mode = P.detectMode(state);
     const modes = Object.entries(P.MODES);
-    const cards = h('div', { class: 'mode-cards', role: 'radiogroup', 'aria-label': 'Datenschutz-Modus' },
+    const cards = h('div', { class: 'mode-cards', role: 'radiogroup', 'aria-label': tr('Privacy mode') },
       modes.map(([id, m]) => h('button', {
         class: 'mode-card', role: 'radio', 'aria-checked': String(id === mode),
         onClick: () => { P.setMode(id); toast(tr('Privacy mode: {0}', m.label)); renderSection(); },
@@ -1117,7 +1153,7 @@
       : null;
 
     const items = P.ITEMS.map((item) => row(item.label, item.hint,
-      toggle(`${item.label} behalten`, !state[item.id], (v) => { P.apply({ [item.id]: !v }); renderSection(); })));
+      toggle(tr('Keep {0}', item.label), !state[item.id], (v) => { P.apply({ [item.id]: !v }); renderSection(); })));
 
     return [
       group(tr('Mode'), [cards, custom].filter(Boolean),

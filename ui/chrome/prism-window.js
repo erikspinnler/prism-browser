@@ -344,18 +344,21 @@
     toggle() {
       const tab = gBrowser.selectedTab;
       if (tab.splitview) {
-        gBrowser.ungroupSplitView(tab.splitview);
+        // Trennen (wie Firefox' „Tabs trennen“). ungroupSplitView würde sie nur aus einer Tab-Gruppe holen.
+        tab.splitview.unsplitTabs('menu_separate');
         return;
       }
-      const selected = gBrowser.selectedTabs.filter((t) => !t.pinned);
+      const free = (t) => t && !t.pinned && !t.splitview && !t.closing && !t.hidden;
+      const selected = gBrowser.selectedTabs.filter(free);
       let tabs = selected.length >= 2 ? selected.slice(0, 2) : null;
-      let fresh = null;
       if (!tabs) {
-        fresh = gBrowser.addTrustedTab('about:opentabs'); // Firefox-Auswahl: welcher Tab daneben?
-        tabs = [tab, fresh];
+        // Daneben: der zuletzt benutzte andere Tab, sonst eine neue Prism-Startseite
+        const other = [...gBrowser.tabs].filter((t) => t !== tab && free(t))
+          .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+        tabs = [tab, other || gBrowser.addTrustedTab(NEW_TAB)];
       }
       gBrowser.addTabSplitView(tabs, { insertBefore: tabs[0], trigger: 'menu_add' });
-      if (fresh) gBrowser.selectedTab = fresh;
+      gBrowser.selectedTab = tab;
     },
   };
 
@@ -475,12 +478,20 @@
         { title: tr('Create tab group'), sub: tr('Group the current or selected tabs · {0}', keyLabel('group')), icon: 'group', run: () => groups.create() },
         gBrowser.selectedTab.group ? { title: tr('Remove tab from group'), sub: gBrowser.selectedTab.group.label || tr('Group'), icon: 'group', run: () => groups.ungroup() } : null,
         { title: tr('Put other tabs to sleep'), sub: tr('Frees memory · {0}', keyLabel('sleep')), icon: 'moon', run: () => sleep.others() },
+        { title: tr('Free up memory'), sub: tr('Puts other tabs to sleep and releases unused memory'), icon: 'moon', run: () => {
+          const n = win.Prism.performance.freeMemory();
+          hint(n ? tr(n > 1 ? '{0} tabs put to sleep, memory released' : '{0} tab put to sleep, memory released', n) : tr('Memory released'));
+        } },
+        ...Object.entries(win.Prism.performance.MODES).map(([id, m]) => ({
+          title: tr('Performance mode: {0}', m.label) + (win.Prism.performance.mode() === id ? ' ✓' : ''), sub: m.lead, icon: 'command',
+          run: () => { win.Prism.performance.setMode(id); hint(tr('Performance mode: {0}', m.label)); },
+        })),
         { title: t.tabs.position === 'side' ? tr('Show tabs on top') : tr('Show tabs on the side'), sub: tr('Vertical tabs'), icon: 'tabsSide', run: () => win.Prism.theme.update({ tabs: { position: t.tabs.position === 'side' ? 'top' : 'side' } }) },
         { title: t.features.gestures ? tr('Turn off mouse gestures') : tr('Turn on mouse gestures'), sub: tr('Hold the right mouse button and drag'), icon: 'command', run: () => win.Prism.theme.update({ features: { gestures: !t.features.gestures } }) },
         { title: tr('Customize Prism'), sub: tr('Theme, colors, fonts, New Tab'), icon: 'settings', run: () => win.PrismWindow.openSettings() },
         { title: tr('Settings'), sub: tr('Search, privacy, websites, network, features, extensions'), icon: 'settings', run: () => win.PrismWindow.openPrefs() },
-        { title: 'Datenschutz-Modus', sub: tr('Null, Normal or Ultra: what Prism keeps and how strictly it protects'), icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
-        { title: 'Website-Berechtigungen', sub: tr('Camera, location, pop-ups … per site'), icon: 'settings', run: () => win.PrismWindow.openPrefs('sites') },
+        { title: tr('Privacy mode'), sub: tr('Null, Normal or Ultra: what Prism keeps and how strictly it protects'), icon: 'settings', run: () => win.PrismWindow.openPrefs('privacy') },
+        { title: tr('Website permissions'), sub: tr('Camera, location, pop-ups … per site'), icon: 'settings', run: () => win.PrismWindow.openPrefs('sites') },
         { title: tr('Network'), sub: tr('DNS, proxy, certificates'), icon: 'settings', run: () => win.PrismWindow.openPrefs('network') },
         { title: tr('Install Chrome extension …'), sub: tr('Link from the Chrome Web Store'), icon: 'puzzle', run: () => win.PrismWindow.openSettings('extensions') },
         { title: tr('Manage extensions'), icon: 'puzzle', run: () => win.BrowserAddonUI.openAddonsMgr('addons://list/extension') },
@@ -667,10 +678,12 @@
     put(tab) {
       try { return this.canSleep(tab) && gBrowser.discardBrowser(tab); } catch (e) { return false; }
     },
-    others() {
+    others(quiet = false) {
       let n = 0;
-      for (const tab of gBrowser.tabs) if (this.put(tab)) n++;
-      hint(n ? tr(n > 1 ? '{0} tabs put to sleep' : '{0} tab put to sleep', n) : tr('No tabs to put to sleep'));
+      // Tabs einer geteilten Ansicht sind beide sichtbar und bleiben wach
+      const visible = new Set(gBrowser.selectedTab.splitview ? gBrowser.selectedTab.splitview.tabs : [gBrowser.selectedTab]);
+      for (const tab of gBrowser.tabs) if (!visible.has(tab) && this.put(tab)) n++;
+      if (!quiet) hint(n ? tr(n > 1 ? '{0} tabs put to sleep' : '{0} tab put to sleep', n) : tr('No tabs to put to sleep'));
       return n;
     },
     tick() {
@@ -679,9 +692,21 @@
       const limit = Date.now() - minutes * 60000;
       for (const tab of gBrowser.tabs) if (tab.lastAccessed && tab.lastAccessed < limit) this.put(tab);
     },
+    // Leistungsmodus „Gaming“: ist Prism eine Weile im Hintergrund (z. B. während eines Spiels),
+    // schlafen alle Tabs ausser den sichtbaren (features.backgroundSleep Minuten, 0 = aus)
+    bgTimer: 0,
+    onDeactivate() {
+      const minutes = Number(theme().features.backgroundSleep) || 0;
+      win.clearTimeout(this.bgTimer);
+      if (minutes) this.bgTimer = win.setTimeout(() => this.others(true), minutes * 60000);
+    },
     init() {
       const id = win.setInterval(() => this.tick(), 60000);
-      win.addEventListener('unload', () => win.clearInterval(id), { once: true });
+      const off = () => this.onDeactivate();
+      const on = () => win.clearTimeout(this.bgTimer);
+      win.addEventListener('deactivate', off);
+      win.addEventListener('activate', on);
+      win.addEventListener('unload', () => { win.clearInterval(id); win.clearTimeout(this.bgTimer); }, { once: true });
     },
   };
 
