@@ -1,17 +1,22 @@
 <div align="center">
 
-<img src="branding/prism-logo.png" alt="Prism logo" width="104">
+<img src=".github/assets/banner.svg" alt="Prism: a private, fully customizable web browser for Windows, built on Firefox ESR" width="100%">
 
-# Prism
+<br><br>
 
-**A private, fully customizable web browser for Windows, built on Firefox ESR.**
+[![Latest release](https://img.shields.io/github/v/release/erikspinnler/prism-browser?label=release&labelColor=0b1510&color=34d399&style=flat-square)](https://github.com/erikspinnler/prism-browser/releases/latest)
+[![License: MPL 2.0](https://img.shields.io/badge/license-MPL%202.0-10b981?labelColor=0b1510&style=flat-square)](LICENSE)
+![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0d9488?labelColor=0b1510&style=flat-square)
+![Engine: Firefox ESR 153](https://img.shields.io/badge/engine-Firefox%20ESR%20153-14b8a6?labelColor=0b1510&style=flat-square)
 
-[![Latest release](https://img.shields.io/github/v/release/erikspinnler/prism-browser?label=release&color=8b9dff&style=flat-square)](https://github.com/erikspinnler/prism-browser/releases/latest)
-[![License: MPL 2.0](https://img.shields.io/badge/license-MPL%202.0-34d399?style=flat-square)](LICENSE)
-![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-60a5fa?style=flat-square)
-![Engine: Firefox ESR 153](https://img.shields.io/badge/engine-Firefox%20ESR%20153-fb923c?style=flat-square)
+<br>
 
-[**Download**](https://github.com/erikspinnler/prism-browser/releases/latest) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Shortcuts](#keyboard-shortcuts) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Build](#building-from-source)
+[![Download](https://img.shields.io/badge/Download-34d399?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDUyZTE2IiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTIgM3YxMm0wIDBsLTUtNW01IDVsNS01TTQgMjFoMTYiLz48L3N2Zz4=&logoColor=052e16&labelColor=34d399)](https://github.com/erikspinnler/prism-browser/releases/latest)
+[![Features](https://img.shields.io/badge/Features-166534?style=for-the-badge)](#features)
+[![Installation](https://img.shields.io/badge/Installation-166534?style=for-the-badge)](#installation)
+[![Shortcuts](https://img.shields.io/badge/Shortcuts-166534?style=for-the-badge)](#keyboard-shortcuts)
+[![Privacy](https://img.shields.io/badge/Privacy-166534?style=for-the-badge)](#privacy)
+[![Build](https://img.shields.io/badge/Build-166534?style=for-the-badge)](#building-from-source)
 
 <br>
 
@@ -38,6 +43,7 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 - Strict tracking protection, HTTPS-only, encrypted DNS
 - Three privacy modes: **Null** (keeps everything, like Chrome), **Normal** (keeps everything, strict protection, like Brave) and **Ultra** (clears everything on exit), or set each item yourself
 - Cookie banners rejected automatically
+- Blocked sites (HTTPS-only, phishing, cut off by your antivirus) are forgotten: no history entry, not reopened at the next start
 - No password storage; Proton Pass recommended instead
 
 </td>
@@ -61,7 +67,9 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 - Workspaces with their own sets of tabs
 - Disposable tabs that forget everything when closed
 - Split view, tab groups, sleeping tabs
-- Performance modes Speed, Working and Gaming (software rendering keeps the graphics card free for games), with live memory usage
+- Performance modes Speed, Working and Gaming (software rendering and uBlock Origin Lite keep the graphics card and memory free for games), with live memory usage
+- Frees memory while Prism is in the background: about 30 MB while you play
+- Cleans up old profiles left over from earlier versions (never the one in use)
 - Local page translation without cloud services
 - Notes sidebar, mouse gestures, history page
 - Installs Firefox add-ons and Chrome Web Store extensions
@@ -162,6 +170,7 @@ Prism collects no data. It only connects to other systems when a feature you use
 | `ui/` | Prism interface: window features, start page, settings, setup, history |
 | `branding/` | Logo source and generated icons |
 | `scripts/` | Toolchain setup, build, packaging, installer and release scripts |
+| `tests/marionette/` | Automated tests and memory measurement against an installed Prism (`python tests/marionette/run.py scripts/perf.js`, `mem.py --mode gaming`) |
 
 </details>
 

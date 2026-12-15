@@ -75,6 +75,8 @@ Name: "{autodesktop}\Prism"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; T
 [Registry]
 ; Merkt sich den Programmordner: nur die installierte Prism-Version meldet sich bei Windows an
 Root: HKLM; Subkey: "Software\Prism"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}"; Flags: uninsdeletekey
+; Sprache aus der Sprachauswahl des Installers ("english" / "german"): Prism startet in dieser Sprache (prism.cfg)
+Root: HKLM; Subkey: "Software\Prism"; ValueType: string; ValueName: "Language"; ValueData: "{language}"
 
 [InstallDelete]
 ; Firefox-Hilfsprogramm aus alten Versionen (meldete sich als "Mozilla Developer Preview" an)

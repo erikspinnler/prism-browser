@@ -18,3 +18,7 @@
 # Python-Cache
 __pycache__/
 *.pyc
+
+# Testprofile der Marionette-Tests
+/tests/.profiles/
+/tests/**/*.png

@@ -257,6 +257,7 @@ sidebar-main {
 #appMenu-history-button,
 #appMenu-library-history-button,
 #appMenu-passwords-button,
+#logins-button, #wrapper-logins-button,
 #appMenu-report-broken-site-button,
 #fxa-toolbar-menu-button,
 #firefox-view-button,
@@ -615,4 +616,20 @@ menupopup menu {
 #downloadsHistory {
   border-radius: var(--prism-radius) !important;
   color: var(--prism-accent) !important;
+}
+
+
+/* Firefox-Grafiken durch Prism ersetzen:
+   Erweiterungs-Menü ohne Erweiterungen (Puzzle) und Überhangmenü auf der Anpassen-Seite */
+#unified-extensions-empty-state > img {
+  content: url("chrome://prism/content/assets/prism-illustration.svg") !important;
+  width: 120px !important;
+  height: 96px !important;
+}
+#customization-panelHolder > #widget-overflow-fixed-list::before {
+  background-image: url("chrome://prism/content/assets/prism-illustration.svg") !important;
+  background-size: 150px 120px !important;
+}
+#whimsy-button {
+  display: none !important;
 }

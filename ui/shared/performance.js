@@ -23,7 +23,8 @@
   if (!S || !S.prefs) return;
 
   const MODE_PREF = 'prism.performance.mode';
-  const START_PREF = 'prism.performance.softwareAtStart'; // Rendering, mit dem Prism gerade läuft
+  const START_PREF = 'prism.performance.atStart'; // Werte, mit denen Prism gerade läuft (JSON), für den Neustart-Hinweis
+  const RESTART_KEYS = ['software', 'extRemote'];   // wirken erst nach einem Neustart
   const THEME_PREF = 'prism.theme';
 
   /** Firefox-Einstellungen pro Modus (Name → Wert) */
@@ -34,15 +35,16 @@
     prelaunch: 'dom.ipc.processPrelaunch.enabled',           // nächsten Prozess vorab starten
     lowMemory: 'browser.low_commit_space_threshold_percent', // Tabs entladen, wenn weniger RAM frei ist als …
     software: 'gfx.webrender.software',                      // Software-Rendering: ~200 MB weniger, Grafikkarte frei (Neustart)
+    extRemote: 'extensions.webextensions.remote',            // false = Erweiterungen im Hauptprozess, ein Prozess weniger (Neustart)
   };
 
   const MODES = {
     speed: { label: tr('Speed'), lead: tr('Everything stays fast. Tabs sleep after 1 hour. Uses the most memory.'),
-      values: { sleepAfter: 60, backgroundSleep: 0, cache: -1, viewers: -1, processes: 8, prelaunch: true, lowMemory: 5, software: false } },
-    working: { label: tr('Working'), lead: tr('Balanced for many tabs. Tabs sleep after 30 minutes, fewer processes and a smaller cache.'),
-      values: { sleepAfter: 30, backgroundSleep: 0, cache: 65536, viewers: 3, processes: 4, prelaunch: true, lowMemory: 10, software: false } },
-    gaming: { label: tr('Gaming'), lead: tr('As little memory as possible, the graphics card stays free for games. Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.'),
-      values: { sleepAfter: 10, backgroundSleep: 2, cache: 16384, viewers: 0, processes: 2, prelaunch: false, lowMemory: 20, software: true } },
+      values: { sleepAfter: 60, backgroundSleep: 0, cache: -1, viewers: -1, processes: 8, prelaunch: true, lowMemory: 5, software: false, extRemote: true, backgroundTrim: 0 } },
+    working: { label: tr('Working'), lead: tr('Balanced for many tabs. Tabs sleep after 30 minutes, fewer processes and a smaller cache. Frees memory when Prism is in the background.'),
+      values: { sleepAfter: 30, backgroundSleep: 0, cache: 65536, viewers: 3, processes: 4, prelaunch: true, lowMemory: 10, software: false, extRemote: true, backgroundTrim: 30 } },
+    gaming: { label: tr('Gaming'), lead: tr('As little memory as possible, the graphics card stays free for games. Uses uBlock Origin Lite (downloaded once from addons.mozilla.org). Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.'),
+      values: { sleepAfter: 10, backgroundSleep: 2, cache: 16384, viewers: 0, processes: 2, prelaunch: false, lowMemory: 20, software: true, extRemote: false, backgroundTrim: 10 } },
   };
   const DEFAULT_MODE = 'working';
 
@@ -59,12 +61,14 @@
     return {
       sleepAfter: f.sleepAfter === undefined ? 30 : Number(f.sleepAfter),
       backgroundSleep: Number(f.backgroundSleep) || 0,
+      backgroundTrim: f.backgroundTrim === undefined ? 30 : Number(f.backgroundTrim),
       cache: getInt(PREFS.cache),
       viewers: getInt(PREFS.viewers),
       processes: getInt(PREFS.processes),
       prelaunch: getBool(PREFS.prelaunch),
       lowMemory: getInt(PREFS.lowMemory),
       software: getBool(PREFS.software),
+      extRemote: getBool(PREFS.extRemote) !== false,
     };
   }
 
@@ -85,31 +89,68 @@
       if (typeof values[key] === 'boolean') S.prefs.setBoolPref(name, values[key]);
       else S.prefs.setIntPref(name, values[key]);
     }
-    if ('sleepAfter' in values || 'backgroundSleep' in values) {
+    const FEATURES = ['sleepAfter', 'backgroundSleep', 'backgroundTrim'];
+    if (FEATURES.some((k) => k in values)) {
       const theme = readTheme();
       const f = Object.assign({}, theme.features);
-      if ('sleepAfter' in values) f.sleepAfter = values.sleepAfter;
-      if ('backgroundSleep' in values) f.backgroundSleep = values.backgroundSleep;
+      for (const k of FEATURES) if (k in values) f[k] = values[k];
       theme.features = f;
       S.prefs.setStringPref(THEME_PREF, JSON.stringify(theme));
     }
     syncMode();
   }
 
+  /** Werbeblocker-Modul (in Fenstern nicht immer geladen) */
+  function adblock() {
+    if (global.Prism && global.Prism.adblock) return global.Prism.adblock;
+    const scope = { Prism: { tr: global.Prism && global.Prism.tr } };
+    S.scriptloader.loadSubScript('chrome://prism/content/shared/adblock.js', scope);
+    return scope.Prism.adblock;
+  }
+
+  /** Gaming nutzt uBlock Origin Lite; beim Verlassen kommt die vorherige Wahl zurück */
+  const BEFORE_GAMING = 'prism.adblock.beforeGaming';
+  async function gamingAdblock(id) {
+    const AB = adblock();
+    if (!AB) return;
+    if (id === 'gaming') {
+      if (AB.current() === 'lite') return;
+      S.prefs.setStringPref(BEFORE_GAMING, AB.current());
+      await AB.set('lite');
+    } else if (S.prefs.getStringPref(BEFORE_GAMING, '') === 'full') {
+      S.prefs.clearUserPref(BEFORE_GAMING);
+      await AB.set('full');
+    }
+  }
+
+  /** Modus setzen. Das Promise wartet auf den Werbeblocker-Wechsel (Download beim ersten Mal). */
   function setMode(id) {
     if (!MODES[id]) throw new Error('Unknown performance mode: ' + id);
     apply(MODES[id].values);
+    return gamingAdblock(id).catch((e) => { console.error('Prism: Werbeblocker für Gaming', e); });
   }
 
   /** Einmal pro Profil: Modus „Working“ */
   function ensureInitialized() {
-    S.prefs.setBoolPref(START_PREF, !!getBool(PREFS.software)); // Firefox wechselt das Rendering nur beim Start
-    if (S.prefs.prefHasUserValue(MODE_PREF)) return;
-    setMode(DEFAULT_MODE);
+    const state = current();
+    S.prefs.setStringPref(START_PREF, JSON.stringify(Object.fromEntries(RESTART_KEYS.map((k) => [k, !!state[k]])))); // gilt erst beim Start
+    S.prefs.clearUserPref('prism.performance.softwareAtStart'); // alt (0.9.2)
+    if (S.prefs.prefHasUserValue(MODE_PREF)) {
+      // Neue Werte in einem Update (z. B. backgroundTrim in 0.9.3): gewählten Modus ergänzen, ohne Download
+      const chosen = S.prefs.getStringPref(MODE_PREF, '');
+      if (MODES[chosen] && detectMode() === 'custom') apply(MODES[chosen].values);
+      return;
+    }
+    apply(MODES[DEFAULT_MODE].values);
   }
 
   /** Wurde das Rendering umgestellt, ohne Prism neu zu starten? */
-  const needsRestart = () => S.prefs.prefHasUserValue(START_PREF) && !!getBool(PREFS.software) !== S.prefs.getBoolPref(START_PREF);
+  function needsRestart() {
+    let start;
+    try { start = JSON.parse(S.prefs.getStringPref(START_PREF, '')); } catch (e) { return false; }
+    const state = current();
+    return RESTART_KEYS.some((k) => k in start && start[k] !== !!state[k]);
+  }
 
   /** Prism neu starten (fragt wie Firefox nach, falls z. B. ein Download läuft) */
   function restart() {
@@ -142,6 +183,43 @@
     return n;
   }
 
+  /**
+   * Speicher im Hintergrund freigeben: erst aufräumen wie about:memory, dann den Arbeitssatz jedes
+   * Prism-Prozesses an Windows zurückgeben (K32EmptyWorkingSet). Das ist der Wert im Task-Manager.
+   * Beim Zurückwechseln lädt Windows Benötigtes wieder ein (kurz spürbar).
+   */
+  let lastTrim = 0;
+  async function trimMemory() {
+    if (Date.now() - lastTrim < 5000) return 0;
+    lastTrim = Date.now();
+    // eslint-disable-next-line no-undef
+    const C = global.Components || Components;
+    // eslint-disable-next-line no-undef
+    const CU = global.ChromeUtils || ChromeUtils;
+    await new Promise((resolve) => {
+      try { C.classes['@mozilla.org/memory-reporter-manager;1'].getService(C.interfaces.nsIMemoryReporterManager).minimizeMemoryUsage(resolve); } catch (e) { resolve(); }
+    });
+    const info = await CU.requestProcInfo();
+    const pids = [info.pid, ...(info.children || []).map((c) => c.pid)];
+    const { ctypes } = CU.importESModule('resource://gre/modules/ctypes.sys.mjs');
+    const k32 = ctypes.open('kernel32.dll');
+    let n = 0;
+    try {
+      const OpenProcess = k32.declare('OpenProcess', ctypes.winapi_abi, ctypes.voidptr_t, ctypes.uint32_t, ctypes.int32_t, ctypes.uint32_t);
+      const Empty = k32.declare('K32EmptyWorkingSet', ctypes.winapi_abi, ctypes.int32_t, ctypes.voidptr_t);
+      const Close = k32.declare('CloseHandle', ctypes.winapi_abi, ctypes.int32_t, ctypes.voidptr_t);
+      for (const pid of pids) {
+        const h = OpenProcess(0x1000 | 0x0100, 0, pid); // QUERY_LIMITED_INFORMATION | SET_QUOTA
+        if (h.isNull()) continue;
+        if (Empty(h)) n++;
+        Close(h);
+      }
+    } finally {
+      k32.close();
+    }
+    return n;
+  }
+
   global.Prism = global.Prism || {};
-  global.Prism.performance = { MODES, DEFAULT_MODE, current, detectMode, mode, syncMode, apply, setMode, ensureInitialized, needsRestart, restart, memoryUsage, freeMemory };
+  global.Prism.performance = { MODES, DEFAULT_MODE, current, detectMode, mode, syncMode, apply, setMode, ensureInitialized, needsRestart, restart, memoryUsage, freeMemory, trimMemory };
 })(this);

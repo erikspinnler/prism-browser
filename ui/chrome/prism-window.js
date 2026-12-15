@@ -699,14 +699,28 @@
       const minutes = Number(theme().features.backgroundSleep) || 0;
       win.clearTimeout(this.bgTimer);
       if (minutes) this.bgTimer = win.setTimeout(() => this.others(true), minutes * 60000);
+      this.scheduleTrim();
+    },
+    // Speicher an Windows zurückgeben, solange kein Prism-Fenster vorne ist (features.backgroundTrim Sekunden)
+    trimTimer: 0,
+    scheduleTrim(delay) {
+      const f = theme().features;
+      const seconds = f.backgroundTrim === undefined ? 30 : Number(f.backgroundTrim) || 0;
+      win.clearTimeout(this.trimTimer);
+      if (!seconds) return;
+      this.trimTimer = win.setTimeout(() => {
+        if (S.focus.activeWindow) return; // Prism ist wieder vorne
+        win.Prism.performance.trimMemory().catch((e) => log(tr('Free up memory'), e));
+        this.scheduleTrim(5 * 60000); // im Hintergrund wächst der Speicher langsam wieder
+      }, delay || seconds * 1000);
     },
     init() {
       const id = win.setInterval(() => this.tick(), 60000);
       const off = () => this.onDeactivate();
-      const on = () => win.clearTimeout(this.bgTimer);
+      const on = () => { win.clearTimeout(this.bgTimer); win.clearTimeout(this.trimTimer); };
       win.addEventListener('deactivate', off);
       win.addEventListener('activate', on);
-      win.addEventListener('unload', () => { win.clearInterval(id); win.clearTimeout(this.bgTimer); }, { once: true });
+      win.addEventListener('unload', () => { win.clearInterval(id); win.clearTimeout(this.bgTimer); win.clearTimeout(this.trimTimer); }, { once: true });
     },
   };
 
@@ -912,6 +926,85 @@
   }
 
   /* ======================================================================
+     Blockierte Seiten vergessen
+     Lädt eine Seite nicht, weil sie blockiert wurde (kein HTTPS bei „HTTPS only“, Phishing-Sperre,
+     Verbindung vom Virenschutz abgebrochen), merkt Prism sie nirgends: nicht in der Chronik, nicht
+     bei „Tabs behalten“, nicht unter den geschlossenen Tabs. So ruft Prism sie beim nächsten Start
+     nicht wieder auf. Bei „HTTPS only“ und Sperrseiten kommen auch Cookies und Website-Daten weg.
+     ====================================================================== */
+
+  const blocked = {
+    // Fehler, die typischerweise eine Sperre bedeuten (Offline, DNS usw. zählen nicht)
+    NET_ERRORS: new Set(['netReset', 'netInterrupt', 'nssFailure2', 'connectionFailure']),
+
+    init() {
+      const Ci = win.Ci;
+      gBrowser.addTabsProgressListener({
+        onLocationChange: (browser, webProgress, request, location, flags) => {
+          if (!webProgress.isTopLevel) return;
+          const tab = gBrowser.getTabForBrowser(browser);
+          if (!tab) return;
+          if (!(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE)) {
+            if (!(flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT)) tab.removeAttribute('prism-blocked');
+            return;
+          }
+          // documentURI ist erst nach dem Wechsel gesetzt
+          win.setTimeout(() => safe(tr('Blocked sites'), () => this.check(tab, browser, location)), 0);
+        },
+      });
+      gBrowser.tabContainer.addEventListener('TabClose', (e) => {
+        const url = e.target.getAttribute('prism-blocked');
+        // SessionStore trägt den geschlossenen Tab etwas verzögert ein
+        if (url) for (const ms of [0, 500, 2000]) win.setTimeout(() => safe(tr('Blocked sites'), () => this.forgetClosed(url)), ms);
+      });
+    },
+
+    kind(browser) {
+      const doc = browser.documentURI && browser.documentURI.spec;
+      if (!doc) return null;
+      if (doc.startsWith('about:httpsonlyerror') || doc.startsWith('about:blocked')) return 'all';
+      if (doc.startsWith('about:certerror')) return 'page';
+      const m = /^about:neterror\?e=([^&]+)/.exec(doc);
+      return m && this.NET_ERRORS.has(m[1]) ? 'page' : null;
+    },
+
+    check(tab, browser, location) {
+      if (!location || !/^https?$/.test(location.scheme)) return;
+      const kind = this.kind(browser);
+      if (!kind) return;
+      const url = location.spec;
+      tab.setAttribute('prism-blocked', url);
+      tab.removeAttribute('prism-url');
+      this.forgetHistory(url, kind === 'all' ? location.host : null);
+      if (kind === 'all' && location.host) {
+        const C = win.Ci.nsIClearDataService;
+        S.clearData.deleteDataFromHost(location.host, true, C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES, () => {});
+      }
+    },
+
+    forgetHistory(url, host) {
+      const P = win.PlacesUtils;
+      if (!P) return;
+      const done = (e) => { if (e) log(tr('Blocked sites'), e); };
+      // Gleich und nach dem Speichern des Besuchs (Places schreibt verzögert)
+      const run = () => (host ? P.history.removeByFilter({ host }) : P.history.remove(url)).catch(done);
+      run();
+      win.setTimeout(run, 3000);
+    },
+
+    forgetClosed(url) {
+      const SS = win.SessionStore;
+      if (!SS) return;
+      const list = SS.getClosedTabDataForWindow(win);
+      for (let i = list.length - 1; i >= 0; i--) {
+        const entries = list[i].state && list[i].state.entries;
+        const last = entries && entries[entries.length - 1];
+        if (last && last.url === url) SS.forgetClosedTab(win, i);
+      }
+    },
+  };
+
+  /* ======================================================================
      Start
      ====================================================================== */
 
@@ -920,6 +1013,17 @@
   safe(tr('Containers'), () => containers.init());
   safe(tr('Compact mode'), () => compact.init());
   safe('Tab-Schlafmodus', () => sleep.init());
+  safe(tr('Blocked sites'), () => blocked.init());
+  // Anpassen-Seite: „Themes verwalten“ öffnet Prism anpassen statt Firefox' Theme-Liste
+  safe(tr('Customize Prism'), () => {
+    // Die Anpassen-Seite entsteht erst beim ersten Öffnen → Klick auf Fensterebene abfangen
+    win.addEventListener('click', (e) => {
+      if (!e.target.closest?.('#customization-lwtheme-link')) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      win.PrismWindow.openSettings();
+    }, true);
+  });
   safe(tr('Keyboard shortcuts'), () => {
     S.scriptloader.loadSubScript('chrome://prism/content/shared/keys.js', win);
     addKeys();

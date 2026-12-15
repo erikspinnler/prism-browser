@@ -352,7 +352,120 @@
       group(tr('Backup'), [row(tr('All Prism settings'), tr('Theme, your themes, workspaces, shortcuts and “Stay signed in” as one file'), [
         h('button', { class: 'btn', onClick: exportBackup }, icon('download'), tr('Export')),
         h('button', { class: 'btn', onClick: importBackup }, icon('upload'), tr('Import')),
-      ])], tr('Use it to set up Prism the same way on another computer. Custom fonts and images are not included.')));
+      ])], tr('Use it to set up Prism the same way on another computer. Custom fonts and images are not included.')),
+      PRIVILEGED ? oldProfilesGroup() : null);
+  }
+
+  /* ---------- Alte Profile aufräumen ----------
+     Zeigt nur Profile, die sicher nicht benutzt werden: nie das aktuelle, nie ein gesperrtes (läuft gerade),
+     nie eines, das in profiles.ini/installs.ini als Standard eingetragen ist. Löschen nur nach Bestätigung. */
+
+  const prismAppData = () => S.dirsvc.get('UAppData', Components.interfaces.nsIFile).path; // %APPDATA%\Prism
+
+  /** appData nur für Tests anders (Ordner mit Platzhalter-Profilen) */
+  async function findOldProfiles(appData = prismAppData()) {
+    const Ci = Components.interfaces;
+    const current = PathUtils.normalize(PathUtils.profileDir).toLowerCase();
+    const protectedPaths = new Set([current]);
+    for (const file of ['profiles.ini', 'installs.ini']) {
+      let text = '';
+      try { text = await IOUtils.readUTF8(PathUtils.join(appData, file)); } catch (e) { continue; }
+      // Geschützt: „Default=Pfad“ (installs.ini, [Install…]) und Profile mit „Default=1“ (profiles.ini)
+      for (const section of text.split(/^\[/m)) {
+        const get = (k) => (new RegExp('^' + k + '=(.*)$', 'm').exec(section) || [])[1]?.trim();
+        const def = get('Default');
+        const rel = def && def !== '1' ? def : (def === '1' ? get('Path') : null);
+        if (!rel) continue;
+        const abs = get('IsRelative') === '0' ? rel : PathUtils.join(appData, ...rel.split(/[\\/]/));
+        protectedPaths.add(PathUtils.normalize(abs).toLowerCase());
+      }
+    }
+    const candidates = [];
+    try {
+      for (const dir of await IOUtils.getChildren(PathUtils.join(appData, 'Profiles'))) candidates.push({ path: dir, kind: 'profile' });
+    } catch (e) { /* keine */ }
+    try {
+      for (const dir of await IOUtils.getChildren(PathUtils.parent(appData))) {
+        if (/[\\/]Prism-vor-Umzug-[\d-]+$/.test(dir)) candidates.push({ path: dir, kind: 'backup' });
+      }
+    } catch (e) { /* keine */ }
+
+    const result = [];
+    for (const c of candidates) {
+      const key = PathUtils.normalize(c.path).toLowerCase();
+      if (protectedPaths.has(key)) continue;
+      const info = await IOUtils.stat(c.path).catch(() => null);
+      if (!info || info.type !== 'directory') continue;
+      if (c.kind === 'profile') {
+        // Läuft dieses Profil gerade (anderes Prism-Fenster)? Dann ist es gesperrt.
+        // Ein laufendes Prism hält parent.lock exklusiv offen → Lesen schlägt fehl
+        const lockFile = PathUtils.join(c.path, 'parent.lock');
+        if (await IOUtils.exists(lockFile)) {
+          try { await IOUtils.read(lockFile, { maxBytes: 1 }); } catch (e) { continue; }
+        }
+      }
+      const last = await IOUtils.stat(PathUtils.join(c.path, 'prefs.js')).then((i) => i.lastModified).catch(() => info.lastModified);
+      result.push({ ...c, name: PathUtils.filename(c.path), size: await folderSize(c.path), last });
+    }
+    return result.sort((a, b) => a.last - b.last);
+  }
+
+  async function folderSize(path) {
+    let total = 0;
+    for (const child of await IOUtils.getChildren(path).catch(() => [])) {
+      const info = await IOUtils.stat(child).catch(() => null);
+      if (!info) continue;
+      total += info.type === 'directory' ? await folderSize(child) : info.size;
+    }
+    return total;
+  }
+
+  async function deleteOldProfile(item, appData = prismAppData()) {
+    const Ci = Components.interfaces;
+    // Nochmals prüfen, ob es noch unbenutzt ist (seit dem Anzeigen könnte Prism es geöffnet haben)
+    const still = (await findOldProfiles(appData)).some((p) => p.path === item.path);
+    if (!still) throw new Error('in use');
+    const service = Components.classes['@mozilla.org/toolkit/profile-service;1'].getService(Ci.nsIToolkitProfileService);
+    for (const profile of service.profiles) {
+      if (profile.rootDir && profile.rootDir.path.toLowerCase() === item.path.toLowerCase()) {
+        profile.remove(false); // Eintrag in profiles.ini
+        service.flush();
+        break;
+      }
+    }
+    await IOUtils.remove(item.path, { recursive: true });
+  }
+
+  window.PrismOldProfiles = { find: findOldProfiles, remove: deleteOldProfile }; // für tests/marionette
+
+  function oldProfilesGroup() {
+    const body = h('div', {}, h('p', { class: 'empty', style: 'padding:18px' }, tr('Looking for old profiles …')));
+    const mb = (bytes) => tr('{0} MB', Math.max(1, Math.round(bytes / 1048576)));
+    const fill = () => findOldProfiles().then((list) => {
+      if (!list.length) { body.replaceChildren(h('p', { class: 'empty', style: 'padding:18px' }, tr('No old profiles. Only the one you are using is left.'))); return; }
+      body.replaceChildren(...list.map((item) => {
+        const btn = h('button', {
+          class: 'btn btn--danger',
+          onClick: async (e) => {
+            const b = e.currentTarget;
+            if (b.dataset.confirm !== '1') {
+              b.dataset.confirm = '1';
+              b.textContent = tr('Delete permanently?');
+              setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.replaceChildren(icon('trash'), tr('Delete')); } }, 5000);
+              return;
+            }
+            b.disabled = true;
+            try { await deleteOldProfile(item); toast(tr('Deleted: {0}', item.name)); } catch (err) { console.error(err); toast(tr('Couldn’t delete {0}. Is it in use?', item.name)); }
+            fill();
+          },
+        }, icon('trash'), tr('Delete'));
+        const what = item.kind === 'backup' ? tr('Backup from the move to Program Files') : tr('Profile');
+        return row(item.name, tr('{0} · {1} · last used {2}', what, mb(item.size), new Date(item.last).toLocaleDateString()), btn);
+      }));
+    }).catch((err) => { console.error(err); body.replaceChildren(h('p', { class: 'empty', style: 'padding:18px' }, tr('Old profiles couldn’t be read.'))); });
+    fill();
+    return group(tr('Old profiles'), [body],
+      tr('Left over from older Prism versions. The profile you are using now is never shown. Deleting cannot be undone.'));
   }
 
   /* ---------- Suche ---------- */
@@ -708,7 +821,11 @@
     const cards = h('div', { class: 'mode-cards', role: 'radiogroup', 'aria-label': tr('Performance mode') },
       Object.entries(PF.MODES).map(([id, m]) => h('button', {
         class: 'mode-card', role: 'radio', 'aria-checked': String(id === mode),
-        onClick: () => { PF.setMode(id); toast(tr('Performance mode: {0}', m.label)); renderSection(); },
+        onClick: () => {
+          const done = PF.setMode(id); // Gaming wechselt den Werbeblocker (beim ersten Mal mit Download)
+          toast(tr('Performance mode: {0}', m.label)); renderSection();
+          Promise.resolve(done).then(() => renderSection());
+        },
       },
       h('span', { class: 'mode-card__title' }, m.label, id === PF.DEFAULT_MODE ? h('small', {}, tr('Recommended')) : null),
       h('span', { class: 'mode-card__text' }, m.lead))));
@@ -727,7 +844,7 @@
     } }, tr('Free up memory'));
 
     const restartNote = PF.needsRestart()
-      ? row(tr('Restart needed'), tr('The new rendering mode takes effect after a restart.'), h('button', { class: 'btn', onClick: () => PF.restart() }, tr('Restart now')))
+      ? row(tr('Restart needed'), tr('Rendering and extension changes take effect after a restart.'), h('button', { class: 'btn', onClick: () => PF.restart() }, tr('Restart now')))
       : null;
     const AB = window.Prism.adblock;
     const adNote = AB && AB.current() === 'full'
@@ -740,6 +857,10 @@
         tr('Gaming suits playing or working in other apps: Prism then uses as little memory as possible. Fewer processes take effect as tabs are closed or put to sleep.')),
       group(tr('Memory'), [
         row(tr('Memory in use'), tr('All Prism processes together.'), h('div', { class: 'row__control' }, usage, free)),
+        row(tr('Free memory in the background'), tr('When Prism is not in front, it gives unused memory back to Windows. Switching back can take a moment.'),
+          segmented(tr('Free memory in the background'), String(PF.current().backgroundTrim),
+            [['0', tr('Off')], ['10', tr('After 10 s')], ['30', tr('After 30 s')], ['120', tr('After 2 min')]],
+            (v) => { PF.apply({ backgroundTrim: Number(v) }); renderSection(); })),
       ]),
     ];
   }
