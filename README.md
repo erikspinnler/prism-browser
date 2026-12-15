@@ -4,10 +4,10 @@
 
 <br><br>
 
-[![Latest release](https://img.shields.io/github/v/release/erikspinnler/prism-browser?label=release&labelColor=0b1510&color=34d399&style=flat-square)](https://github.com/erikspinnler/prism-browser/releases/latest)
-[![License: MPL 2.0](https://img.shields.io/badge/license-MPL%202.0-10b981?labelColor=0b1510&style=flat-square)](LICENSE)
-![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0d9488?labelColor=0b1510&style=flat-square)
-![Engine: Firefox ESR 153](https://img.shields.io/badge/engine-Firefox%20ESR%20153-14b8a6?labelColor=0b1510&style=flat-square)
+![Release](https://img.shields.io/github/v/release/erikspinnler/prism-browser?label=release&labelColor=0b1510&color=34d399&style=for-the-badge)
+![License: MPL 2.0](https://img.shields.io/badge/license-MPL%202.0-10b981?labelColor=0b1510&style=for-the-badge)
+![Platform: Windows 10 and 11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0d9488?labelColor=0b1510&style=for-the-badge)
+![Engine: Firefox ESR 153](https://img.shields.io/badge/engine-Firefox%20ESR%20153-14b8a6?labelColor=0b1510&style=for-the-badge)
 
 <br>
 
@@ -26,15 +26,21 @@
 
 <br>
 
+<a name="about"></a>
+
 ## <img src=".github/assets/icons/about.svg" width="22" height="22" align="top" alt=""> About
 
 Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything around it. The interface, the new tab page and the settings are its own, data collection is removed, and privacy protection is on from the first start. Prism is in English by default; German can be selected under *Settings → Language & Translation*.
+
+<a name="features"></a>
 
 ## <img src=".github/assets/icons/globe.svg" width="22" height="22" align="top" alt=""> Features
 
 <table>
 <tr>
 <td width="33%" valign="top">
+
+<a name="private-by-default"></a>
 
 ### <img src=".github/assets/icons/shield.svg" width="20" height="20" align="top" alt=""> Private by default
 
@@ -49,6 +55,8 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 </td>
 <td width="33%" valign="top">
 
+<a name="customization"></a>
+
 ### <img src=".github/assets/icons/palette.svg" width="20" height="20" align="top" alt=""> Customization
 
 - Themes with live preview, import and export
@@ -60,6 +68,8 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 
 </td>
 <td width="33%" valign="top">
+
+<a name="productivity"></a>
 
 ### <img src=".github/assets/icons/bolt.svg" width="20" height="20" align="top" alt=""> Productivity
 
@@ -88,6 +98,8 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 </tr>
 </table>
 
+<a name="installation"></a>
+
 ## <img src=".github/assets/icons/download.svg" width="22" height="22" align="top" alt=""> Installation
 
 1. Download `Prism-Setup-<version>.exe` from the [latest release](https://github.com/erikspinnler/prism-browser/releases/latest).
@@ -98,6 +110,8 @@ Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything ar
 > Releases are not code-signed yet (see [Code signing policy](#code-signing-policy)). Windows SmartScreen may show a warning: choose **More info → Run anyway**. Some antivirus products flag new, unsigned programs based on reputation alone, see [Antivirus flags Prism](#antivirus-flags-prism).
 
 **Updates:** *Settings → About Prism → Check for updates* finds new releases on GitHub. **Uninstall:** Windows *Settings → Apps*; your profile is kept.
+
+<a name="antivirus-flags-prism"></a>
 
 ## <img src=".github/assets/icons/alert.svg" width="22" height="22" align="top" alt=""> Antivirus flags Prism
 
@@ -114,6 +128,8 @@ Some antivirus products (Bitdefender in particular) report `prism.exe` as someth
 3. Restart Prism.
 
 **Don't want to take our word for it?** Everything is open source: check the code in this repository, build Prism yourself (see [Building from source](#building-from-source)), or upload the installer to [VirusTotal](https://www.virustotal.com). If your antivirus flags Prism, reporting it to the vendor as a false positive helps every other user too. Code signing is the real fix and is in progress (see [Code signing policy](#code-signing-policy)).
+
+<a name="keyboard-shortcuts"></a>
 
 ## <img src=".github/assets/icons/keyboard.svg" width="22" height="22" align="top" alt=""> Keyboard shortcuts
 
@@ -132,6 +148,8 @@ Some antivirus products (Bitdefender in particular) report `prism.exe` as someth
 All shortcuts except workspaces can be reassigned in *Settings → Features*.
 **Mouse gestures** (hold the right button and drag): ← back · → forward · ↑ new tab · ↓→ close tab · ↑↓ reload · ←↑ reopen closed tab.
 
+<a name="privacy"></a>
+
 ## <img src=".github/assets/icons/lock.svg" width="22" height="22" align="top" alt=""> Privacy
 
 Prism collects no data. It only connects to other systems when a feature you use needs it:
@@ -146,6 +164,8 @@ Prism collects no data. It only connects to other systems when a feature you use
 | addons.mozilla.org, Chrome Web Store | Only when you open them or install an extension |
 | GitHub | Only when you check for updates or turn on automatic checks |
 | Firefox security services | Safe Browsing lists, certificate revocation, captive portal detection and add-on blocklists; no personal data |
+
+<a name="building-from-source"></a>
 
 ## <img src=".github/assets/icons/wrench.svg" width="22" height="22" align="top" alt=""> Building from source
 
@@ -174,6 +194,8 @@ Prism collects no data. It only connects to other systems when a feature you use
 
 </details>
 
+<a name="code-signing-policy"></a>
+
 ## <img src=".github/assets/icons/pen.svg" width="22" height="22" align="top" alt=""> Code signing policy
 
 Prism releases are currently **unsigned**. An application for free code signing with the [SignPath Foundation](https://signpath.org) is pending; once approved, release binaries will be signed with: *Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)*.
@@ -182,6 +204,8 @@ Prism releases are currently **unsigned**. An application for free code signing 
 | --- | --- |
 | Committers and reviewers | [@erikspinnler](https://github.com/erikspinnler) |
 | Approvers | [@erikspinnler](https://github.com/erikspinnler) |
+
+<a name="license"></a>
 
 ## <img src=".github/assets/icons/scale.svg" width="22" height="22" align="top" alt=""> License
 
