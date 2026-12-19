@@ -36,7 +36,7 @@
     $('skip').hidden = current === 0 || current === steps.length - 1;
     $('next').textContent = current === steps.length - 1 ? tr('Done') : tr('Next');
     $('setup').toggleAttribute('data-preview', steps[current].hasAttribute('data-preview'));
-    const fill = FILL[steps[current].dataset.title];
+    const fill = FILL[steps[current].dataset.step]; // data-step, nicht data-title: das wird übersetzt
     if (fill) fill(theme.get());
   }
   // Alles überspringen: Standard behalten und direkt zur Startseite
@@ -90,13 +90,23 @@
   ];
   const searchField = bind('opt-search', (t) => t.home.search.show, (v) => ({ home: { search: { show: v } } }));
 
+  // Wie in den Einstellungen: Services.search, sonst das Modul direkt
+  function searchService() {
+    if (S.search) return S.search;
+    if (typeof ChromeUtils === 'undefined') return null;
+    for (const url of ['moz-src:///toolkit/components/search/SearchService.sys.mjs', 'resource://gre/modules/SearchService.sys.mjs']) {
+      try { return ChromeUtils.importESModule(url).SearchService; } catch { /* nächster Pfad */ }
+    }
+    return null;
+  }
+
   // Suchmaschine: die in Prism installierten (nur in Prism selbst, nicht in der Entwickler-Vorschau)
   let enginesLoaded = false;
   async function loadEngines() {
     if (enginesLoaded) return;
     enginesLoaded = true;
     const sel = $('opt-engine');
-    const search = S.search;
+    const search = searchService();
     if (!search || !search.getVisibleEngines) { $('engine-row').hidden = true; return; }
     try {
       await search.init();
@@ -145,10 +155,58 @@
     if (inputs[1]) inputs[1].focus();
   });
 
+  // Lesezeichen: importieren, Ordner als Kacheln, Leiste
+  const bm = window.Prism.bookmarks;
+  const bmFolder = $('bm-folder');
+  const bmStatus = $('bm-status');
+  async function fillBookmarks(t) {
+    if (!bm) { for (const id of ['bm-browser', 'bm-html', 'bm-folder', 'bm-bar']) $(id).disabled = true; return; }
+    $('bm-bar').value = bm.bar.get();
+    try {
+      const list = await bm.folders();
+      bmFolder.replaceChildren(bmFolder.options[0]);
+      for (const f of list) {
+        const o = document.createElement('option');
+        o.value = f.guid;
+        o.textContent = `${f.label} (${f.count})`;
+        bmFolder.append(o);
+      }
+    } catch { /* keine Lesezeichen-Datenbank */ }
+    bmFolder.value = t.home.tiles.folder || '';
+  }
+  if (bm) {
+    $('bm-browser').addEventListener('click', () => {
+      bm.importFromBrowser();
+      bmStatus.textContent = tr('After importing, pick a folder here.');
+    });
+    $('bm-html').addEventListener('click', () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.html,.htm';
+      input.addEventListener('change', async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+          const n = await bm.importHtml(file);
+          bmStatus.textContent = tr('{0} bookmarks imported', n || 0);
+          fillBookmarks(theme.get());
+        } catch (err) {
+          bmStatus.textContent = tr('That didn’t work: {0}', err.message || err);
+        }
+      }, { once: true });
+      input.click();
+    });
+    bmFolder.addEventListener('change', () => theme.update({ home: { tiles: { folder: bmFolder.value, show: true } } }));
+    $('bm-bar').addEventListener('change', (e) => bm.bar.set(e.target.value));
+    // Nach dem Import-Assistenten (eigenes Fenster) die Ordner neu einlesen
+    window.addEventListener('focus', () => { if (steps[current].dataset.step === 'bookmarks') fillBookmarks(theme.get()); });
+  }
+
   const FILL = {
-    'Start page': (t) => startFields.forEach((f) => f(t)),
-    Search: (t) => { searchField(t); loadEngines(); },
-    Shortcuts: (t) => drawTiles(t),
+    start: (t) => startFields.forEach((f) => f(t)),
+    search: (t) => { searchField(t); loadEngines(); },
+    shortcuts: (t) => drawTiles(t),
+    bookmarks: (t) => fillBookmarks(t),
   };
 
   /* 2. Standardbrowser */
@@ -174,6 +232,13 @@
 
   /* 3. Passwörter */
   $('proton').addEventListener('click', () => S.wm.getMostRecentWindow('navigator:browser')?.openTrustedLinkIn(PROTON_PASS, 'tab'));
+
+  // Ändert sich das Theme (z. B. in einem anderen Fenster), zeigen die Felder den neuen Stand
+  const unsubFill = theme.subscribe((t) => {
+    const fill = FILL[steps[current].dataset.step];
+    if (fill && !['shortcuts', 'bookmarks'].includes(steps[current].dataset.step) && !steps[current].contains(document.activeElement)) fill(t);
+  });
+  window.addEventListener('unload', unsubFill, { once: true });
 
   show(0);
 

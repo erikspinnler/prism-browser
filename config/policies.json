@@ -6,7 +6,6 @@
     "DisableDefaultBrowserAgent": true,
     "DontCheckDefaultBrowser": true,
     "DisableFirefoxAccounts": true,
-    "DisableProfileImport": true,
     "DisableSetDesktopBackground": true,
     "NoDefaultBookmarks": true,
     "OverrideFirstRunPage": "",

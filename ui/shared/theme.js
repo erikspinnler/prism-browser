@@ -115,7 +115,9 @@
       night: 'Good night',
     },
     home: {
-      layout: 'center',         // center | split | top | dock | minimal (Aufbau der Startseite)
+      layout: 'center',         // center | split | top | dock | minimal (Aufbau der Startseite, Vorlage für place)
+      // Eigene Anordnung: je Element eine von 9 Stellen (tl tc tr / ml mc mr / bl bc br). '' = wie im Aufbau
+      place: { clock: '', greeting: '', search: '', tiles: '' },
       wallpaper: 'gradient:prism',
       dim: 0.25,
       blur: 0,                  // px Unschärfe des Hintergrunds
@@ -133,6 +135,8 @@
         labels: true,
         glass: true,
         columns: 0,             // 0 = automatisch
+        style: '',              // grid | list | dock, '' = wie im Aufbau
+        folder: '',             // GUID eines Lesezeichen-Ordners: dessen Seiten sind die Kacheln ('' = eigene)
       },
       shortcuts: [
         { name: 'YouTube', url: 'https://www.youtube.com', icon: '' },
@@ -147,31 +151,53 @@
   const GRADIENTS = {
     prism:    { name: 'Prism',    css: 'radial-gradient(85% 65% at 50% -18%, #3d43a8 0, transparent 64%), radial-gradient(55% 50% at 90% 110%, #55286f 0, transparent 70%), radial-gradient(45% 40% at 6% 100%, #183b5a 0, transparent 70%), #0d0d13' },
     aurora:   { name: 'Aurora',   css: 'radial-gradient(at 20% 20%, #4b3cc4 0, transparent 55%), radial-gradient(at 80% 30%, #0f8b8d 0, transparent 50%), radial-gradient(at 50% 90%, #c2417a 0, transparent 55%), #0b0b12' },
-    midnight: { name: 'Midnight', css: 'radial-gradient(70% 55% at 8% 0%, #1c3270 0, transparent 64%), linear-gradient(180deg, #070a16 0%, #04050b 100%)' },
+    midnight: { name: 'Midnight', css: 'radial-gradient(at 30% 10%, #1e3a8a 0, transparent 60%), radial-gradient(at 90% 80%, #312e81 0, transparent 55%), #05060d' },
     sunset:   { name: 'Sunset',   css: 'radial-gradient(at 10% 90%, #f97316 0, transparent 50%), radial-gradient(at 70% 20%, #db2777 0, transparent 55%), radial-gradient(at 90% 90%, #7c3aed 0, transparent 50%), #120a14' },
-    forest:   { name: 'Forest',   css: 'radial-gradient(100% 60% at 50% 115%, #14532d 0, transparent 62%), radial-gradient(50% 40% at 15% 10%, #0d3b33 0, transparent 70%), #050b08' },
+    forest:   { name: 'Forest',   css: 'radial-gradient(at 20% 30%, #166534 0, transparent 55%), radial-gradient(at 80% 70%, #0f766e 0, transparent 55%), #050b08' },
     graphite: { name: 'Graphite', css: 'linear-gradient(180deg, #18181b 0%, #0c0c0e 60%)' },
   };
+
+  /* Aufbauten: wo Uhr, Gruss, Suche und Kacheln stehen und wie die Kacheln aussehen */
+  const SLOTS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
+  const LAYOUTS = {
+    center:  { clock: 'mc', greeting: 'mc', search: 'mc', tiles: 'mc', style: 'grid' },
+    split:   { clock: 'bl', greeting: 'bl', search: 'tr', tiles: 'mr', style: 'list' },
+    top:     { clock: 'tl', greeting: 'tl', search: 'mc', tiles: 'mc', style: 'grid' },
+    dock:    { clock: 'mc', greeting: 'mc', search: 'mc', tiles: 'bc', style: 'dock' },
+    minimal: { clock: 'tl', greeting: 'tl', search: 'mc', tiles: 'mc', style: 'grid' },
+  };
+
+  /** Endgültige Anordnung: eigene Stellen gehen vor, sonst die des Aufbaus */
+  function placement(t) {
+    const h = t.home;
+    const base = { ...(LAYOUTS[h.layout] || LAYOUTS.center) };
+    if (h.layout === 'center' && h.align === 'top') for (const k of ['clock', 'greeting', 'search', 'tiles']) base[k] = 'tc';
+    const p = h.place || {};
+    const out = {};
+    for (const k of ['clock', 'greeting', 'search', 'tiles']) out[k] = SLOTS.includes(p[k]) ? p[k] : base[k];
+    out.style = ['grid', 'list', 'dock'].includes(h.tiles.style) ? h.tiles.style : base.style;
+    return out;
+  }
 
   /* Mitgelieferte Vorlagen (Teil-Themes, werden über die Standardwerte gelegt) */
   const PRESETS = [
     // Prism Dark = Standard: Glas-Uhr gross in der Mitte, darunter Suche und Glas-Kacheln
     { name: 'Prism Dark' },
     // Midnight: ruhig, wie ein Schreibtisch nachts – grosse Uhr links unten, Kacheln rechts als Liste
-    { name: 'Midnight', colors: { accent: '#7aa7ff', base: '#070a14', surface: '#111827', text: '#e5e9f2' },
-      clock: { glass: false, weight: 300, spacing: -4, size: 115 }, greeting: { weight: 400, morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Still up?' },
-      home: { layout: 'split', wallpaper: 'gradient:midnight', dim: 0.15, search: { style: 'outline' }, tiles: { shape: 'rounded', size: 88 } } },
+    { name: 'Midnight', colors: { accent: '#60a5fa', base: '#070a14', surface: '#111827', text: '#e5e7eb' },
+      clock: { size: 115 }, greeting: { weight: 600, morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Still up?' },
+      home: { layout: 'split', wallpaper: 'gradient:midnight', dim: 0.35, search: { style: 'outline' }, tiles: { shape: 'rounded', size: 88 } } },
     // Sunset: warm und offen – Uhr und Gruss oben links, grosse Suche in der Mitte, runde Kacheln
     { name: 'Sunset', colors: { accent: '#ff8a65', base: '#140b10', surface: '#22141b', text: '#fdf2f4' },
-      fonts: { clock: 'serif' }, clock: { glass: false, weight: 400, spacing: -2, size: 80 }, greeting: { weight: 500, evening: 'Golden hour' },
+      fonts: { clock: 'serif' }, clock: { glass: false, weight: 400, spacing: -2, size: 60 }, greeting: { weight: 500, evening: 'Golden hour' },
       home: { layout: 'top', wallpaper: 'gradient:sunset', dim: 0.2, search: { width: 680 }, tiles: { shape: 'circle', size: 92 } } },
     // Forest: still, viel Luft – dünne Uhr mittig, Kacheln als Dock am unteren Rand
-    { name: 'Forest', colors: { accent: '#5cc99a', base: '#07100b', surface: '#111c16', text: '#e8f2ec' },
-      clock: { glass: false, weight: 200, spacing: -3, size: 110 }, greeting: { weight: 400, morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
-      home: { layout: 'dock', wallpaper: 'gradient:forest', dim: 0.15, tiles: { size: 72, labels: false } } },
+    { name: 'Forest', colors: { accent: '#34d399', base: '#07100b', surface: '#111c16', text: '#ecfdf5' },
+      clock: { size: 110 }, greeting: { weight: 600, morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
+      home: { layout: 'dock', wallpaper: 'gradient:forest', dim: 0.35, tiles: { size: 72, labels: false } } },
     // Graphite: Werkzeug – nur die Suche, kleine Uhr oben rechts, Kacheln ohne Glas
     { name: 'Graphite', colors: { accent: '#e4e4e7', base: '#0c0c0e', surface: '#1c1c20', text: '#fafafa' }, glass: { chrome: false },
-      fonts: { clock: 'mono' }, clock: { glass: false, weight: 400, spacing: 0, date: false }, greeting: { show: false },
+      fonts: { clock: 'mono' }, clock: { glass: false, weight: 400, spacing: 0, date: false, size: 40 }, greeting: { show: false },
       home: { layout: 'minimal', wallpaper: 'gradient:graphite', dim: 0, search: { style: 'solid' }, tiles: { glass: false, size: 80 } } },
   ];
 
@@ -257,6 +283,7 @@
     t.greeting.name = cur.greeting.name;
     t.clock.format24 = cur.clock.format24;
     t.home.shortcuts = cur.home.shortcuts;
+    t.home.tiles.folder = cur.home.tiles.folder;
     replace(t);
   }
 
@@ -381,7 +408,7 @@
 
   global.Prism = global.Prism || {};
   global.Prism.theme = {
-    PREF, LIBRARY, DEFAULTS, PRESETS, applyPreset, GRADIENTS, FONTS, FONT_LABELS,
+    PREF, LIBRARY, DEFAULTS, PRESETS, applyPreset, SLOTS, LAYOUTS, placement, GRADIENTS, FONTS, FONT_LABELS,
     services: S, isDev: !!S.dev,
     get, update, replace, reset, subscribe, merge, clone, normalize,
     library, saveToLibrary, addToLibrary, applyFromLibrary, removeFromLibrary, subscribeLibrary,

@@ -29,41 +29,52 @@
 
     <div class="setup__body">
     <div class="setup__steps">
-    <section class="step is-active" data-title="Choose a look" data-preview>
+    <section class="step is-active" data-title="Choose a look" data-step="look" data-preview>
       <h1 id="step-title">Choose a look</h1>
       <p class="step__lead">Each look has its own start page. You can change everything later under “Customize Prism”.</p>
       <div class="themes" id="themes" role="radiogroup" aria-label="Appearance"></div>
     </section>
 
-    <section class="step" data-title="Start page" data-preview>
+    <section class="step" data-title="Start page" data-step="start" data-preview>
       <h1>Start page</h1>
       <p class="step__lead">What the new tab shows.</p>
       <div class="rows">
-        <label class="row"><span>Clock</span><input class="switch" type="checkbox" id="opt-clock"></label>
-        <label class="row"><span>24-hour time</span><input class="switch" type="checkbox" id="opt-24h"></label>
-        <label class="row"><span>Date</span><input class="switch" type="checkbox" id="opt-date"></label>
-        <label class="row"><span>Greeting</span><input class="switch" type="checkbox" id="opt-greeting"></label>
+        <label class="row"><span>Clock</span><input class="switch" type="checkbox" autocomplete="off" id="opt-clock"></label>
+        <label class="row"><span>24-hour time</span><input class="switch" type="checkbox" autocomplete="off" id="opt-24h"></label>
+        <label class="row"><span>Date</span><input class="switch" type="checkbox" autocomplete="off" id="opt-date"></label>
+        <label class="row"><span>Greeting</span><input class="switch" type="checkbox" autocomplete="off" id="opt-greeting"></label>
         <label class="row"><span>Your name <small>optional</small></span><input class="field" type="text" id="opt-name" maxlength="30" placeholder="e.g. Alex" autocomplete="off"></label>
       </div>
     </section>
 
-    <section class="step" data-title="Search" data-preview>
+    <section class="step" data-title="Search" data-step="search" data-preview>
       <h1>Search</h1>
       <p class="step__lead">Searches from the start page and the address bar.</p>
       <div class="rows">
-        <label class="row"><span>Search field on the start page</span><input class="switch" type="checkbox" id="opt-search"></label>
+        <label class="row"><span>Search field on the start page</span><input class="switch" type="checkbox" autocomplete="off" id="opt-search"></label>
         <label class="row" id="engine-row"><span>Search engine</span><select class="field" id="opt-engine" disabled><option>DuckDuckGo</option></select></label>
       </div>
     </section>
 
-    <section class="step" data-title="Shortcuts" data-preview>
+    <section class="step" data-title="Shortcuts" data-step="shortcuts" data-preview>
       <h1>Shortcuts</h1>
       <p class="step__lead">Your favourite sites on the start page.</p>
       <div class="tiles-edit" id="tiles"></div>
       <button class="btn" id="tile-add" type="button">Add shortcut</button>
     </section>
 
-    <section class="step" data-title="Default browser">
+    <section class="step" data-title="Bookmarks" data-step="bookmarks" data-preview>
+      <h1>Bookmarks</h1>
+      <p class="step__lead">Bring your bookmarks along and use a folder as shortcuts.</p>
+      <div class="rows">
+        <div class="row"><span>Import bookmarks</span><span class="row__actions"><button class="btn" id="bm-browser" type="button">From a browser</button><button class="btn" id="bm-html" type="button">HTML file</button></span></div>
+        <label class="row"><span>Shortcuts from a folder</span><select class="field" id="bm-folder" autocomplete="off"><option value="">My own shortcuts</option></select></label>
+        <label class="row"><span>Bookmarks toolbar</span><select class="field" id="bm-bar" autocomplete="off"><option value="always">Always</option><option value="newtab">On new tabs</option><option value="never">Never</option></select></label>
+      </div>
+      <p class="step__note" id="bm-status" aria-live="polite"></p>
+    </section>
+
+    <section class="step" data-title="Default browser" data-step="default">
       <h1>Default browser</h1>
       <p class="step__lead">Links from email, chats and other apps then open in Prism.</p>
       <div class="option">
@@ -75,7 +86,7 @@
       </div>
     </section>
 
-    <section class="step" data-title="Passwords">
+    <section class="step" data-title="Passwords" data-step="passwords">
       <h1>Passwords</h1>
       <p class="step__lead">Prism doesn’t store passwords. A password manager is recommended for secure logins on all your devices.</p>
       <div class="option">
@@ -104,6 +115,7 @@
   <script src="../shared/theme.js"></script>
   <script src="../shared/assets.js"></script>
   <script src="../shared/defaultbrowser.js"></script>
+  <script src="../shared/bookmarks.js"></script>
   <script src="../vendor/gsap.min.js"></script>
   <script src="../vendor/hairline-kernel.js"></script>
   <script src="../shared/prism-figure.js"></script>

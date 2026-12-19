@@ -23,6 +23,38 @@
 
   let current = theme.get();
 
+  /* ---------- Anordnung: 9 Stellen (oben/Mitte/unten × links/Mitte/rechts) ---------- */
+
+  const home = document.querySelector('.home');
+  const slots = {};
+  for (const id of theme.SLOTS) {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.dataset.slot = id;
+    slots[id] = slot;
+  }
+  home.replaceChildren(...theme.SLOTS.map((id) => slots[id]));
+  const ORDER = [['clock', els.clockGroup], ['greeting', els.greeting], ['search', els.search], ['tiles', els.shortcuts]];
+
+  /** Hängt jedes Element in seine Stelle (Reihenfolge innerhalb einer Stelle: Uhr, Gruss, Suche, Kacheln) */
+  function arrange(t) {
+    const p = theme.placement(t);
+    for (const [key, node] of ORDER) slots[p[key]].append(node);
+    for (const id of theme.SLOTS) slots[id].classList.toggle('is-empty', ![...slots[id].children].some((n) => !n.hidden));
+    root.dataset.tilesStyle = p.style;
+  }
+
+  /** Kacheln aus einem Lesezeichen-Ordner (immer aktuell, höchstens 24) */
+  async function folderShortcuts(guid) {
+    try {
+      const { PlacesUtils } = ChromeUtils.importESModule('resource://gre/modules/PlacesUtils.sys.mjs');
+      const tree = await PlacesUtils.promiseBookmarksTree(guid);
+      return (tree && tree.children || []).filter((c) => c.uri && /^https?:/.test(c.uri)).slice(0, 24).map((c) => ({ name: c.title || '', url: c.uri, icon: '' }));
+    } catch {
+      return null;
+    }
+  }
+
   /* ---------- Uhr & Begrüssung ---------- */
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -183,6 +215,10 @@
     els.searchInput.placeholder = h.search.placeholder || tr('Search');
 
     renderShortcuts(h.shortcuts, h.tiles);
+    if (h.tiles.folder && typeof ChromeUtils !== 'undefined') {
+      folderShortcuts(h.tiles.folder).then((list) => { if (list && token === renderToken) { renderShortcuts(list, h.tiles); arrange(t); } });
+    }
+    arrange(t);
 
     // Eigene Schriften und Bilder werden asynchron geladen
     const [wallpaper] = await Promise.all([assets.wallpaperCss(h.wallpaper), assets.applyFonts(root, t)]);
@@ -205,8 +241,8 @@
   render(current).then(() => {
     // Ein Auftritt beim Öffnen: Uhr, Begrüssung, Suche und Kacheln steigen kurz nacheinander auf
     const m = window.Prism.motion;
-    // Reihenfolge folgt dem Aufbau: im Dock-Layout kommen die Kacheln von unten
-    const order = (current.home.layout === 'minimal') ? [els.search, els.clockGroup, ...els.shortcuts.children] : [els.clockGroup, els.greeting, els.search, ...els.shortcuts.children];
+    // Reihenfolge folgt der Leserichtung: Stelle für Stelle von oben links nach unten rechts
+    const order = theme.SLOTS.flatMap((id) => [...slots[id].children]).flatMap((n) => (n === els.shortcuts ? [...n.children] : [n]));
     if (m) m.enter(order.filter((n) => !n.hidden), { stagger: 0.04, y: 6, duration: 0.42 });
   });
   tick();

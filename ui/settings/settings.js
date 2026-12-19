@@ -35,6 +35,7 @@
     fonts: '<path d="M3 19 8 5l5 14M5 14h6"/><path d="M15.5 12.5c.5-1 1.5-1.5 2.7-1.5 1.7 0 2.8 1 2.8 2.7V19M21 15.5c-.8-.4-1.7-.5-2.6-.5-1.6 0-2.9.8-2.9 2.2 0 1.2.9 1.9 2.2 1.9 1.4 0 2.6-.8 3.3-2"/>',
     tabs: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M6 8V6a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v2"/>',
     home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+    arrange: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     privacy: '<path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
     features: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m17 14 2 2 3-4"/>',
@@ -250,6 +251,7 @@
     { app: 'customize', id: 'fonts', title: tr('Fonts'), lead: tr('Upload your own fonts and pick one for each area.'), render: renderFonts, reset: ['fonts'] },
     { app: 'customize', id: 'tabs', title: tr('Tabs & Toolbars'), lead: tr('Where the tabs sit and how they look.'), render: renderTabs, reset: ['tabs'] },
     { app: 'customize', id: 'home', title: tr('New Tab'), lead: tr('What you see on every new tab.'), render: renderHome, reset: ['home'] },
+    { app: 'customize', id: 'arrange', title: tr('Arrangement'), lead: tr('Drag clock, greeting, search and shortcuts to where you want them.'), render: renderArrange },
     { app: 'customize', id: 'clock', title: tr('Clock & Greeting'), lead: tr('The large clock and the text below it.'), render: renderClock, reset: ['clock', 'greeting'] },
     // Einstellungen
     { app: 'settings', id: 'general', title: tr('General'), lead: tr('Default browser, passwords, tabs, mouse gestures and backup.'), render: renderGeneral },
@@ -302,6 +304,38 @@
     return row(label, hint, sw);
   }
 
+  /** Lesezeichen: importieren, Ordner als Kacheln, Leiste */
+  function bookmarksGroup() {
+    const bm = window.Prism.bookmarks;
+    if (!bm) return null;
+    const folderSelect = h('select', { 'aria-label': tr('Shortcuts from a folder') }, h('option', { value: '' }, tr('My own shortcuts')));
+    bm.folders().then((list) => {
+      for (const f of list) folderSelect.append(h('option', { value: f.guid }, `${f.label} (${f.count})`));
+      folderSelect.value = state.home.tiles.folder || '';
+    }).catch(() => {});
+    folderSelect.addEventListener('change', () => save('home.tiles.folder', folderSelect.value));
+    return group(tr('Bookmarks'), [
+      row(tr('Import bookmarks'), tr('From Chrome, Edge, Brave, Opera or Firefox, or from an HTML file'), [
+        h('button', { class: 'btn', onClick: () => bm.importFromBrowser() }, icon('download'), tr('From a browser')),
+        h('button', { class: 'btn', onClick: () => importBookmarksFile(() => renderSection()) }, icon('upload'), tr('HTML file')),
+      ]),
+      row(tr('Shortcuts from a folder'), tr('The new tab shows the pages of this folder and stays up to date'), folderSelect),
+      row(tr('Bookmarks toolbar'), null, segmented(tr('Bookmarks toolbar'), bm.bar.get(), [['always', tr('Always')], ['newtab', tr('On new tabs')], ['never', tr('Never')]], (v) => bm.bar.set(v))),
+    ], tr('Ctrl+Shift+O opens all bookmarks.'));
+  }
+
+  async function importBookmarksFile(done) {
+    const file = await pickFile('.html,.htm');
+    if (!file) return;
+    try {
+      const n = await window.Prism.bookmarks.importHtml(file);
+      toast(tr('{0} bookmarks imported', n || 0));
+      if (done) done();
+    } catch (err) {
+      toast(tr('That didn’t work: {0}', err.message || err));
+    }
+  }
+
   function renderGeneral(section) {
     if (!PRIVILEGED) return page(section, group(tr('General'), [note(tr('Only works inside Prism.'))]));
 
@@ -338,6 +372,7 @@
       group(tr('Default browser'), [defaultRow,
         prefToggleRow(tr('Ask at startup'), tr('“Psst – Prism isn’t your default browser yet” at the top of the window.'), 'prism.defaultBrowser.ask', { fallback: true })],
         tr('Prism opens its page in Windows Settings. Click “Set default” there.')),
+      bookmarksGroup(),
       group(tr('Passwords'), [passRow],
         tr('Prism deliberately doesn’t store passwords. A password manager like Proton Pass does it more securely and works on your phone too.')),
       group(tr('Tabs'), [
@@ -1110,8 +1145,7 @@
 
     return page(section,
       group(tr('Layout'), [
-        segmentRow(tr('Layout'), 'home.layout', [['center', tr('Center')], ['split', tr('Split')], ['top', tr('Top left')], ['dock', tr('Dock')], ['minimal', tr('Minimal')]]),
-        ...(state.home.layout === 'center' ? [segmentRow(tr('Alignment'), 'home.align', [['center', tr('Center')], ['top', tr('Top')]])] : []),
+        row(tr('Arrangement'), tr('Where clock, greeting, search and shortcuts sit'), h('button', { class: 'btn', onClick: () => { location.hash = 'arrange'; } }, icon('arrange'), tr('Arrange'))),
       ]),
       group(tr('Background'), [
         gallery,
@@ -1133,6 +1167,106 @@
         toggleRow('Glas-Kachel', 'home.tiles.glass', tr('Off: only the image or letter')),
       ]),
       group(tr('Shortcuts'), shortcutEditor(), tr('Click the image on the left to choose your own.')));
+  }
+
+  /* ---------- Anordnung: Elemente in einer Live-Vorschau an eine von 9 Stellen ziehen ---------- */
+
+  function renderArrange(section) {
+    const ITEMS = [['clock', tr('Clock')], ['greeting', tr('Greeting')], ['search', tr('Search')], ['tiles', tr('Shortcuts')]];
+    const SLOT_NAMES = {
+      tl: tr('top left'), tc: tr('top center'), tr: tr('top right'),
+      ml: tr('middle left'), mc: tr('center'), mr: tr('middle right'),
+      bl: tr('bottom left'), bc: tr('bottom center'), br: tr('bottom right'),
+    };
+    let place = theme.placement(state);
+
+    const frame = h('iframe', { src: '../home/index.html', tabindex: '-1', title: tr('Preview'), 'aria-hidden': 'true' });
+    const zones = {};
+    const grid = h('div', { class: 'arrange__grid' }, theme.SLOTS.map((id) => (zones[id] = h('div', { class: 'arrange__zone', dataset: { slot: id } }))));
+    const chips = {};
+    const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+
+    function move(key, slot) {
+      place = { ...place, [key]: slot };
+      save(`home.place.${key}`, slot);
+      draw();
+      live.textContent = tr('{0}: {1}', ITEMS.find((i) => i[0] === key)[1], SLOT_NAMES[slot]);
+    }
+
+    function draw() {
+      for (const id of theme.SLOTS) zones[id].replaceChildren();
+      for (const [key] of ITEMS) zones[place[key]].append(chips[key]);
+    }
+
+    for (const [key, label] of ITEMS) {
+      const chip = h('button', { class: 'arrange__chip', type: 'button', title: tr('Drag, or use the arrow keys') }, label);
+      chip.setAttribute('aria-label', `${label} – ${tr('Drag, or use the arrow keys')}`);
+      chips[key] = chip;
+
+      // Ziehen mit Maus, Stift oder Finger
+      chip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        chip.setPointerCapture(e.pointerId);
+        const start = { x: e.clientX, y: e.clientY };
+        let over = null;
+        chip.classList.add('is-dragging');
+        const onMove = (ev) => {
+          chip.style.transform = `translate(${ev.clientX - start.x}px, ${ev.clientY - start.y}px)`;
+          chip.style.pointerEvents = 'none';
+          const target = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.arrange__zone');
+          chip.style.pointerEvents = '';
+          if (over !== target) { over?.classList.remove('is-over'); over = target; over?.classList.add('is-over'); }
+        };
+        const onUp = () => {
+          chip.removeEventListener('pointermove', onMove);
+          chip.classList.remove('is-dragging');
+          chip.style.transform = '';
+          over?.classList.remove('is-over');
+          if (over && over.dataset.slot !== place[key]) move(key, over.dataset.slot);
+          chip.focus();
+        };
+        chip.addEventListener('pointermove', onMove);
+        chip.addEventListener('pointerup', onUp, { once: true });
+        chip.addEventListener('pointercancel', onUp, { once: true });
+      });
+
+      // Tastatur: Pfeiltasten verschieben um eine Stelle
+      chip.addEventListener('keydown', (e) => {
+        const dir = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+        if (!dir) return;
+        e.preventDefault();
+        const i = theme.SLOTS.indexOf(place[key]);
+        const r = Math.min(2, Math.max(0, Math.floor(i / 3) + dir[0]));
+        const c = Math.min(2, Math.max(0, (i % 3) + dir[1]));
+        const next = theme.SLOTS[r * 3 + c];
+        if (next !== place[key]) { move(key, next); chip.focus(); }
+      });
+    }
+    draw();
+
+    const LAYOUT_NAMES = [['center', tr('Center')], ['split', tr('Split')], ['top', tr('Top left')], ['dock', tr('Dock')], ['minimal', tr('Minimal')]];
+    const applyLayout = (layout) => theme.update({ home: { layout, place: { clock: '', greeting: '', search: '', tiles: '' }, tiles: { style: '' } } });
+
+    return page(section,
+      group(tr('Drag into place'), [
+        h('div', { class: 'arrange' }, h('div', { class: 'arrange__preview' }, frame), grid),
+        live,
+      ], tr('Several elements in the same place are stacked: clock, greeting, search, shortcuts.')),
+      group(tr('Starting point'), [
+        row(tr('Layout'), tr('Puts everything back to a ready-made arrangement'), segmented(tr('Layout'), state.home.layout, LAYOUT_NAMES, applyLayout)),
+        row(tr('Shortcuts as'), null, segmented(tr('Shortcuts as'), place.style, [['grid', tr('Grid')], ['list', tr('List')], ['dock', tr('Dock')]], (v) => save('home.tiles.style', v))),
+      ]),
+      group(tr('Show and size'), [
+        toggleRow(tr('Clock'), 'clock.show'),
+        rangeRow(tr('Clock size'), 'clock.size', { min: 40, max: 180, step: 5, format: (v) => `${v} %` }),
+        toggleRow(tr('Greeting'), 'greeting.show'),
+        rangeRow(tr('Greeting size'), 'greeting.size', { min: 60, max: 200, step: 5, format: (v) => `${v} %` }),
+        toggleRow(tr('Search field'), 'home.search.show'),
+        rangeRow(tr('Search width'), 'home.search.width', { min: 320, max: 900, step: 10, format: (v) => `${v} px` }),
+        toggleRow(tr('Shortcuts'), 'home.tiles.show'),
+        rangeRow(tr('Shortcut size'), 'home.tiles.size', { min: 64, max: 160, step: 4, format: (v) => `${v} px` }),
+      ]));
   }
 
   async function fillWallpapers(gallery) {
