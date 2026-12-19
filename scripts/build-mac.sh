@@ -54,6 +54,13 @@ if [ "${1:-}" != "--layer" ]; then
     git -C "$SRC" apply --whitespace=nowarn "$p"
   done
 
+  step "Rust über rustup (Homebrews rustup-Hülle versteht \`rustup which\` nicht)"
+  if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+    curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path --default-toolchain stable
+  fi
+  export PATH="$HOME/.cargo/bin:$(printf %s "$PATH" | tr ':' '\n' | grep -v '/opt/homebrew/opt/rustup' | paste -sd: -)"
+  rustup which rustc
+
   step "./mach bootstrap"
   (cd "$SRC" && MOZBUILD_STATE_PATH="$HOME/.mozbuild" ./mach --no-interactive bootstrap --application-choice browser)
 
