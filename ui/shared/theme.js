@@ -54,15 +54,15 @@
   /* ---------- Standard-Theme ---------- */
 
   const DEFAULTS = {
-    name: 'Prism Dark',
+    name: 'Night Forest',      // ab 0.9.4 Standard: ruhige Grautöne, ein Akzent Moosgrün
     colors: {
-      accent: '#8b9dff',
-      base: '#101014',
-      surface: '#1b1b22',
-      text: '#f2f2f7',
+      accent: '#5cc99a',
+      base: '#0b0e0c',
+      surface: '#151a17',
+      text: '#e8ece9',
     },
     glass: {
-      opacity: 0.08,
+      opacity: 0.06,
       blur: 28,
       chrome: true,             // Wallpaper scheint durch Tabs & Leisten
       tint: 0.55,               // wie stark die Leisten über dem Wallpaper abgedunkelt werden
@@ -96,17 +96,17 @@
       format24: true,
       seconds: false,
       date: true,
-      glass: true,              // Liquid-Glass-Schrift wie beim TV-Interface
+      glass: false,             // Liquid-Glass-Schrift wie beim TV-Interface (Vorlage „Prism Dark“)
       size: 100,                // Prozent
-      weight: 600,
+      weight: 400,
       color: '',                // '' = Textfarbe
-      spacing: -2,              // Buchstabenabstand in 1/100 em
+      spacing: -3,              // Buchstabenabstand in 1/100 em
     },
     greeting: {
       show: true,
       glass: false,
       size: 100,
-      weight: 600,
+      weight: 500,
       color: '',
       morning: 'Good Morning Sir',
       afternoon: 'Good Afternoon Sir',
@@ -114,8 +114,8 @@
       night: 'Good Night Sir',
     },
     home: {
-      wallpaper: 'gradient:aurora',
-      dim: 0.35,
+      wallpaper: 'gradient:night',
+      dim: 0.2,
       blur: 0,                  // px Unschärfe des Hintergrunds
       align: 'center',          // center | top
       search: {
@@ -143,6 +143,7 @@
 
   /* Farbverläufe: funktionieren immer, auch ohne Bilddateien */
   const GRADIENTS = {
+    night:    { name: 'Night forest', css: 'radial-gradient(120% 70% at 50% -12%, #1c3527 0, transparent 62%), radial-gradient(70% 55% at 92% 112%, #10261e 0, transparent 70%), #090c0a' },
     aurora:   { name: 'Aurora',   css: 'radial-gradient(at 20% 20%, #4b3cc4 0, transparent 55%), radial-gradient(at 80% 30%, #0f8b8d 0, transparent 50%), radial-gradient(at 50% 90%, #c2417a 0, transparent 55%), #0b0b12' },
     midnight: { name: 'Midnight', css: 'radial-gradient(at 30% 10%, #1e3a8a 0, transparent 60%), radial-gradient(at 90% 80%, #312e81 0, transparent 55%), #05060d' },
     sunset:   { name: 'Sunset',   css: 'radial-gradient(at 10% 90%, #f97316 0, transparent 50%), radial-gradient(at 70% 20%, #db2777 0, transparent 55%), radial-gradient(at 90% 90%, #7c3aed 0, transparent 50%), #120a14' },
@@ -152,7 +153,8 @@
 
   /* Mitgelieferte Vorlagen (Teil-Themes, werden über die Standardwerte gelegt) */
   const PRESETS = [
-    { name: 'Prism Dark', colors: { accent: '#8b9dff', base: '#101014', surface: '#1b1b22', text: '#f2f2f7' }, home: { wallpaper: 'gradient:aurora' } },
+    { name: 'Night Forest', colors: { accent: '#5cc99a', base: '#0b0e0c', surface: '#151a17', text: '#e8ece9' }, home: { wallpaper: 'gradient:night' } },
+    { name: 'Prism Dark', colors: { accent: '#8b9dff', base: '#101014', surface: '#1b1b22', text: '#f2f2f7' }, glass: { opacity: 0.08 }, clock: { glass: true, weight: 600, spacing: -2 }, greeting: { weight: 600 }, home: { wallpaper: 'gradient:aurora', dim: 0.35 } },
     { name: 'Midnight',   colors: { accent: '#60a5fa', base: '#070a14', surface: '#111827', text: '#e5e7eb' }, home: { wallpaper: 'gradient:midnight' } },
     { name: 'Sunset',     colors: { accent: '#fb7185', base: '#140b10', surface: '#22141b', text: '#fdf2f8' }, home: { wallpaper: 'gradient:sunset' } },
     { name: 'Forest',     colors: { accent: '#34d399', base: '#07100b', surface: '#111c16', text: '#ecfdf5' }, home: { wallpaper: 'gradient:forest' } },

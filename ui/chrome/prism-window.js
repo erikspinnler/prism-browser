@@ -686,7 +686,19 @@
       if (!quiet) hint(n ? tr(n > 1 ? '{0} tabs put to sleep' : '{0} tab put to sleep', n) : tr('No tabs to put to sleep'));
       return n;
     },
+    // „Speicher sparen“: auch im Vordergrund aufräumen, wenn 3 Minuten niemand Maus oder Tastatur benutzt
+    idleTrimmed: false,
+    idleTrim() {
+      if (!S.prefs.getBoolPref('prism.performance.memorySaver', false)) return;
+      let idle = 0;
+      try { idle = win.Cc['@mozilla.org/widget/useridleservice;1'].getService(win.Ci.nsIUserIdleService).idleTime; } catch (e) { return; }
+      if (idle < 60000) { this.idleTrimmed = false; return; }
+      if (idle < 180000 || this.idleTrimmed) return;
+      this.idleTrimmed = true;
+      win.Prism.performance.trimMemory().catch((e) => log(tr('Free up memory'), e));
+    },
     tick() {
+      this.idleTrim();
       const minutes = Number(theme().features.sleepAfter) || 0;
       if (!minutes) return;
       const limit = Date.now() - minutes * 60000;
@@ -891,8 +903,9 @@
     const combos = win.Prism.keys.get();
     for (const [id, action] of Object.entries(KEY_ACTIONS)) add(`prism-key-${id}`, combos[id].key, combos[id].modifiers, action);
     for (let i = 1; i <= 9; i++) {
-      // Nur Alt: Strg+Alt ist unter Windows AltGr (Schweizer Tastatur: AltGr+2 = @)
-      add(`prism-key-ws${i}`, String(i), 'alt', () => {
+      // Nur Alt: Strg+Alt ist unter Windows AltGr (Schweizer Tastatur: AltGr+2 = @).
+      // Auf dem Mac schreibt ⌥+Zahl Zeichen (¡, ™ …), dort deshalb Ctrl+Zahl.
+      add(`prism-key-ws${i}`, String(i), S.appinfo.OS === 'Darwin' ? 'control' : 'alt', () => {
         const ws = workspaces.list()[i - 1];
         if (ws) workspaces.switchTo(ws.id);
       });

@@ -210,3 +210,8 @@ Prism releases are currently **unsigned**. An application for free code signing 
 ## <img src=".github/assets/icons/scale.svg" width="22" height="22" align="top" alt=""> License
 
 Prism is licensed under the [Mozilla Public License 2.0](LICENSE), like the Firefox source code it is based on. Prism is an independent project and is not affiliated with or endorsed by Mozilla. *Firefox* is a trademark of the Mozilla Foundation.
+
+Prism's own pages use these libraries, bundled in `ui/vendor/` and loaded only on those pages:
+- [GSAP](https://gsap.com) for animations, under the free [GSAP Standard License](https://gsap.com/standard-license).
+- [Lenis](https://github.com/darkroomengineering/lenis) for smooth scrolling, MIT.
+- The [Hairline](https://github.com/lucasmarkes/hairline) kernel for the line-drawn prism figure, MIT.

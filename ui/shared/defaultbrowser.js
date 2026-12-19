@@ -14,7 +14,24 @@
 (function (global) {
   'use strict';
   // Nur in Prism selbst (privilegiert). In der Entwickler-Vorschau gibt es keine Registry.
-  if (typeof Components === 'undefined' || !Components.classes || !Components.interfaces.nsIWindowsRegKey) return;
+  if (typeof Components === 'undefined' || !Components.classes) return;
+  if (!Components.interfaces.nsIWindowsRegKey) {
+    // macOS (und Linux): keine Registry. Das System fragt selbst nach („Prism als Standardbrowser verwenden?“).
+    const shell = () => Components.classes['@mozilla.org/browser/shell-service;1'].getService(Components.interfaces.nsIShellService);
+    const isDefault = () => { try { return shell().isDefaultBrowser(false, false); } catch (e) { return false; } };
+    const noop = () => {};
+    global.Prism = global.Prism || {};
+    global.Prism.defaultBrowser = {
+      register: noop, registerIfInstalled: noop, cleanupStale: () => [], isInstalled: () => true, isDefault,
+      openWindowsSettings: noop, progIds: () => ({}),
+      async set() {
+        if (isDefault()) return 'done';
+        shell().setDefaultBrowser(false);
+        return 'settings';
+      },
+    };
+    return;
+  }
 
   const Cc = Components.classes;
   const Ci = Components.interfaces;
@@ -104,7 +121,94 @@
       if (reg.hasValue('Prism')) reg.removeValue('Prism');
       reg.close();
     } catch (e) { /* nicht vorhanden */ }
+    removeStale(app, exe);
     return ids;
+  }
+
+  /** Liest einen Text-Wert unter HKCU (oder '') */
+  function readValue(path, name) {
+    try {
+      const key = regKey();
+      key.open(key.ROOT_KEY_CURRENT_USER, path, key.ACCESS_READ);
+      const v = key.readStringValue(name);
+      key.close();
+      return v;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /** Programmpfad aus einem Befehl wie "C:\…\prism.exe" -osint -url "%1" */
+  function exeOf(cmd) {
+    const m = /^\s*"([^"]+)"|^\s*(\S+)/.exec(cmd || '');
+    return m ? (m[1] || m[2]) : '';
+  }
+
+  function exists(path) {
+    try {
+      const f = Cc['@mozilla.org/file/local;1'].createInstance(Ci.nsIFile);
+      f.initWithPath(path);
+      return f.exists();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * Alte Prism-Anmeldungen entfernen, deren prism.exe es nicht mehr gibt (z. B. die Installation in
+   * AppData vor 0.9.0). Sonst steht Prism in den Windows-Einstellungen doppelt, und wer den alten Eintrag
+   * wählt, kann Links aus anderen Programmen nicht mehr öffnen. Echte Firefox-Einträge bleiben unberührt:
+   * entfernt wird nur, was „Prism“ heisst und auf ein fehlendes Programm zeigt.
+   */
+  function removeStale(currentApp, currentExe) {
+    const root = 'Software\\Clients\\StartMenuInternet';
+    const names = [];
+    try {
+      const key = regKey();
+      key.open(key.ROOT_KEY_CURRENT_USER, root, key.ACCESS_READ);
+      for (let i = 0; i < key.childCount; i++) names.push(key.getChildName(i));
+      key.close();
+    } catch (e) {
+      return [];
+    }
+    const removed = [];
+    for (const name of names) {
+      if (name === currentApp || !/^Firefox-[0-9A-F]+$/i.test(name)) continue;
+      const base = `${root}\\${name}`;
+      if (readValue(base + '\\Capabilities', 'ApplicationName') !== 'Prism') continue;
+      const exe = exeOf(readValue(base + '\\shell\\open\\command', ''));
+      if (!exe || exists(exe) || exe.toLowerCase() === currentExe.toLowerCase()) continue;
+      const hash = name.slice('Firefox-'.length);
+      for (const kind of ['FirefoxURL', 'FirefoxHTML', 'FirefoxPDF']) {
+        const id = `${kind}-${hash}`;
+        const cmd = exeOf(readValue(`Software\\Classes\\${id}\\shell\\open\\command`, ''));
+        if (cmd && cmd.toLowerCase() !== exe.toLowerCase()) continue; // gehört jemand anderem
+        deleteTree('Software\\Classes', id);
+        for (const ext of ['.html', '.htm', '.pdf']) {
+          try {
+            const k = regKey();
+            k.open(k.ROOT_KEY_CURRENT_USER, `Software\\Classes\\${ext}\\OpenWithProgids`, k.ACCESS_ALL);
+            if (k.hasValue(id)) k.removeValue(id);
+            k.close();
+          } catch (e) { /* nicht vorhanden */ }
+        }
+      }
+      deleteTree(root, name);
+      try {
+        const reg = regKey();
+        reg.open(reg.ROOT_KEY_CURRENT_USER, 'Software\\RegisteredApplications', reg.ACCESS_ALL);
+        if (reg.hasValue(name)) reg.removeValue(name);
+        reg.close();
+      } catch (e) { /* nicht vorhanden */ }
+      removed.push(name);
+    }
+    return removed;
+  }
+
+  /** Beim Start aufräumen, auch wenn Prism nicht neu angemeldet wird (nur installierte Version) */
+  function cleanupStale() {
+    if (!isInstalled()) return [];
+    return removeStale(`Firefox-${installHash()}`, S.dirsvc.get('XREExeF', Ci.nsIFile).path);
   }
 
   const REGISTERED_PREF = 'prism.defaultBrowser.registered';
@@ -129,6 +233,7 @@
       und nur in der installierten Version. Sonst schreibt Prism beim Start nichts in die Registry. */
   function registerIfInstalled() {
     if (!isInstalled()) return;
+    try { cleanupStale(); } catch (e) { S.console.logStringMessage('[Prism] Cleaning old registrations failed: ' + e); }
     if (!S.prefs.getBoolPref(REGISTERED_PREF, false) && !isDefault()) return;
     register();
     S.prefs.setBoolPref(REGISTERED_PREF, true);
@@ -203,5 +308,5 @@
   }
 
   global.Prism = global.Prism || {};
-  global.Prism.defaultBrowser = { register, registerIfInstalled, isInstalled, isDefault, set, openWindowsSettings, progIds };
+  global.Prism.defaultBrowser = { register, registerIfInstalled, cleanupStale, isInstalled, isDefault, set, openWindowsSettings, progIds };
 })(this);

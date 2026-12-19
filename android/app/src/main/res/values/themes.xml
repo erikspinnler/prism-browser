@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dunkel wie Prism auf dem PC ("Night Forest"); Compose zeichnet den Rest -->
+    <style name="Theme.Prism" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/prism_base</item>
+        <item name="android:statusBarColor">@color/prism_base</item>
+        <item name="android:navigationBarColor">@color/prism_base</item>
+    </style>
+</resources>

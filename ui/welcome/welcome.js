@@ -94,17 +94,29 @@
   /* Intro „Welcome to Prism“ → Schritte */
   const intro = $('intro');
   const setup = $('setup');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = window.Prism.motion;
+  const gsap = motion && !motion.calm() ? window.gsap : null;
+  const figure = motion ? motion.figure($('figure'), { label: tr('A glass prism that splits one ray of light into five. Move the mouse to turn it.') }) : null;
   $('start').focus();
+
+  // Auftritt: Figur, Titel, Satz, Knopf, kurz nacheinander
+  if (gsap) {
+    gsap.timeline({ defaults: { ease: motion.EASE, duration: 0.6 } })
+      .from('#figure', { opacity: 0, y: 12, duration: 0.9 })
+      .from('#intro-title', { opacity: 0, y: 10 }, '-=0.6')
+      .from('#intro-lead', { opacity: 0, y: 8 }, '-=0.45')
+      .from('#start', { opacity: 0, y: 6, clearProps: 'transform,opacity' }, '-=0.4');
+  }
+
   $('start').addEventListener('click', () => {
     const go = () => {
       intro.hidden = true;
+      if (figure) figure.destroy(); // die Figur rechnet danach nicht mehr
       setup.hidden = false;
-      setup.classList.add('is-entering');
+      if (gsap) gsap.from(setup, { opacity: 0, y: 8, duration: 0.36, ease: motion.EASE, clearProps: 'transform,opacity' });
       $('next').focus();
     };
-    if (reduced) { go(); return; }
-    intro.classList.add('is-leaving');
-    intro.addEventListener('animationend', go, { once: true });
+    if (!gsap) { go(); return; }
+    gsap.to(intro, { opacity: 0, scale: 0.98, duration: 0.26, ease: 'power2.in', onComplete: go });
   });
 })();

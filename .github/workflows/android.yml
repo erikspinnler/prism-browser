@@ -1,0 +1,66 @@
+# Prism für Android (GeckoView) bauen.
+# Startet von Hand (Actions → "Prism for Android" → Run workflow) und bei Änderungen in android/.
+# Ohne die Secrets PRISM_KEYSTORE_B64 usw. entsteht nur eine Debug-APK zum Testen.
+name: Prism for Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      attach_to_release:
+        description: "Attach the APK to the release v<VERSION> (it must exist)"
+        type: boolean
+        default: false
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.PRISM_KEYSTORE_B64 }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] || { echo "No keystore secret: debug build"; exit 0; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/prism.jks"
+          echo "PRISM_KEYSTORE=$RUNNER_TEMP/prism.jks" >> "$GITHUB_ENV"
+
+      - name: Build
+        working-directory: android
+        env:
+          PRISM_KEYSTORE_PASSWORD: ${{ secrets.PRISM_KEYSTORE_PASSWORD }}
+          PRISM_KEY_ALIAS: ${{ secrets.PRISM_KEY_ALIAS }}
+          PRISM_KEY_PASSWORD: ${{ secrets.PRISM_KEY_PASSWORD }}
+        run: |
+          if [ -n "${PRISM_KEYSTORE:-}" ]; then gradle --no-daemon assembleRelease; else gradle --no-daemon assembleDebug; fi
+          V=$(head -n1 ../VERSION | tr -d '\r\n ')
+          mkdir -p ../dist
+          APK=$(ls app/build/outputs/apk/*/*.apk | head -n1)
+          cp "$APK" "../dist/Prism-Android-$V.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prism-android
+          path: dist/*.apk
+
+      - name: Attach to release
+        if: ${{ inputs.attach_to_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$(head -n1 VERSION | tr -d '\r\n ')" dist/*.apk --clobber

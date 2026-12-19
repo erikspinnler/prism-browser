@@ -59,7 +59,8 @@
     if (!response.ok) throw new Error(tr('GitHub responded with {0}', response.status));
     const release = await response.json();
     const current = (await currentVersion()).prism;
-    const asset = (release.assets || []).find((a) => /\.exe$/i.test(a.name));
+    const mac = Services.appinfo.OS === 'Darwin';
+    const asset = (release.assets || []).find((a) => (mac ? /\.dmg$/i : /\.exe$/i).test(a.name));
     return {
       update: compare(release.tag_name, current) > 0 && !!asset,
       current,

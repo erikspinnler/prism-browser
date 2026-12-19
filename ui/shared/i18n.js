@@ -22,8 +22,12 @@
   const lang = detect();
 
   const DE = {
+    'A private browser you shape yourself': 'Ein privater Browser, den du selbst gestaltest',
+    'A glass prism that splits one ray of light into five. Move the mouse to turn it.': 'Ein Glasprisma, das einen Lichtstrahl in fünf teilt. Mit der Maus lässt es sich drehen.',
+    'Save memory': 'Speicher sparen',
+    'Prism cleans up more often and keeps fewer images and videos in memory. Uses a bit more CPU. Also frees memory when you have not used the mouse or keyboard for 3 minutes.': 'Prism räumt öfter auf und hält weniger Bilder und Videos im Arbeitsspeicher. Braucht etwas mehr CPU. Gibt auch Speicher frei, wenn Maus und Tastatur 3 Minuten nicht benutzt wurden.',
     "Balanced for many tabs. Tabs sleep after 30 minutes, fewer processes and a smaller cache. Frees memory when Prism is in the background.": "Ausgewogen für viele Tabs. Tabs schlafen nach 30 Minuten, weniger Prozesse und kleinerer Cache. Gibt Speicher frei, wenn Prism im Hintergrund ist.",
-    "As little memory as possible, the graphics card stays free for games. Uses uBlock Origin Lite (downloaded once from addons.mozilla.org). Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.": "So wenig Arbeitsspeicher wie möglich, die Grafikkarte bleibt frei für Spiele. Nutzt uBlock Origin Lite (einmalig von addons.mozilla.org geladen). Tabs schlafen nach 10 Minuten und 2 Minuten, nachdem Prism in den Hintergrund gegangen ist.",
+    "As little memory as possible, the graphics card stays free for games. Saves memory at the cost of some CPU. Uses uBlock Origin Lite (downloaded once from addons.mozilla.org). Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.": "So wenig Arbeitsspeicher wie möglich, die Grafikkarte bleibt frei für Spiele. Spart Arbeitsspeicher auf Kosten von etwas CPU. Nutzt uBlock Origin Lite (einmalig von addons.mozilla.org geladen). Tabs schlafen nach 10 Minuten und 2 Minuten, nachdem Prism in den Hintergrund gegangen ist.",
     "Rendering and extension changes take effect after a restart.": "Änderungen an Darstellung und Erweiterungen gelten nach einem Neustart.",
     "Free memory in the background": "Speicher im Hintergrund freigeben",
     "When Prism is not in front, it gives unused memory back to Windows. Switching back can take a moment.": "Ist Prism nicht im Vordergrund, gibt es ungenutzten Speicher an Windows zurück. Das Zurückwechseln kann einen Moment dauern.",
@@ -788,9 +792,13 @@
 
   const format = (s, args) => s.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? String(args[i]) : m));
 
+  // macOS: Strg heisst dort ⌘ (Befehlstaste), Alt heisst ⌥ (Wahltaste)
+  const MAC = (() => { try { return /Mac/i.test(global.navigator.platform); } catch (e) { return false; } })();
+  const macKeys = (s) => (MAC ? s.replace(/\b(Ctrl|Strg)\+/g, '⌘').replace(/\bAlt\+/g, '⌥').replace(/\b(Ctrl|Strg)\b/g, '⌘') : s);
+
   function tr(text, ...args) {
     const s = lang === 'de' && Object.prototype.hasOwnProperty.call(DE, text) ? DE[text] : text;
-    return args.length ? format(s, args) : s;
+    return macKeys(args.length ? format(s, args) : s);
   }
 
   /** Statisches HTML einer Seite übersetzen (nur exakte Treffer) */

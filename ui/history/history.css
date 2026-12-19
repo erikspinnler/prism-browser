@@ -47,3 +47,7 @@ body { overflow: hidden; }
   .content { padding: 20px 16px 60px; }
   .visit__time { display: none; }
 }
+
+/* Leere Chronik: die Prisma-Figur über dem Hinweis */
+.empty-state { display: grid; justify-items: center; gap: 4px; padding: 24px 0; }
+.empty-figure { width: min(280px, 70vw); margin-bottom: -40px; }

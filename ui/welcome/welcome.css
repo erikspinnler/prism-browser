@@ -54,8 +54,8 @@ body {
   .setup__progress span { transition: none; }
 }
 
-.step h1 { margin: 0 0 6px; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
-.step__lead { margin: 0 0 22px; color: var(--muted); line-height: 1.5; }
+.step h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.step__lead { margin: 0 0 24px; color: var(--muted); line-height: 1.5; }
 
 /* Darstellung: kleine Fenster-Vorschauen */
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -119,35 +119,19 @@ body {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 22px;
+  gap: 16px;
   text-align: center;
 }
-.intro__logo { animation: intro-in 700ms var(--ease-out, ease) both; }
+/* Die Prisma-Figur (Hairline) ist das eine Bild der Seite; ihre Platte hat die Farbe des Grundes */
+.intro__figure { width: min(360px, 80vw); margin-bottom: -8px; --hairline-plate: var(--prism-base); }
 .intro__title {
   margin: 0;
-  font-size: clamp(32px, 6vw, 52px);
-  font-weight: 650;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 600;
   letter-spacing: -0.025em;
-  animation: intro-in 700ms var(--ease-out, ease) 150ms both;
 }
-.intro__go { animation: intro-in 600ms var(--ease-out, ease) 600ms both; }
-.intro.is-leaving { animation: intro-out 260ms ease-in both; }
-.setup.is-entering { animation: setup-in 360ms var(--ease-out, ease) both; }
-
-@keyframes intro-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes intro-out {
-  to { opacity: 0; transform: scale(0.98); }
-}
-@keyframes setup-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .intro__logo, .intro__title, .intro__go, .intro.is-leaving, .setup.is-entering { animation: none; }
-}
+.intro__lead { margin: 0 0 8px; font-size: 17px; color: var(--muted); }
+/* Auftritt und Wechsel macht welcome.js (GSAP, shared/motion.js) */
 [hidden] { display: none !important; }
 
 @media (max-width: 480px) {

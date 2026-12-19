@@ -1,0 +1,56 @@
+# Prism für macOS (Apple Silicon) bauen und testen.
+# Startet nur von Hand: Actions → "Prism for macOS" → Run workflow. Ein Build dauert mehrere Stunden.
+# Ergebnis: Prism-<VERSION>-mac.dmg als Artefakt, auf Wunsch auch am Release v<VERSION>.
+name: Prism for macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      attach_to_release:
+        description: "Attach the .dmg to the release v<VERSION> (it must exist)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Mozilla toolchains
+        uses: actions/cache@v4
+        with:
+          path: ~/.mozbuild
+          key: mozbuild-${{ runner.os }}-${{ hashFiles('engine/ESR_VERSION') }}
+
+      - name: Build
+        run: ./scripts/build-mac.sh
+
+      - name: Test (Marionette, headless)
+        run: |
+          source dist/mac-app.env
+          export PRISM_EXE="$PRISM_APP/Contents/MacOS/prism"
+          cd tests/marionette
+          python run.py scripts/ui.js --shot ../mac-ui.png
+          python run.py scripts/perf.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prism-mac
+          path: |
+            dist/*.dmg
+            tests/mac-ui.png
+
+      - name: Attach to release
+        if: ${{ inputs.attach_to_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v$(head -n1 VERSION | tr -d '\r\n ')" dist/*.dmg --clobber

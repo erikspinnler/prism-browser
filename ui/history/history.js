@@ -106,11 +106,20 @@
       remove);
   }
 
+  const motion = window.Prism.motion;
+  let figure = null; // Prisma-Figur im leeren Zustand
   function render() {
     const needle = searchInput.value.trim().toLowerCase();
     const visits = query().filter((v) => !needle || v.title.toLowerCase().includes(needle) || v.url.toLowerCase().includes(needle));
+    if (figure) { figure.destroy(); figure = null; }
     if (!visits.length) {
-      listEl.replaceChildren(h('p', { class: 'empty' }, needle ? tr('Nothing found.') : tr('No pages visited yet.')));
+      if (needle || !motion) {
+        listEl.replaceChildren(h('p', { class: 'empty' }, needle ? tr('Nothing found.') : tr('No pages visited yet.')));
+        return;
+      }
+      const box = h('div', { class: 'empty-figure' });
+      listEl.replaceChildren(h('div', { class: 'empty-state' }, box, h('p', { class: 'empty' }, tr('No pages visited yet.'))));
+      figure = motion.figure(box);
       return;
     }
     const days = new Map();
@@ -148,6 +157,7 @@
       : tr('Visited pages, newest first. History is kept (Settings → Privacy).');
   } catch (e) { /* Vorschau */ }
 
+  if (motion) motion.smoothScroll(document.querySelector('.content'), document.querySelector('.content'));
   applyPage(theme.get());
   const unsubscribe = theme.subscribe(applyPage);
   window.addEventListener('unload', unsubscribe, { once: true });

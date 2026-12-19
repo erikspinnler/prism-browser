@@ -85,6 +85,18 @@
     return h;
   }
 
+  /** Favicon aus Prisms eigener Ablage (places), als data:-Adresse oder null. Lädt nichts aus dem Netz. */
+  async function favicon(url) {
+    if (typeof ChromeUtils === 'undefined') return null;
+    try {
+      const { PlacesUtils } = ChromeUtils.importESModule('resource://gre/modules/PlacesUtils.sys.mjs');
+      const f = await PlacesUtils.favicons.getFaviconForPage(theme.services.io.newURI(url.href));
+      return f && f.dataURI ? f.dataURI.spec : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   function renderShortcuts(list, tiles) {
     const nodes = [];
     for (const item of list) {
@@ -104,6 +116,16 @@
 
       // Eigenes Bild? Asynchron laden, bis dahin bleibt der Buchstabe stehen
       const imageId = assets.refId(item.icon);
+      if (!imageId) {
+        // Sonst das Favicon, das Prism von der Seite schon kennt (nur aus der Chronik, kein Netz)
+        favicon(url).then((src) => {
+          if (!src) return;
+          const img = document.createElement('img');
+          img.alt = '';
+          img.src = src;
+          img.onload = () => { icon.textContent = ''; icon.classList.add('has-favicon'); icon.append(img); };
+        });
+      }
       if (imageId) {
         assets.url(imageId).then((src) => {
           if (!src) return;
@@ -180,7 +202,11 @@
 
   /* ---------- Start ---------- */
 
-  render(current);
+  render(current).then(() => {
+    // Ein Auftritt beim Öffnen: Uhr, Begrüssung, Suche und Kacheln steigen kurz nacheinander auf
+    const m = window.Prism.motion;
+    if (m) m.enter([els.clockGroup, els.greeting, els.search, ...els.shortcuts.children].filter((n) => !n.hidden), { stagger: 0.04, y: 6, duration: 0.42 });
+  });
   tick();
   const unsubscribe = theme.subscribe(render);
   window.addEventListener('unload', unsubscribe, { once: true });

@@ -26,6 +26,17 @@
   const START_PREF = 'prism.performance.atStart'; // Werte, mit denen Prism gerade läuft (JSON), für den Neustart-Hinweis
   const RESTART_KEYS = ['software', 'extRemote'];   // wirken erst nach einem Neustart
   const THEME_PREF = 'prism.theme';
+  const SAVER_PREF = 'prism.performance.memorySaver';
+
+  /** „Speicher sparen“: Firefox räumt öfter auf und hält weniger im RAM (kostet etwas CPU) */
+  const SAVER = {
+    'javascript.options.mem.gc_low_frequency_heap_growth': 120, // Speicherbereinigung früher starten
+    'javascript.options.mem.high_water_mark': 64,               // MB, ab hier wird öfter aufgeräumt
+    'image.mem.surfacecache.max_size_kb': 65536,                // entpackte Bilder: höchstens 64 MB
+    'image.mem.min_discard_timeout_ms': 2000,                   // nicht sichtbare Bilder schneller verwerfen
+    'media.memory_cache_max_size': 16384,                       // Video-Puffer im RAM: 16 MB
+    'browser.sessionhistory.max_entries': 20,                   // „Zurück“-Verlauf pro Tab
+  };
 
   /** Firefox-Einstellungen pro Modus (Name → Wert) */
   const PREFS = {
@@ -40,11 +51,11 @@
 
   const MODES = {
     speed: { label: tr('Speed'), lead: tr('Everything stays fast. Tabs sleep after 1 hour. Uses the most memory.'),
-      values: { sleepAfter: 60, backgroundSleep: 0, cache: -1, viewers: -1, processes: 8, prelaunch: true, lowMemory: 5, software: false, extRemote: true, backgroundTrim: 0 } },
+      values: { sleepAfter: 60, backgroundSleep: 0, cache: -1, viewers: -1, processes: 8, prelaunch: true, lowMemory: 5, software: false, extRemote: true, backgroundTrim: 0, memorySaver: false } },
     working: { label: tr('Working'), lead: tr('Balanced for many tabs. Tabs sleep after 30 minutes, fewer processes and a smaller cache. Frees memory when Prism is in the background.'),
-      values: { sleepAfter: 30, backgroundSleep: 0, cache: 65536, viewers: 3, processes: 4, prelaunch: true, lowMemory: 10, software: false, extRemote: true, backgroundTrim: 30 } },
-    gaming: { label: tr('Gaming'), lead: tr('As little memory as possible, the graphics card stays free for games. Uses uBlock Origin Lite (downloaded once from addons.mozilla.org). Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.'),
-      values: { sleepAfter: 10, backgroundSleep: 2, cache: 16384, viewers: 0, processes: 2, prelaunch: false, lowMemory: 20, software: true, extRemote: false, backgroundTrim: 10 } },
+      values: { sleepAfter: 30, backgroundSleep: 0, cache: 65536, viewers: 3, processes: 4, prelaunch: true, lowMemory: 10, software: false, extRemote: true, backgroundTrim: 30, memorySaver: false } },
+    gaming: { label: tr('Gaming'), lead: tr('As little memory as possible, the graphics card stays free for games. Saves memory at the cost of some CPU. Uses uBlock Origin Lite (downloaded once from addons.mozilla.org). Tabs sleep after 10 minutes and 2 minutes after Prism goes to the background.'),
+      values: { sleepAfter: 10, backgroundSleep: 2, cache: 16384, viewers: 0, processes: 2, prelaunch: false, lowMemory: 20, software: true, extRemote: false, backgroundTrim: 10, memorySaver: true } },
   };
   const DEFAULT_MODE = 'working';
 
@@ -69,6 +80,7 @@
       lowMemory: getInt(PREFS.lowMemory),
       software: getBool(PREFS.software),
       extRemote: getBool(PREFS.extRemote) !== false,
+      memorySaver: getBool(SAVER_PREF) === true,
     };
   }
 
@@ -88,6 +100,14 @@
       if (!(key in values) || S.prefs.prefIsLocked(name)) continue;
       if (typeof values[key] === 'boolean') S.prefs.setBoolPref(name, values[key]);
       else S.prefs.setIntPref(name, values[key]);
+    }
+    if ('memorySaver' in values) {
+      S.prefs.setBoolPref(SAVER_PREF, !!values.memorySaver);
+      for (const [name, v] of Object.entries(SAVER)) {
+        if (S.prefs.prefIsLocked(name)) continue;
+        if (values.memorySaver) S.prefs.setIntPref(name, v);
+        else S.prefs.clearUserPref(name); // Firefox-Standard
+      }
     }
     const FEATURES = ['sleepAfter', 'backgroundSleep', 'backgroundTrim'];
     if (FEATURES.some((k) => k in values)) {
@@ -199,6 +219,8 @@
     await new Promise((resolve) => {
       try { C.classes['@mozilla.org/memory-reporter-manager;1'].getService(C.interfaces.nsIMemoryReporterManager).minimizeMemoryUsage(resolve); } catch (e) { resolve(); }
     });
+    // macOS komprimiert Speicher selbst; dort reicht minimizeMemoryUsage
+    if (!/^WIN/i.test(S.appinfo ? S.appinfo.OS : 'WINNT')) return 0;
     const info = await CU.requestProcInfo();
     const pids = [info.pid, ...(info.children || []).map((c) => c.pid)];
     const { ctypes } = CU.importESModule('resource://gre/modules/ctypes.sys.mjs');

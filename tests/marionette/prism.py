@@ -86,7 +86,10 @@ class Prism:
         except Exception: pass
         time.sleep(2)
         if self.proc.poll() is None:
-            subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+            else:
+                self.proc.kill()
 
     def __exit__(self, *a):
         self.close()

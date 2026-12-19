@@ -861,6 +861,8 @@
           segmented(tr('Free memory in the background'), String(PF.current().backgroundTrim),
             [['0', tr('Off')], ['10', tr('After 10 s')], ['30', tr('After 30 s')], ['120', tr('After 2 min')]],
             (v) => { PF.apply({ backgroundTrim: Number(v) }); renderSection(); })),
+        row(tr('Save memory'), tr('Prism cleans up more often and keeps fewer images and videos in memory. Uses a bit more CPU. Also frees memory when you have not used the mouse or keyboard for 3 minutes.'),
+          toggle(tr('Save memory'), PF.current().memorySaver, (v) => { PF.apply({ memorySaver: v }); renderSection(); })),
       ]),
     ];
   }
@@ -1703,7 +1705,7 @@
     }
 
     const about = h('div', { class: 'about' },
-      h('img', { src: '../assets/prism-logo.png', alt: '', width: 64, height: 64 }),
+      figureEl('about__figure', tr('A glass prism that splits one ray of light into five. Move the mouse to turn it.')),
       h('div', {},
         h('p', {}, tr('Prism is a fast, dark, fully customizable browser that doesn’t collect data. No telemetry, DuckDuckGo and uBlock Origin built in, and you decide what gets cleared on exit.')),
         h('p', { class: 'muted' }, tr('Prism is based on Firefox ESR by Mozilla and, like Firefox, is open source under the Mozilla Public License 2.0. Prism is not a Mozilla product.'))));
@@ -1739,16 +1741,35 @@
     }, icon(s.id), s.title)));
   }
 
+  /* Die Prisma-Figur (Hairline). Wird bei jedem Neuzeichnen eines Bereichs wieder abgebaut. */
+  let figures = [];
+  function figureEl(cls, label) {
+    const el = h('div', { class: cls });
+    const m = window.Prism.motion;
+    if (m) requestAnimationFrame(() => { if (el.isConnected) { const f = m.figure(el, { label }); if (f) figures.push(f); } });
+    return el;
+  }
+
+  let shownSection = null;
+  let smooth = null; // weiches Scrollen (Lenis), siehe shared/motion.js
   function renderSection() {
     const query = searchInput.value.trim().toLowerCase();
     const scroll = content.scrollTop;
+    const motion = window.Prism.motion;
+    figures.forEach((f) => f.destroy());
+    figures = [];
     if (query) {
       content.replaceChildren(renderSearch(query));
+      shownSection = null;
     } else {
       const section = SECTIONS.find((s) => s.id === activeSection) || SECTIONS[0];
       content.replaceChildren(section.render(section));
       content.scrollTop = scroll;
+      // Nur beim Wechsel in einen anderen Bereich einblenden, nicht bei jeder Änderung
+      if (motion && shownSection !== null && shownSection !== section.id) motion.swap(content.firstElementChild);
+      shownSection = section.id;
     }
+    if (motion && !smooth) smooth = motion.smoothScroll(content, content);
   }
 
   /** Suche über alle Bereiche: zeigt nur passende Zeilen, gruppiert nach Bereich */
