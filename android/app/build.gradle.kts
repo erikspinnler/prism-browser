@@ -9,7 +9,10 @@ val parts = prismVersion.split(".").map { it.toIntOrNull() ?: 0 } + listOf(0, 0,
 
 android {
     namespace = "ch.prism.browser"
-    compileSdk = 36
+    // GeckoView 162 und Compose 1.13 verlangen API 37.2 zum Kompilieren
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "ch.prism.browser"
