@@ -17,13 +17,13 @@
 
 :root {
   /* Fallbacks, bis theme.js die echten Werte setzt */
-  --prism-accent: #5cc99a;
-  --prism-accent-rgb: 92, 201, 154;
-  --prism-base: #0b0e0c;
-  --prism-surface: #151a17;
-  --prism-text: #e8ece9;
-  --prism-text-rgb: 232, 236, 233;
-  --prism-glass: 0.06;
+  --prism-accent: #8b9dff;
+  --prism-accent-rgb: 139, 157, 255;
+  --prism-base: #101014;
+  --prism-surface: #1b1b22;
+  --prism-text: #f2f2f7;
+  --prism-text-rgb: 242, 242, 247;
+  --prism-glass: 0.08;
   --prism-blur: 28px;
   --prism-radius: 12px;
   --prism-font: ui-rounded, "Prism Rounded", "Segoe UI Variable Display", system-ui, sans-serif;
@@ -36,7 +36,10 @@
   --glass-bg-strong: rgba(255, 255, 255, calc(var(--prism-glass) * 2));
   --glass-border: rgba(255, 255, 255, 0.10);
   --glass-border-strong: rgba(255, 255, 255, 0.22);
-  --glass-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 40%);
+  --glass-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0) 46%);
+  /* Liquid Glass: Licht fällt von oben links. Kante oben hell, unten dunkler, Rand als Lichtverlauf */
+  --glass-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.08) 32%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.16));
+  --glass-depth: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.16), 0 12px 32px rgba(0, 0, 0, 0.22);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-press: 140ms;
@@ -84,17 +87,32 @@ button {
 .glass {
   position: relative;
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--prism-blur)) saturate(140%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  border: 1px solid transparent;           /* der sichtbare Rand kommt aus ::after (Lichtverlauf) */
+  background-clip: padding-box;
+  backdrop-filter: blur(var(--prism-blur)) saturate(170%) brightness(1.04);
+  box-shadow: var(--glass-depth);
 }
 
+/* Spiegelung: weiches Licht in der oberen Hälfte */
 .glass::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   background: var(--glass-highlight);
+  pointer-events: none;
+}
+
+/* Rand: 1 px Lichtkante, oben links am hellsten (wie Glas, das Licht bricht) */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-rim);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
   pointer-events: none;
 }
 

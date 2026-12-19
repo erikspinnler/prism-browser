@@ -35,7 +35,12 @@
     $('back').hidden = current === 0;
     $('skip').hidden = current === 0 || current === steps.length - 1;
     $('next').textContent = current === steps.length - 1 ? tr('Done') : tr('Next');
+    $('setup').toggleAttribute('data-preview', steps[current].hasAttribute('data-preview'));
+    const fill = FILL[steps[current].dataset.title];
+    if (fill) fill(theme.get());
   }
+  // Alles überspringen: Standard behalten und direkt zur Startseite
+  $('skip-all').addEventListener('click', () => { location.href = HOME; });
   $('next').addEventListener('click', () => show(current + 1));
   $('skip').addEventListener('click', () => show(current + 1));
   $('back').addEventListener('click', () => show(current - 1));
@@ -44,26 +49,107 @@
   const list = $('themes');
   const active = theme.get().name;
   for (const preset of theme.PRESETS) {
-    const c = preset.colors;
+    const t = theme.normalize(preset);
+    const c = t.colors;
     const btn = el('button', 'theme');
     btn.type = 'button';
     btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-checked', String(active === preset.name));
-    const preview = el('span', 'theme__preview', `background:${c.base}`);
-    const bar = el('span', 'theme__bar', `background:${c.surface};color:${c.accent}`);
-    bar.append(el('i'), el('i'));
-    const page = el('span', 'theme__page');
-    page.append(el('span', 'theme__search', `background:${c.surface};box-shadow:inset 0 0 0 1px ${c.accent}55`));
-    preview.append(bar, page);
+    // Mini-Startseite: Hintergrund des Themes, Uhr, Suche und Kacheln im Layout des Themes
+    const preview = el('span', 'theme__preview');
+    preview.style.background = theme.wallpaperCss(t.home.wallpaper);
+    preview.dataset.layout = t.home.layout;
+    const clock = el('span', 'tp-clock', `background:${c.text}`);
+    const search = el('span', 'tp-search', `background:${c.text}33`);
+    const tiles = el('span', 'tp-tiles');
+    for (let i = 0; i < 4; i++) tiles.append(el('i', '', `background:${c.text}40`));
+    if (!t.home.search.show) search.hidden = true;
+    preview.append(clock, search, tiles);
     const name = el('span', 'theme__name');
     name.textContent = preset.name;
     btn.append(preview, name);
     btn.addEventListener('click', () => {
-      theme.replace(preset);
+      theme.applyPreset(preset);
       list.querySelectorAll('.theme').forEach((b) => b.setAttribute('aria-checked', String(b === btn)));
     });
     list.append(btn);
   }
+
+  /* Startseite, Suche, Kacheln: Felder zeigen immer das aktuelle Theme, Änderungen wirken sofort (Vorschau rechts) */
+  const bind = (id, read, write) => {
+    const input = $(id);
+    input.addEventListener(input.type === 'checkbox' || input.tagName === 'SELECT' ? 'change' : 'input', () => theme.update(write(input.type === 'checkbox' ? input.checked : input.value)));
+    return (t) => { const v = read(t); if (input.type === 'checkbox') input.checked = !!v; else input.value = v; };
+  };
+  const startFields = [
+    bind('opt-clock', (t) => t.clock.show, (v) => ({ clock: { show: v } })),
+    bind('opt-24h', (t) => t.clock.format24, (v) => ({ clock: { format24: v } })),
+    bind('opt-date', (t) => t.clock.date, (v) => ({ clock: { date: v } })),
+    bind('opt-greeting', (t) => t.greeting.show, (v) => ({ greeting: { show: v } })),
+    bind('opt-name', (t) => t.greeting.name, (v) => ({ greeting: { name: String(v).trim().slice(0, 30) } })),
+  ];
+  const searchField = bind('opt-search', (t) => t.home.search.show, (v) => ({ home: { search: { show: v } } }));
+
+  // Suchmaschine: die in Prism installierten (nur in Prism selbst, nicht in der Entwickler-Vorschau)
+  let enginesLoaded = false;
+  async function loadEngines() {
+    if (enginesLoaded) return;
+    enginesLoaded = true;
+    const sel = $('opt-engine');
+    const search = S.search;
+    if (!search || !search.getVisibleEngines) { $('engine-row').hidden = true; return; }
+    try {
+      await search.init();
+      const engines = await search.getVisibleEngines();
+      sel.replaceChildren(...engines.map((e) => { const o = el('option'); o.value = o.textContent = e.name; return o; }));
+      sel.value = (await search.getDefault()).name;
+      sel.disabled = false;
+      sel.addEventListener('change', async () => {
+        const reason = search.CHANGE_REASON ? search.CHANGE_REASON.USER : 0;
+        await search.setDefault(search.getEngineByName(sel.value), reason);
+        theme.update({ home: { search: { placeholder: tr('Search with {0}', sel.value) } } });
+      });
+    } catch { $('engine-row').hidden = true; }
+  }
+
+  // Kacheln: Name + Adresse, entfernen, hinzufügen (Bilder später in den Einstellungen)
+  const tilesEl = $('tiles');
+  function drawTiles(t) {
+    const items = t.home.shortcuts.map((x) => ({ ...x }));
+    const commit = () => theme.update({ home: { shortcuts: items.filter((x) => x.url.trim()) } });
+    tilesEl.replaceChildren(...items.map((sc, i) => {
+      const rowEl = el('div', 'tile-row');
+      const nameIn = el('input', 'field');
+      nameIn.type = 'text'; nameIn.maxLength = 40; nameIn.placeholder = tr('Name'); nameIn.value = sc.name; nameIn.setAttribute('aria-label', tr('Name'));
+      const urlIn = el('input', 'field');
+      urlIn.type = 'url'; urlIn.placeholder = 'https://…'; urlIn.value = sc.url; urlIn.setAttribute('aria-label', tr('Address'));
+      nameIn.addEventListener('change', () => { sc.name = nameIn.value.trim(); commit(); });
+      urlIn.addEventListener('change', () => {
+        let u = urlIn.value.trim();
+        if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = `https://${u}`;
+        sc.url = urlIn.value = u;
+        if (!sc.name) { try { sc.name = nameIn.value = new URL(u).hostname.replace(/^www\./, ''); } catch { /* ungültig */ } }
+        commit();
+      });
+      const del = el('button', 'btn btn--quiet tile-row__del');
+      del.type = 'button'; del.textContent = '×'; del.title = tr('Remove'); del.setAttribute('aria-label', tr('Remove'));
+      del.addEventListener('click', () => { items.splice(i, 1); commit(); drawTiles(theme.get()); });
+      rowEl.append(nameIn, urlIn, del);
+      return rowEl;
+    }));
+  }
+  $('tile-add').addEventListener('click', () => {
+    const t = theme.get();
+    drawTiles({ home: { shortcuts: [...t.home.shortcuts, { name: '', url: '', icon: '' }] } });
+    const inputs = tilesEl.querySelectorAll('.tile-row:last-child input');
+    if (inputs[1]) inputs[1].focus();
+  });
+
+  const FILL = {
+    'Start page': (t) => startFields.forEach((f) => f(t)),
+    Search: (t) => { searchField(t); loadEngines(); },
+    Shortcuts: (t) => drawTiles(t),
+  };
 
   /* 2. Standardbrowser */
   const setBtn = $('set-default');

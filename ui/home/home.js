@@ -29,10 +29,9 @@
   const dateFormat = new Intl.DateTimeFormat((window.Prism && window.Prism.i18n && window.Prism.i18n.lang === 'de' ? 'de-CH' : 'en-US'), { weekday: 'long', day: 'numeric', month: 'long' });
 
   function greetingFor(hour, g) {
-    if (hour >= 5 && hour < 12) return g.morning;
-    if (hour >= 12 && hour < 18) return g.afternoon;
-    if (hour >= 18 && hour < 22) return g.evening;
-    return g.night;
+    const text = tr(hour >= 5 && hour < 12 ? g.morning : hour >= 12 && hour < 18 ? g.afternoon : hour >= 18 && hour < 22 ? g.evening : g.night);
+    const name = String(g.name || '').trim();
+    return name ? `${text}, ${name}` : text;
   }
 
   function timeText(now, c) {
@@ -159,6 +158,7 @@
 
     theme.applyVars(root, t);
     root.dataset.align = h.align;
+    root.dataset.layout = h.layout || 'center';
     root.dataset.tileShape = h.tiles.shape;
     root.dataset.tileLabels = String(h.tiles.labels);
 
@@ -205,7 +205,9 @@
   render(current).then(() => {
     // Ein Auftritt beim Öffnen: Uhr, Begrüssung, Suche und Kacheln steigen kurz nacheinander auf
     const m = window.Prism.motion;
-    if (m) m.enter([els.clockGroup, els.greeting, els.search, ...els.shortcuts.children].filter((n) => !n.hidden), { stagger: 0.04, y: 6, duration: 0.42 });
+    // Reihenfolge folgt dem Aufbau: im Dock-Layout kommen die Kacheln von unten
+    const order = (current.home.layout === 'minimal') ? [els.search, els.clockGroup, ...els.shortcuts.children] : [els.clockGroup, els.greeting, els.search, ...els.shortcuts.children];
+    if (m) m.enter(order.filter((n) => !n.hidden), { stagger: 0.04, y: 6, duration: 0.42 });
   });
   tick();
   const unsubscribe = theme.subscribe(render);
@@ -219,7 +221,14 @@
     }
   });
 
+  // Suche mit der Standard-Suchmaschine aus den Einstellungen (DuckDuckGo, wenn nichts anderes gewählt ist)
   els.search.addEventListener('submit', (e) => {
-    if (!els.searchInput.value.trim()) e.preventDefault();
+    const q = els.searchInput.value.trim();
+    if (!q) { e.preventDefault(); return; }
+    try {
+      const engine = theme.services.search && theme.services.search.defaultEngine;
+      const url = engine && engine.getSubmission(q).uri.spec;
+      if (url) { e.preventDefault(); location.href = url; }
+    } catch { /* Formular geht an DuckDuckGo */ }
   });
 })();

@@ -973,7 +973,7 @@
       const t = theme.normalize(preset);
       return h('button', {
         class: 'card', 'aria-pressed': String(state.name === preset.name),
-        onClick: () => { theme.replace(preset); toast(tr('Preset “{0}” active', preset.name)); },
+        onClick: () => { theme.applyPreset(preset); toast(tr('Preset “{0}” active', preset.name)); },
       }, themeArt(t), h('div', { class: 'card__label' }, h('span', {}, preset.name)));
     }));
 
@@ -1110,7 +1110,8 @@
 
     return page(section,
       group(tr('Layout'), [
-        segmentRow(tr('Alignment'), 'home.align', [['center', tr('Center')], ['top', tr('Top')]]),
+        segmentRow(tr('Layout'), 'home.layout', [['center', tr('Center')], ['split', tr('Split')], ['top', tr('Top left')], ['dock', tr('Dock')], ['minimal', tr('Minimal')]]),
+        ...(state.home.layout === 'center' ? [segmentRow(tr('Alignment'), 'home.align', [['center', tr('Center')], ['top', tr('Top')]])] : []),
       ]),
       group(tr('Background'), [
         gallery,
@@ -1118,7 +1119,7 @@
         rangeRow(tr('Blur'), 'home.blur', { min: 0, max: 40, format: (v) => `${v} px` }),
       ]),
       group(tr('Search'), [
-        toggleRow(tr('Show search field'), 'home.search.show', tr('Searches with DuckDuckGo')),
+        toggleRow(tr('Show search field'), 'home.search.show', tr('Searches with your default search engine')),
         segmentRow(tr('Style'), 'home.search.style', [['glass', tr('Glass')], ['solid', tr('Filled')], ['outline', tr('Outline')]]),
         rangeRow(tr('Width'), 'home.search.width', { min: 320, max: 900, step: 10, format: (v) => `${v} px` }),
         textRow(tr('Placeholder'), 'home.search.placeholder', { maxlength: 50 }),
@@ -1257,6 +1258,7 @@
         optionalColorRow(tr('Color'), 'greeting.color'),
       ]),
       group(tr('Texts'), [
+        textRow(tr('Your name'), 'greeting.name', { maxlength: 30, hint: tr('Added after the greeting') }),
         textRow(tr('Morning'), 'greeting.morning', { hint: '05:00 – 11:59' }),
         textRow(tr('Afternoon'), 'greeting.afternoon', { hint: '12:00 – 17:59' }),
         textRow(tr('Evening'), 'greeting.evening', { hint: '18:00 – 21:59' }),

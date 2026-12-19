@@ -57,6 +57,109 @@ html, body {
 }
 
 /* --------------------------------------------------------------------------
+   Layouts je Theme (home.layout → :root[data-layout])
+   Gleiche Elemente, anderer Aufbau. center = oben definiert.
+   -------------------------------------------------------------------------- */
+
+/* split (Midnight): grosse Uhr links unten, rechts Suche und Kacheln als Liste */
+:root[data-layout="split"] .home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 400px);
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: ". search" "clock tiles" "greeting tiles";
+  align-items: end;
+  column-gap: 8vw;
+  row-gap: 8px;
+  padding: 10vh 8vw 9vh;
+}
+:root[data-layout="split"] .clock-group { grid-area: clock; align-items: flex-start; }
+:root[data-layout="split"] .greeting { grid-area: greeting; margin: 0; }
+:root[data-layout="split"] .search { grid-area: search; align-self: start; width: 100%; }
+:root[data-layout="split"] .shortcuts {
+  grid-area: tiles;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+  max-width: none;
+  max-height: 52vh;
+  overflow-y: auto;
+  margin: 0;
+}
+:root[data-layout="split"] .clock { font-size: calc(clamp(88px, 13vw, 200px) * var(--clock-scale, 1)); }
+:root[data-layout="split"] .tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: var(--prism-radius);
+}
+:root[data-layout="split"] .tile__icon { width: 28px; height: 28px; font-size: 13px; }
+:root[data-layout="split"] .tile__name { max-width: none; font-size: 14px; color: var(--text); }
+:root[data-layout="split"] .tile:hover { transform: translateX(2px); }
+
+/* top (Sunset): Uhr und Gruss oben links, Suche gross in der Mitte, Kacheln darunter */
+:root[data-layout="top"] .home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto auto 1.4fr;
+  grid-template-areas: "clock" "greeting" "." "search" "tiles" ".";
+  justify-items: center;
+  gap: 8px;
+  padding: 8vh 7vw 0;
+}
+:root[data-layout="top"] .clock-group { grid-area: clock; justify-self: start; flex-direction: row; align-items: baseline; gap: 16px; }
+:root[data-layout="top"] .greeting { grid-area: greeting; justify-self: start; margin: 0; }
+:root[data-layout="top"] .search { grid-area: search; height: 60px; font-size: 18px; }
+:root[data-layout="top"] .shortcuts { grid-area: tiles; margin-top: 16px; }
+:root[data-layout="top"] .clock { font-size: calc(clamp(56px, 7vw, 112px) * var(--clock-scale, 1)); }
+
+/* dock (Forest): Uhr und Suche mittig, Kacheln als Dock am unteren Rand */
+:root[data-layout="dock"] .home { padding-bottom: 16vh; }
+:root[data-layout="dock"] .shortcuts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  gap: 8px;
+  max-width: calc(100vw - 48px);
+  margin: 0;
+  padding: 8px;
+  border-radius: calc(var(--prism-radius) + 12px);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(var(--prism-blur)) saturate(140%);
+}
+:root[data-layout="dock"] .tile { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+:root[data-layout="dock"] .tile::before,
+:root[data-layout="dock"] .tile::after { display: none; }
+:root[data-layout="dock"] .tile:hover { transform: translateY(-4px); background: var(--glass-bg-strong); }
+:root[data-layout="dock"] .tile__icon { width: 60%; height: 60%; }
+
+/* minimal (Graphite): nur die Suche, kleine Uhr oben links, Kacheln klein darunter */
+:root[data-layout="minimal"] .home { gap: 16px; padding-bottom: 12vh; }
+:root[data-layout="minimal"] .clock-group {
+  position: fixed;
+  top: 28px;
+  left: 32px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 12px;
+}
+:root[data-layout="minimal"] .clock { font-size: calc(22px * var(--clock-scale, 1)); text-shadow: none; }
+:root[data-layout="minimal"] .date { font-size: 14px; }
+:root[data-layout="minimal"] .search { height: 56px; }
+:root[data-layout="minimal"] .shortcuts { margin-top: 4px; gap: 4px; }
+:root[data-layout="minimal"] .tile:hover { transform: none; background: rgba(var(--prism-text-rgb), 0.06); }
+
+@media (max-width: 760px) {
+  :root[data-layout="split"] .home { grid-template-columns: 1fr; grid-template-areas: "clock" "greeting" "search" "tiles"; align-items: start; padding-top: 12vh; }
+}
+
+/* --------------------------------------------------------------------------
    Uhr, Datum, Begrüssung
    -------------------------------------------------------------------------- */
 
@@ -124,7 +227,8 @@ html, body {
 }
 
 .search[data-style="solid"]::before,
-.search[data-style="outline"]::before { display: none; }
+.search[data-style="outline"]::before,
+.search[data-style="outline"]::after { display: none; }
 
 .search svg {
   width: 18px;
@@ -188,7 +292,8 @@ html, body {
   box-shadow: none;
   backdrop-filter: none;
 }
-.tile.is-bare::before { display: none; }
+.tile.is-bare::before,
+.tile.is-bare::after { display: none; }
 
 .tile__icon {
   display: grid;
