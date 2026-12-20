@@ -264,17 +264,41 @@ class Browser(private val context: Context) {
 
     /** Downloads übernimmt Android (Benachrichtigung, Ordner „Downloads“); auf Wunsch mit Rückfrage */
     private fun download(response: WebResponse) {
-        val disposition = response.headers["Content-Disposition"] ?: response.headers["content-disposition"]
-        val type = response.headers["Content-Type"] ?: response.headers["content-type"]
+        fun header(n: String) = response.headers.entries.firstOrNull { it.key.equals(n, ignoreCase = true) }?.value
+        val disposition = header("Content-Disposition")
+        val type = header("Content-Type")
         val name = URLUtil.guessFileName(response.uri, disposition, type)
+        val length = header("Content-Length")?.trim()?.toLongOrNull() ?: -1L
+        val ranges = header("Accept-Ranges")?.contains("bytes", ignoreCase = true) == true
+        val go = {
+            if (Downloader.supported) {
+                askNotifications()
+                Downloader.start(response.uri, name, type, length, ranges, response.body)
+            } else {
+                try { response.body?.close() } catch (e: Exception) { }
+                enqueue(response.uri, name, type)
+            }
+        }
         val c = activityContext
         if (settings.askDownload && c != null) {
+            var started = false
             AlertDialog.Builder(c).setTitle(t("Download file?", "Datei herunterladen?")).setMessage(name)
-                .setPositiveButton(t("Download", "Herunterladen")) { _, _ -> enqueue(response.uri, name, type) }
-                .setNegativeButton(android.R.string.cancel, null).show()
-        } else enqueue(response.uri, name, type)
+                .setPositiveButton(t("Download", "Herunterladen")) { _, _ -> started = true; go() }
+                .setNegativeButton(android.R.string.cancel, null)
+                .setOnDismissListener { if (!started) try { response.body?.close() } catch (e: Exception) { } }
+                .show()
+        } else go()
     }
 
+    /** Fortschritt in der Benachrichtigung braucht ab Android 13 eine Erlaubnis (einmal fragen) */
+    private fun askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        val perm = android.Manifest.permission.POST_NOTIFICATIONS
+        if (context.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        requestAndroidPermissions?.invoke(arrayOf(perm)) { }
+    }
+
+    /** Android 8–9: über den DownloadManager (Prisms eigener Download braucht Android 10) */
     private fun enqueue(url: String, name: String, type: String?) {
         try {
             val request = DownloadManager.Request(Uri.parse(url))

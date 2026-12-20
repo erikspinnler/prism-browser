@@ -580,7 +580,7 @@
     "No passwords in the browser (use Proton Pass instead)": "Keine Passwörter im Browser (dafür gibt es Proton Pass)",
     "Always on": "Immer aktiv",
     "Reject cookie banners": "Cookie-Banner ablehnen",
-    "“We use cookies” pop-ups are rejected automatically.": "„Wir verwenden Cookies“-Fenster werden automatisch abgelehnt.",
+    "“We use cookies” pop-ups are hidden (EasyList Cookie List) and rejected on known sites.": "„Wir verwenden Cookies“-Fenster werden ausgeblendet (EasyList Cookie List) und auf bekannten Seiten abgelehnt.",
     "Tracking protection": "Schutz vor Tracking",
     "Strict: blocks more, occasionally breaks sites": "Streng: blockiert mehr, selten gehen Seiten kaputt",
     "Standard: blocks known trackers": "Normal: blockiert bekannte Tracker",

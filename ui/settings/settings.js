@@ -1651,7 +1651,7 @@
     // Schutz-Schalter gehören zum Modus: danach Modus neu erkennen und die Karten oben nachführen
     const modeChanged = () => { if (window.Prism.privacy) window.Prism.privacy.syncMode(); renderSection(); };
     const BANNER_PREFS = ['cookiebanners.service.mode', 'cookiebanners.service.mode.privateBrowsing'];
-    const bannerRow = row(tr('Reject cookie banners'), tr('“We use cookies” pop-ups are rejected automatically.'),
+    const bannerRow = row(tr('Reject cookie banners'), tr('“We use cookies” pop-ups are hidden (EasyList Cookie List) and rejected on known sites.'),
       toggle(tr('Reject cookie banners'), S.prefs.getIntPref(BANNER_PREFS[0], 0) !== 0,
         (v) => { for (const n of BANNER_PREFS) S.prefs.setIntPref(n, v ? 1 : 0); modeChanged(); }));
 

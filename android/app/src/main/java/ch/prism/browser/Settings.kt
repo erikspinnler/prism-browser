@@ -220,6 +220,8 @@ class Settings(context: Context) {
     var gpc by bool("privacy.gpc", true)
     var fingerprinting by bool("privacy.fingerprinting", true)
     var stripParams by bool("privacy.stripParams", true)
+    /** Cookie-Hinweise ausblenden (eingebaute Mini-Erweiterung, assets/extensions/cookies) */
+    var cookieBanners by bool("privacy.cookieBanners", true)
 
     // Websites (Standard für alle Websites)
     var permLocation by str("perm.location", "block") // ask | block
