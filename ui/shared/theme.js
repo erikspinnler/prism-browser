@@ -97,6 +97,7 @@
       seconds: false,
       date: true,
       glass: true,              // Liquid-Glass-Schrift wie beim TV-Interface
+      glassStyle: 'frost',      // frost (Milchglas) | clear (klare Linse) — gilt für Uhr und Gruss
       size: 100,                // Prozent
       weight: 600,
       color: '',                // '' = Textfarbe
@@ -206,12 +207,14 @@
   ];
 
   const FONTS = {
-    rounded: 'ui-rounded, "Prism Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
-    system: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
-    serif: '"Iowan Old Style", "Palatino Linotype", Georgia, serif',
-    mono: '"Cascadia Code", Consolas, ui-monospace, monospace',
+    // Die fünf Standard-Schriften, gleich wie auf dem Handy (Dateien in ui/fonts, SIL OFL)
+    rounded: 'ui-rounded, "Prism Rounded", "Prism Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
+    system: '"Prism Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
+    tall: '"Prism Oswald", "Bahnschrift SemiCondensed", "Arial Narrow", sans-serif',
+    serif: '"Prism Lora", "Iowan Old Style", "Palatino Linotype", Georgia, serif',
+    mono: '"Prism JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace',
   };
-  const FONT_LABELS = { rounded: tr('Rounded (SF Rounded)'), system: tr('System (Segoe UI)'), serif: tr('Serif'), mono: tr('Monospace') };
+  const FONT_LABELS = { rounded: tr('Round'), system: tr('Clean (Inter)'), tall: tr('Tall (Oswald)'), serif: tr('Serif (Lora)'), mono: tr('Mono (JetBrains)') };
 
   /* ---------- Hilfsfunktionen ---------- */
 

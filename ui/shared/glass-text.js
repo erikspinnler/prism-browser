@@ -73,7 +73,28 @@
       el('feComposite', { in2: 'ringIn', operator: 'in' }),
     ]);
 
-    ensureDefs().append(lens, bevel, rim);
+    // Milchglas (Stil „frost“, wie der iOS-Sperrbildschirm): das Wallpaper weich und hell
+    // durch die Ziffern, darüber ein matter Glanz statt der scharfen Linse.
+    const frostFill = el('filter', { id: `${id}-frost`, ...box }, [
+      el('feGaussianBlur', { in: 'SourceGraphic', stdDeviation: round(size * 0.07), result: 'soft' }),
+      el('feComposite', { in: 'soft', in2: 'SourceAlpha', operator: 'in', result: 'inside' }),
+      el('feComponentTransfer', { in: 'inside' }, [
+        el('feFuncR', { type: 'linear', slope: 1.05, intercept: 0.1 }),
+        el('feFuncG', { type: 'linear', slope: 1.05, intercept: 0.1 }),
+        el('feFuncB', { type: 'linear', slope: 1.05, intercept: 0.12 }),
+      ]),
+    ]);
+
+    const sheen = el('filter', { id: `${id}-sheen`, ...box }, [
+      el('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: round(size * 0.035), result: 'height' }),
+      el('feSpecularLighting', { in: 'height', surfaceScale: 4, specularConstant: 0.75, specularExponent: 16, 'lighting-color': '#ffffff', result: 'spec' }, [
+        el('feDistantLight', { azimuth: 225, elevation: 52 }),
+      ]),
+      el('feComposite', { in: 'spec', in2: 'SourceAlpha', operator: 'in', result: 'specIn' }),
+      el('feMerge', {}, [el('feMergeNode', { in: 'SourceGraphic' }), el('feMergeNode', { in: 'specIn' })]),
+    ]);
+
+    ensureDefs().append(lens, bevel, rim, frostFill, sheen);
     return id;
   }
 
@@ -82,9 +103,17 @@
     node.style.setProperty('--lg-lens', `url(#${id}-lens)`);
     node.style.setProperty('--lg-bevel', `url(#${id}-bevel)`);
     node.style.setProperty('--lg-rim', `url(#${id}-rim)`);
+    node.style.setProperty('--lg-frost', `url(#${id}-frost)`);
+    node.style.setProperty('--lg-sheen', `url(#${id}-sheen)`);
   }
 
-  function mount(node, text = node.textContent) {
+  /** Stil wechseln: 'frost' (Milchglas, Standard) oder 'clear' (klare Linse, das frühere Glas) */
+  function setStyle(node, style) {
+    node.dataset.lg = style === 'clear' ? 'clear' : 'frost';
+  }
+
+  function mount(node, text = node.textContent, style = 'frost') {
+    setStyle(node, style);
     node.classList.add('lg');
     node.textContent = '';
     LAYERS.forEach((name) => {
@@ -100,6 +129,7 @@
 
   function unmount(node, text = '') {
     node.classList.remove('lg');
+    delete node.dataset.lg;
     mounted.delete(node);
     node.textContent = text;
   }
@@ -114,5 +144,5 @@
   global.addEventListener('resize', refresh);
 
   global.Prism = global.Prism || {};
-  global.Prism.glassText = { mount, unmount, set, refresh, isMounted: (n) => mounted.has(n) };
+  global.Prism.glassText = { mount, unmount, set, setStyle, refresh, isMounted: (n) => mounted.has(n) };
 })(this);

@@ -52,6 +52,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import org.mozilla.geckoview.AllowOrDeny
@@ -130,6 +133,15 @@ class MainActivity : ComponentActivity(), SettingsHost {
     }
 
     override fun pickWallpaper() = pickWallpaper.launch(arrayOf("image/*"))
+
+    /** Eigene Schrift: wird geprüft und in den App-Speicher kopiert (Fonts.import) */
+    private val pickFont = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val name = Fonts.import(this, uri)
+        Toast.makeText(this, if (name != null) t("Font added: $name", "Schrift hinzugefügt: $name")
+            else t("This isn't a TTF or OTF font (max. 10 MB)", "Das ist keine TTF- oder OTF-Schrift (max. 10 MB)"), Toast.LENGTH_SHORT).show()
+    }
+    override fun pickFont() = pickFont.launch(arrayOf("font/ttf", "font/otf", "font/sfnt", "application/x-font-ttf", "application/x-font-otf", "application/vnd.ms-opentype", "application/octet-stream", "*/*"))
     override fun removeWallpaper() {
         settings.wallpaper.takeIf { it.isNotBlank() }?.let { java.io.File(it).delete() }
         settings.wallpaper = ""
@@ -332,7 +344,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
 
     @Composable
     private fun PrismScreen() {
-        MaterialTheme(colorScheme = darkColorScheme(primary = C.accent, background = C.base, surface = C.surface, onSurface = C.text)) {
+        MaterialTheme(colorScheme = darkColorScheme(primary = C.accent, background = C.base, surface = C.surface, onSurface = C.text), typography = Fonts.typography()) {
             var showTabs by remember { mutableStateOf(false) }
             var showMenu by remember { mutableStateOf(false) }
             var showHistory by remember { mutableStateOf(false) }
@@ -407,7 +419,13 @@ class MainActivity : ComponentActivity(), SettingsHost {
         val homeBookmarks = if (settings.showBookmarks) settings.homeBookmarks.mapNotNull { bookmarks.find(it) } else emptyList()
         val wallpaper = wallpaperBitmap()
 
-        BoxWithConstraints(Modifier.fillMaxSize().themeBackdrop(theme)) {
+        var homeOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+        var homeSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+        val glass = HomeBackdrop(theme, wallpaper, settings.wallpaperDim, homeOrigin, homeSize)
+
+        BoxWithConstraints(Modifier.fillMaxSize().themeBackdrop(theme).onGloballyPositioned {
+            homeOrigin = it.positionInWindow(); homeSize = it.size.toSize()
+        }) {
             val minHeight = maxHeight
             if (wallpaper != null) {
                 androidx.compose.foundation.Image(wallpaper, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
@@ -421,15 +439,19 @@ class MainActivity : ComponentActivity(), SettingsHost {
             fun Element(id: String) {
                 when (id) {
                     "clock" -> if (settings.showClock) {
-                        Text(clockText(now), color = C.text, fontSize = settings.clockSize.coerceIn(32, 120).sp, fontWeight = clockWeight(),
-                            letterSpacing = (-settings.clockSize / 32f).sp, maxLines = 1)
+                        val style = TextStyle(color = C.text, fontFamily = Fonts.clock, fontSize = settings.clockSize.coerceIn(32, 120).sp,
+                            fontWeight = clockWeight(), letterSpacing = (-settings.clockSize / 32f).sp)
+                        if (settings.clockGlass) GlassText(clockText(now), style, frost = settings.glassStyle != "clear")
+                        else Text(clockText(now), style = style, maxLines = 1)
                         if (settings.showDate) Text(
                             DateFormat.getDateInstance(if (settings.dateStyle == "short") DateFormat.MEDIUM else DateFormat.FULL).format(now),
                             color = C.muted, fontSize = 14.sp)
                         Spacer(Modifier.height(8.dp))
                     }
                     "greeting" -> if (settings.showGreeting) {
-                        Text(greeting, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        val style = TextStyle(color = C.text, fontFamily = Fonts.greeting, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        if (settings.greetingGlass) GlassText(greeting, style.copy(fontSize = 26.sp), frost = settings.glassStyle != "clear")
+                        else Text(greeting, style = style)
                         Spacer(Modifier.height(20.dp))
                     }
                     "search" -> if (settings.showSearch) {
@@ -457,14 +479,16 @@ class MainActivity : ComponentActivity(), SettingsHost {
                     ) { here.forEach { Element(it) } }
                 }
             }
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight).padding(horizontal = 24.dp, vertical = 32.dp),
-            ) {
-                Band('t')
-                Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                Band('m')
-                Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
-                Band('b')
+            CompositionLocalProvider(LocalHomeBackdrop provides glass) {
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight).padding(horizontal = 24.dp, vertical = 32.dp),
+                ) {
+                    Band('t')
+                    Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+                    Band('m')
+                    Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+                    Band('b')
+                }
             }
         }
     }
@@ -636,7 +660,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
         }
         BasicTextField(
             value = text, onValueChange = { text = it }, singleLine = true,
-            textStyle = TextStyle(color = C.text, fontSize = 16.sp), cursorBrush = SolidColor(C.accent),
+            textStyle = TextStyle(color = C.text, fontFamily = Fonts.ui, fontSize = 16.sp), cursorBrush = SolidColor(C.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { if (text.isNotBlank()) { onSubmit(text); text = ""; focus.clearFocus() } }),
             modifier = Modifier.fillMaxWidth().height(52.dp).then(look).padding(horizontal = 18.dp),
@@ -691,7 +715,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
                 verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = text, onValueChange = { text = it }, singleLine = true,
-                    textStyle = TextStyle(color = C.text, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
+                    textStyle = TextStyle(color = C.text, fontFamily = Fonts.ui, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { browser.load(tab, text); focus.clearFocus() }),
                     modifier = Modifier.weight(1f).height(44.dp).background(C.surface, RoundedCornerShape(22.dp)).border(1.dp, C.hairline, RoundedCornerShape(22.dp))
@@ -734,7 +758,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
         Row(Modifier.fillMaxWidth().background(C.base).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
                 value = text, onValueChange = { text = it; if (it.isNotEmpty()) run(it) else { finder.clear(); result = "" } }, singleLine = true,
-                textStyle = TextStyle(color = C.text, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
+                textStyle = TextStyle(color = C.text, fontFamily = Fonts.ui, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { if (text.isNotEmpty()) run(null) }),
                 modifier = Modifier.weight(1f).height(44.dp).background(C.surface, RoundedCornerShape(22.dp)).border(1.dp, C.hairline, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp),

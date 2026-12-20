@@ -1554,6 +1554,7 @@
       group(tr('Clock'), [
         toggleRow(tr('Show clock'), 'clock.show'),
         toggleRow(tr('Liquid Glass'), 'clock.glass', tr('The wallpaper shows through the digits')),
+        segmentRow(tr('Glass style'), 'clock.glassStyle', [['frost', tr('Frosted')], ['clear', tr('Clear')]]),
         segmentRow(tr('Format'), 'clock.format24', [[true, '24 h'], [false, '12 h']]),
         toggleRow(tr('Seconds'), 'clock.seconds'),
         toggleRow(tr('Date below'), 'clock.date'),

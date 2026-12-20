@@ -54,7 +54,14 @@ private val THEME_KEYS = listOf(
     "home.layout", "home.place.clock", "home.place.greeting", "home.place.search", "home.place.shortcuts", "home.place.bookmarks", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style",
     "search.style", "tiles.style", "tiles.shape", "tiles.size", "tiles.perRow", "tiles.labels", "tiles.glass", "bookmarks.labels",
     "wallpaper.dim", "wallpaper.blur",
+    "fonts.ui", "fonts.clock", "fonts.greeting", "clock.glass", "greeting.glass", "clock.glassStyle",
 )
+
+/** Eine eigene, hochgeladene Schrift (Datei in filesDir/fonts/<id>) */
+data class FontAsset(val id: String, val name: String)
+
+/** Werte, die nicht in die Sicherung gehören: Dateien bleiben auf dem Handy */
+private val LOCAL_ONLY = setOf("wallpaper.file", "fonts.assets")
 
 /**
  * Alle Einstellungen der Handy-App. Jeder Wert ist ein Compose-State (die Oberfläche zeichnet sich bei
@@ -126,6 +133,26 @@ class Settings(context: Context) {
     var wallpaper by str("wallpaper.file", "")
     var wallpaperDim by float("wallpaper.dim", 0.35f)
     var wallpaperBlur by int("wallpaper.blur", 0)
+
+    // Schriften (wie „Fonts“ am PC): rounded | clean | tall | serif | mono | asset:<id>
+    /** Schrift für die ganze App */
+    var fontUi by str("fonts.ui", "rounded")
+    /** Schrift der Uhr, inherit = wie überall */
+    var fontClock by str("fonts.clock", "inherit")
+    var fontGreeting by str("fonts.greeting", "inherit")
+    private var fontAssetsRaw by str("fonts.assets", "[]")
+
+    var fontAssets: List<FontAsset>
+        get() = try {
+            val a = JSONArray(fontAssetsRaw)
+            (0 until a.length()).map { a.getJSONObject(it).let { o -> FontAsset(o.getString("id"), o.optString("name", "Font")) } }
+        } catch (e: Exception) { emptyList() }
+        set(v) { fontAssetsRaw = JSONArray().apply { v.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } }.toString() }
+
+    /** Liquid Glass für Uhr und Gruss, Stil frost (Milchglas) | clear (klar) */
+    var clockGlass by bool("clock.glass", true)
+    var greetingGlass by bool("greeting.glass", false)
+    var glassStyle by str("clock.glassStyle", "frost")
 
     // Neuer Tab: Uhr & Begrüssung
     var showClock by bool("home.clock", true)
@@ -329,10 +356,10 @@ class Settings(context: Context) {
     /* ---------- Sicherung ---------- */
 
     /** Alle Einstellungen als JSON (ohne das Hintergrundbild selbst) */
-    fun export(): JSONObject = JSONObject().apply { for (p in all) if (p.key != "wallpaper.file") put(p.key, p.get()) }
+    fun export(): JSONObject = JSONObject().apply { for (p in all) if (p.key !in LOCAL_ONLY) put(p.key, p.get()) }
 
     fun importAll(o: JSONObject) {
-        for (p in all) if (p.key != "wallpaper.file" && o.has(p.key)) p.setAny(o.opt(p.key))
+        for (p in all) if (p.key !in LOCAL_ONLY && o.has(p.key)) p.setAny(o.opt(p.key))
     }
 
     init {

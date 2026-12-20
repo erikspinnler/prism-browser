@@ -15,6 +15,7 @@ class PrismApp : Application() {
     override fun onCreate() {
         super.onCreate()
         settings = Settings(this)
+        Fonts.init(this)
         bookmarks = Bookmarks(this)
     }
 

@@ -45,6 +45,8 @@ interface SettingsHost {
     fun versionName(): String
     fun pickWallpaper()
     fun removeWallpaper()
+    /** Eigene Schrift (TTF/OTF) auswählen und übernehmen */
+    fun pickFont()
     fun exportBackup()
     fun importBackup()
     /** uBlock Origin: Zustand abfragen (installiert, aktiv), installieren, ein/aus, entfernen */
@@ -60,6 +62,7 @@ private class Section(val id: String, val group: String, val title: String, val 
 private fun sections() = listOf(
     Section("themes", t("Appearance", "Aussehen"), "Themes", t("Presets and your own themes", "Vorlagen und eigene Themes"), Icon.Star),
     Section("look", t("Appearance", "Aussehen"), t("Colors & Glass", "Farben & Glas"), t("Accent color, glass, corners, glow", "Akzentfarbe, Glas, Ecken, Leuchten"), Icon.Desktop),
+    Section("fonts", t("Appearance", "Aussehen"), t("Fonts", "Schriften"), t("Five built-in fonts, upload your own, where they're used", "Fünf eingebaute Schriften, eigene hochladen, wo sie gelten"), Icon.Star),
     Section("tabs", t("Appearance", "Aussehen"), t("Tabs & Toolbars", "Tabs & Leisten"), t("Address bar top or bottom, tab overview", "Adressleiste oben oder unten, Tab-Übersicht"), Icon.Plus),
     Section("arrange", t("New tab", "Neuer Tab"), t("Arrangement", "Anordnung"), t("Drag clock, greeting, search, shortcuts and bookmarks into place", "Uhr, Gruss, Suche, Kacheln und Lesezeichen an ihren Platz ziehen"), Icon.Down),
     Section("background", t("New tab", "Neuer Tab"), t("Background", "Hintergrund"), t("Your own picture, dim, blur", "Eigenes Bild, abdunkeln, Unschärfe"), Icon.Home),
@@ -117,6 +120,7 @@ fun SettingsScreen(host: SettingsHost, onClose: () -> Unit) {
                 }
                 "themes" -> ThemesPage()
                 "look" -> LookPage()
+                "fonts" -> FontsPage(host)
                 "tabs" -> TabsPage()
                 "arrange" -> ArrangePage { page = it }
                 "background" -> BackgroundPage(host)
@@ -147,7 +151,7 @@ fun SettingsScreen(host: SettingsHost, onClose: () -> Unit) {
 private fun SearchBox(value: String, onChange: (String) -> Unit) {
     BasicTextField(
         value = value, onValueChange = onChange, singleLine = true,
-        textStyle = TextStyle(color = C.text, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
+        textStyle = TextStyle(color = C.text, fontFamily = Fonts.ui, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).height(44.dp).background(C.surface, RoundedCornerShape(22.dp)).border(1.dp, C.hairline, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp),
         decorationBox = { inner ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -615,10 +619,100 @@ private fun BackgroundPage(host: SettingsHost) = PageColumn {
     ResetButton { settings.reset("wallpaper.dim", "wallpaper.blur") }
 }
 
+/* ---------- Schriften (wie „Fonts“ am PC) ---------- */
+
+/** Eine Schrift zur Auswahl, Name in der Schrift selbst geschrieben */
+@Composable
+private fun FontRow(value: String, selected: Boolean, sample: String? = null, menu: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = C.accent, unselectedColor = C.muted))
+        Column(Modifier.weight(1f)) {
+            val family = if (value == "inherit") Fonts.ui else Fonts.family(value)
+            Text(Fonts.label(value), color = C.text, fontSize = 16.sp, fontFamily = family, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sample != null) Text(sample, color = C.muted, fontSize = 13.sp, fontFamily = family, maxLines = 1)
+        }
+        menu?.invoke()
+    }
+}
+
+/** Auswahl einer Schrift für Uhr oder Gruss: „Wie überall“, die fünf eingebauten, die eigenen */
+@Composable
+private fun FontDialog(title: String, selected: String, allowInherit: Boolean, sample: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val values = (if (allowInherit) listOf("inherit") else emptyList()) + Fonts.builtins().map { it.first } + settings.fontAssets.map { "asset:${it.id}" }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = C.surface,
+        title = { Text(title, color = C.text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (v in values) FontRow(v, v == selected, sample) { onPick(v) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close", "Schliessen"), color = C.muted) } },
+    )
+}
+
+@Composable
+private fun FontsPage(host: SettingsHost) {
+    var rename by remember { mutableStateOf<FontAsset?>(null) }
+    var remove by remember { mutableStateOf<FontAsset?>(null) }
+    var fontDialog by remember { mutableStateOf<String?>(null) }
+    val sample = t("The quick brown fox · 12:30", "Zwölf Boxkämpfer jagen Viktor · 12:30")
+    PageColumn {
+        GroupTitle(t("Everywhere", "Überall"))
+        Panel {
+            for ((v, _) in Fonts.builtins()) FontRow(v, settings.fontUi == v, sample) { settings.fontUi = v }
+            for (a in settings.fontAssets) {
+                val v = "asset:${a.id}"
+                FontRow(v, settings.fontUi == v, sample, onClick = { settings.fontUi = v }, menu = {
+                    var menu by remember { mutableStateOf(false) }
+                    Box {
+                        Box(Modifier.size(40.dp).clip(CircleShape).clickable { menu = true }, contentAlignment = Alignment.Center) { PrismIcon(Icon.More, C.muted, size = 18.dp) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = C.surface) {
+                            DropdownMenuItem(text = { Text(t("Rename", "Umbenennen"), color = C.text) }, onClick = { menu = false; rename = a })
+                            DropdownMenuItem(text = { Text(t("Delete", "Löschen"), color = C.text) }, onClick = { menu = false; remove = a })
+                        }
+                    }
+                })
+            }
+        }
+        Note(t("Menus, settings, the address bar and the start page use this font.", "Menüs, Einstellungen, Adressleiste und Startseite nutzen diese Schrift."))
+        GroupTitle(t("Your fonts", "Eigene Schriften"))
+        Panel { ActionRow(t("Upload a font", "Schrift hochladen")) { host.pickFont() } }
+        Note(t("TTF or OTF, up to 10 MB. The file stays on this phone and isn't part of backups.",
+            "TTF oder OTF, bis 10 MB. Die Datei bleibt auf diesem Handy und ist nicht Teil der Sicherung."))
+        GroupTitle(t("Clock & greeting", "Uhr & Begrüssung"))
+        Panel {
+            ValueRow(t("Clock", "Uhr"), Fonts.label(settings.fontClock)) { fontDialog = "clock" }
+            Line()
+            ValueRow(t("Greeting", "Begrüssung"), Fonts.label(settings.fontGreeting)) { fontDialog = "greeting" }
+        }
+        ResetButton { settings.reset("fonts.ui", "fonts.clock", "fonts.greeting") }
+    }
+    when (fontDialog) {
+        "clock" -> FontDialog(t("Clock font", "Schrift der Uhr"), settings.fontClock, allowInherit = true, sample = "12:30", onDismiss = { fontDialog = null }) { settings.fontClock = it; fontDialog = null }
+        "greeting" -> FontDialog(t("Greeting font", "Schrift der Begrüssung"), settings.fontGreeting, allowInherit = true, sample = t("Hello", "Hallo"), onDismiss = { fontDialog = null }) { settings.fontGreeting = it; fontDialog = null }
+    }
+    rename?.let { a ->
+        TextDialog(t("Rename font", "Schrift umbenennen"), listOf(t("Name", "Name") to a.name), onDismiss = { rename = null }) { (name) -> Fonts.rename(a.id, name); rename = null }
+    }
+    remove?.let { a ->
+        AlertDialog(
+            onDismissRequest = { remove = null },
+            containerColor = C.surface,
+            title = { Text(t("Delete “${a.name}”?", "„${a.name}“ löschen?"), color = C.text) },
+            text = { Text(t("Places that use it go back to the standard font.", "Stellen, die sie nutzen, bekommen wieder die Standardschrift."), color = C.muted) },
+            confirmButton = { TextButton(onClick = { Fonts.remove(a.id); remove = null }) { Text(t("Delete", "Löschen"), color = C.accent) } },
+            dismissButton = { TextButton(onClick = { remove = null }) { Text(t("Cancel", "Abbrechen"), color = C.muted) } },
+        )
+    }
+}
+
 /* ---------- Neuer Tab: Uhr & Begrüssung ---------- */
 
 @Composable
 private fun ClockPage() {
+    var fontDialog by remember { mutableStateOf<String?>(null) }
     var nameDialog by remember { mutableStateOf(false) }
     var textDialog by remember { mutableStateOf(false) }
     PageColumn {
@@ -629,6 +723,11 @@ private fun ClockPage() {
             ChoiceRow(t("Format", "Format"), listOf("system" to t("Like the phone", "Wie das Handy"), "24" to "24 h", "12" to "12 h"), settings.clockFormat) { settings.clockFormat = it }
             SwitchRow(t("Seconds", "Sekunden"), settings.clockSeconds) { settings.clockSeconds = it }
             Line()
+            SwitchRow(t("Liquid Glass", "Liquid Glass"), settings.clockGlass, t("The background shows through the digits", "Der Hintergrund scheint durch die Ziffern")) { settings.clockGlass = it }
+            if (settings.clockGlass || settings.greetingGlass) ChoiceRow(t("Glass style", "Glas-Stil"), listOf("frost" to t("Frosted", "Milchglas"), "clear" to t("Clear", "Klar")), settings.glassStyle,
+                hint = t("Applies to clock and greeting", "Gilt für Uhr und Begrüssung")) { settings.glassStyle = it }
+            Line()
+            ValueRow(t("Font", "Schrift"), Fonts.label(settings.fontClock)) { fontDialog = "clock" }
             SliderRow(t("Size", "Grösse"), settings.clockSize.toFloat(), 32f..120f, steps = 21, format = { "${it.roundToInt()} sp" }) { settings.clockSize = it.roundToInt() }
             ChoiceRow(t("Weight", "Strichstärke"), listOf("thin" to t("Thin", "Dünn"), "light" to t("Light", "Leicht"), "regular" to t("Normal", "Normal"), "medium" to t("Medium", "Mittel")), settings.clockWeight) { settings.clockWeight = it }
         }
@@ -640,12 +739,20 @@ private fun ClockPage() {
         GroupTitle(t("Greeting", "Begrüssung"))
         Panel {
             SwitchRow(t("Show greeting", "Begrüssung anzeigen"), settings.showGreeting) { settings.showGreeting = it }
+            SwitchRow(t("Liquid Glass", "Liquid Glass"), settings.greetingGlass) { settings.greetingGlass = it }
+            Line()
+            ValueRow(t("Font", "Schrift"), Fonts.label(settings.fontGreeting)) { fontDialog = "greeting" }
             Line()
             ValueRow(t("Your name", "Dein Name"), settings.greetingName.ifBlank { t("None", "Keiner") }) { nameDialog = true }
             Line()
             ValueRow(t("Own text", "Eigener Text"), settings.greetingText.ifBlank { t("By time of day", "Je nach Tageszeit") }) { textDialog = true }
         }
-        ResetButton { settings.reset("home.clock", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style", "home.greeting", "greeting.text") }
+        ResetButton { settings.reset("home.clock", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style", "home.greeting", "greeting.text",
+            "clock.glass", "greeting.glass", "clock.glassStyle", "fonts.clock", "fonts.greeting") }
+    }
+    when (fontDialog) {
+        "clock" -> FontDialog(t("Clock font", "Schrift der Uhr"), settings.fontClock, allowInherit = true, sample = "12:30", onDismiss = { fontDialog = null }) { settings.fontClock = it; fontDialog = null }
+        "greeting" -> FontDialog(t("Greeting font", "Schrift der Begrüssung"), settings.fontGreeting, allowInherit = true, sample = t("Hello", "Hallo"), onDismiss = { fontDialog = null }) { settings.fontGreeting = it; fontDialog = null }
     }
     if (nameDialog) TextDialog(t("Your name", "Dein Name"), listOf(t("Name for the greeting", "Name für die Begrüssung") to settings.greetingName), onDismiss = { nameDialog = false }) { (name) ->
         settings.greetingName = name.take(40); nameDialog = false
@@ -1163,4 +1270,6 @@ private fun AboutPage(host: SettingsHost) = PageColumn {
             color = C.muted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
     }
     Note(t("New versions are on GitHub (erikspinnler/prism-browser) under Releases.", "Neue Versionen gibt es auf GitHub (erikspinnler/prism-browser) unter Releases."))
+    Note(t("Built-in fonts: Nunito, Inter, Oswald, Lora and JetBrains Mono, under the SIL Open Font License 1.1.",
+        "Eingebaute Schriften: Nunito, Inter, Oswald, Lora und JetBrains Mono, unter der SIL Open Font License 1.1."))
 }

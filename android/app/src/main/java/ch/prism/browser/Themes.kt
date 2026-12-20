@@ -3,8 +3,10 @@ package ch.prism.browser
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /** Ein Lichtfleck im Hintergrund: Mitte (Anteil von Breite/Höhe), Radius (Anteil der grösseren Seite), Farbe */
 data class Glow(val x: Float, val y: Float, val radius: Float, val color: Color)
@@ -55,18 +57,21 @@ fun currentTheme(): PrismTheme {
 fun currentAccent(): Color = (if (settingsReady()) parseHex(settings.accent) else null) ?: currentTheme().accent
 
 /** Hintergrund wie die Farbverläufe am PC */
-fun Modifier.themeBackdrop(theme: PrismTheme): Modifier = drawBehind {
+fun Modifier.themeBackdrop(theme: PrismTheme): Modifier = drawBehind { paintBackdrop(theme) }
+
+/** Zeichnet den Hintergrund eines Themes in die aktuelle Fläche (auch für die Glas-Schrift) */
+fun DrawScope.paintBackdrop(theme: PrismTheme, area: Size = size) {
     val lin = theme.linear
     if (lin != null) {
-        drawRect(Brush.verticalGradient(0f to lin.first, 0.6f to lin.second))
-        return@drawBehind
+        drawRect(Brush.verticalGradient(0f to lin.first, 0.6f to lin.second, endY = area.height), size = area)
+        return
     }
-    drawRect(theme.backdrop)
-    val r = size.maxDimension
+    drawRect(theme.backdrop, size = area)
+    val r = area.maxDimension
     val glow = (if (settingsReady()) settings.glow else 0.85f).coerceIn(0f, 1f)
     for (g in theme.glows) {
-        val center = Offset(size.width * g.x, size.height * g.y)
-        drawRect(Brush.radialGradient(listOf(g.color.copy(alpha = glow), Color.Transparent), center = center, radius = r * g.radius))
+        val center = Offset(area.width * g.x, area.height * g.y)
+        drawRect(Brush.radialGradient(listOf(g.color.copy(alpha = glow), Color.Transparent), center = center, radius = r * g.radius), size = area)
     }
 }
 

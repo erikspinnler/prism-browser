@@ -7,6 +7,13 @@
 /* Bewusst KEIN @namespace: die Leisten mischen XUL- und HTML-Elemente
    (z. B. #urlbar-background ist ein HTML-div). Ohne Namespace greifen die Selektoren auf beide. */
 
+/* Eingebaute Schriften wie in shared/base.css, damit „Überall“ auch Tabs und Leisten trifft */
+@font-face { font-family: "Prism Nunito"; font-weight: 200 1000; font-display: swap; src: url("../fonts/prism-rounded.ttf") format("truetype"); }
+@font-face { font-family: "Prism Inter"; font-weight: 100 900; font-display: swap; src: url("../fonts/prism-clean.ttf") format("truetype"); }
+@font-face { font-family: "Prism Oswald"; font-weight: 200 700; font-display: swap; src: url("../fonts/prism-tall.ttf") format("truetype"); }
+@font-face { font-family: "Prism Lora"; font-weight: 400 700; font-display: swap; src: url("../fonts/prism-serif.ttf") format("truetype"); }
+@font-face { font-family: "Prism JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("../fonts/prism-mono.ttf") format("truetype"); }
+
 :root {
   /* Firefox-eigene Variablen mit Prism-Werten überschreiben */
   --lwt-accent-color: var(--prism-base) !important;

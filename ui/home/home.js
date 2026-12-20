@@ -73,8 +73,9 @@
   }
 
   /** Schaltet ein Element zwischen Liquid-Glass- und normaler Schrift um */
-  function setGlass(el, on) {
-    if (on && !glassText.isMounted(el)) glassText.mount(el, el.textContent);
+  function setGlass(el, on, style) {
+    if (on && glassText.isMounted(el)) glassText.setStyle(el, style);
+    if (on && !glassText.isMounted(el)) glassText.mount(el, el.textContent, style);
     if (!on && glassText.isMounted(el)) glassText.unmount(el, el.textContent);
   }
 
@@ -416,8 +417,8 @@
     if (token !== renderToken) return; // inzwischen schon wieder geändert
     css('--wallpaper', wallpaper);
 
-    setGlass(els.clock, t.clock.glass);
-    setGlass(els.greeting, t.greeting.glass);
+    setGlass(els.clock, t.clock.glass, t.clock.glassStyle);
+    setGlass(els.greeting, t.greeting.glass, t.clock.glassStyle);
     // Schrift/Grösse kann sich geändert haben → Glass-Filter neu berechnen
     requestAnimationFrame(() => glassText.refresh());
 
