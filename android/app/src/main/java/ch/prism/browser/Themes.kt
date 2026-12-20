@@ -63,9 +63,10 @@ fun Modifier.themeBackdrop(theme: PrismTheme): Modifier = drawBehind {
     }
     drawRect(theme.backdrop)
     val r = size.maxDimension
+    val glow = (if (settingsReady()) settings.glow else 0.85f).coerceIn(0f, 1f)
     for (g in theme.glows) {
         val center = Offset(size.width * g.x, size.height * g.y)
-        drawRect(Brush.radialGradient(listOf(g.color.copy(alpha = 0.85f), Color.Transparent), center = center, radius = r * g.radius))
+        drawRect(Brush.radialGradient(listOf(g.color.copy(alpha = glow), Color.Transparent), center = center, radius = r * g.radius))
     }
 }
 
@@ -77,4 +78,8 @@ object C {
     val muted: Color get() = text.copy(alpha = 0.6f)
     val hairline: Color get() = text.copy(alpha = 0.08f)
     val accent: Color get() = currentAccent()
+    /** Glasfläche (Kacheln, Suchfeld) mit der Deckkraft aus Farben & Glas */
+    val glass: Color get() = text.copy(alpha = if (settingsReady()) settings.glassOpacity.coerceIn(0f, 0.3f) else 0.08f)
+    /** Rundung der Ecken aus Farben & Glas */
+    val radius: Int get() = if (settingsReady()) settings.radius.coerceIn(0, 28) else 16
 }

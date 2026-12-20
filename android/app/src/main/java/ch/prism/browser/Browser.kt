@@ -18,53 +18,101 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.PromptDelegate
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.WebResponse
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 
 /** Ein Tab: eine GeckoSession plus das, was die Oberfläche anzeigt */
-class Tab(val session: GeckoSession) {
+class Tab(session: GeckoSession, val isPrivate: Boolean = false) {
+    /** Wechselt, wenn ein schlafender Tab wieder aufwacht */
+    var session by mutableStateOf(session)
     var url by mutableStateOf("")
     var title by mutableStateOf("")
     var progress by mutableIntStateOf(100)
     var canGoBack by mutableStateOf(false)
     var canGoForward by mutableStateOf(false)
+    var desktop by mutableStateOf(false)
+    /** Schläft: Session geschlossen, Speicher frei; beim Öffnen wird die Adresse neu geladen */
+    var asleep by mutableStateOf(false)
+    var lastUsed = System.currentTimeMillis()
     val isHome get() = url.isEmpty() || url == "about:blank"
 }
 
 data class Visit(val url: String, val title: String, val time: Long)
 
 /**
- * Tabs, Verlauf (nur im Arbeitsspeicher: weg, wenn Prism beendet wird) und die GeckoView-Delegates.
- * Dialoge (alert, confirm, Auswahllisten) zeigt Prism als normale Android-Dialoge.
+ * Tabs, Verlauf und die GeckoView-Delegates.
+ * Verlauf und Tabs bleiben nur, wenn sie unter Datenschutz → Beim Beenden behalten an sind (sonst nur im Arbeitsspeicher).
+ * Dialoge (alert, confirm, Auswahllisten, Berechtigungen) zeigt Prism als normale Android-Dialoge.
  */
 class Browser(private val context: Context) {
     val tabs = mutableStateListOf<Tab>()
-    var current by mutableIntStateOf(0)
+    private var currentIndex by mutableIntStateOf(0)
     val history = mutableStateListOf<Visit>()
     var fullScreen by mutableStateOf(false)
-    /** Wird gesetzt, wenn ein Tab die Oberfläche braucht (z. B. Vollbild beenden) */
+    /** Wird gesetzt, wenn ein Tab die Oberfläche braucht (Dialoge, Vollbild beenden) */
     var activityContext: Context? = null
+    /** Android-Berechtigungen anfragen (Standort, Kamera, Mikrofon); kommt von der Activity */
+    var requestAndroidPermissions: ((Array<String>, (Boolean) -> Unit) -> Unit)? = null
 
-    val tab: Tab? get() = tabs.getOrNull(current)
+    private val historyFile = File(context.filesDir, "history.json")
+    private val tabsFile = File(context.filesDir, "tabs.json")
 
-    fun newTab(url: String? = null, select: Boolean = true): Tab {
-        val session = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(false).build())
-        val tab = Tab(session)
+    val tab: Tab? get() = tabs.getOrNull(currentIndex)
+
+    var current: Int
+        get() = currentIndex
+        set(i) {
+            tabs.getOrNull(currentIndex)?.let { if (!it.asleep) it.session.setActive(false); it.lastUsed = System.currentTimeMillis() }
+            currentIndex = i.coerceIn(0, (tabs.size - 1).coerceAtLeast(0))
+            tabs.getOrNull(currentIndex)?.let { wake(it); it.session.setActive(true); it.lastUsed = System.currentTimeMillis() }
+            saveTabs()
+        }
+
+    init {
+        if (settings.keepHistory) loadHistory() else historyFile.delete()
+    }
+
+    private fun sessionSettings(isPrivate: Boolean, desktop: Boolean) = GeckoSessionSettings.Builder()
+        .usePrivateMode(isPrivate)
+        .userAgentMode(if (desktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
+        .viewportMode(if (desktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
+        .suspendMediaWhenInactive(settings.suspendMedia)
+        .build()
+
+    fun newTab(url: String? = null, select: Boolean = true, isPrivate: Boolean = false): Tab {
+        val desktop = settings.desktopDefault
+        val session = GeckoSession(sessionSettings(isPrivate, desktop))
+        val tab = Tab(session, isPrivate).also { it.desktop = desktop }
         attach(tab)
         session.open(PrismApp.runtime(context))
         tabs.add(tab)
         if (select) current = tabs.lastIndex
         if (url != null) load(tab, url)
+        saveTabs()
         return tab
     }
 
     fun close(index: Int) {
         val tab = tabs.getOrNull(index) ?: return
-        tab.session.close()
+        if (!tab.asleep) tab.session.close()
         tabs.removeAt(index)
-        if (tabs.isEmpty()) newTab() else current = current.coerceAtMost(tabs.lastIndex)
+        if (tabs.isEmpty()) newTab() else current = currentIndex.coerceAtMost(tabs.lastIndex)
+        saveTabs()
+    }
+
+    fun closeAll() {
+        for (t in tabs) if (!t.asleep) t.session.close()
+        tabs.clear()
+        currentIndex = 0
+        newTab()
     }
 
     fun load(tab: Tab, input: String) {
         tab.url = toUrl(input)
+        wake(tab)
         tab.session.loadUri(tab.url)
     }
 
@@ -72,6 +120,96 @@ class Browser(private val context: Context) {
         tab.url = ""
         tab.title = ""
         tab.session.loadUri("about:blank")
+        saveTabs()
+    }
+
+    /** Desktop-Ansicht für einen Tab ein/aus (Menü), lädt die Seite neu */
+    fun setDesktop(tab: Tab, on: Boolean) {
+        tab.desktop = on
+        tab.session.settings.setUserAgentMode(if (on) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP else GeckoSessionSettings.USER_AGENT_MODE_MOBILE)
+        tab.session.settings.setViewportMode(if (on) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP else GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
+        if (!tab.isHome) tab.session.reload()
+    }
+
+    /* ---------- Schlafende Tabs (Leistung) ---------- */
+
+    /** Tabs im Hintergrund, die länger nicht benutzt wurden, schlafen legen. Läuft jede Minute. */
+    fun sleepIdle() {
+        val minutes = settings.sleepAfter
+        if (minutes <= 0) return
+        val limit = System.currentTimeMillis() - minutes * 60_000L
+        tabs.forEachIndexed { i, t ->
+            if (i != currentIndex && !t.asleep && !t.isHome && !t.isPrivate && t.lastUsed < limit) {
+                t.session.close()
+                t.asleep = true
+            }
+        }
+    }
+
+    private fun wake(tab: Tab) {
+        if (!tab.asleep) return
+        val fresh = GeckoSession(sessionSettings(tab.isPrivate, tab.desktop))
+        tab.session = fresh
+        attach(tab)
+        fresh.open(PrismApp.runtime(context))
+        tab.asleep = false
+        if (!tab.isHome) fresh.loadUri(tab.url)
+    }
+
+    /* ---------- Tabs und Verlauf behalten ---------- */
+
+    /** Beim Start: Tabs vom letzten Mal (schlafend, bis man sie öffnet) */
+    fun restoreTabs(): Boolean {
+        if (!settings.keepTabs || !tabsFile.exists()) return false
+        return try {
+            val o = JSONObject(tabsFile.readText())
+            val a = o.getJSONArray("tabs")
+            for (i in 0 until a.length()) {
+                val e = a.getJSONObject(i)
+                val t = Tab(GeckoSession(sessionSettings(false, e.optBoolean("desktop"))))
+                t.url = e.optString("url"); t.title = e.optString("title"); t.desktop = e.optBoolean("desktop")
+                t.asleep = true
+                tabs.add(t)
+            }
+            if (tabs.isEmpty()) return false
+            current = o.optInt("current", 0)
+            true
+        } catch (e: Exception) { false }
+    }
+
+    private fun saveTabs() {
+        if (!settings.keepTabs) { tabsFile.delete(); return }
+        try {
+            val a = JSONArray()
+            tabs.filter { !it.isPrivate && !it.isHome }.forEach { a.put(JSONObject().put("url", it.url).put("title", it.title).put("desktop", it.desktop)) }
+            val cur = tabs.getOrNull(currentIndex)?.let { c -> tabs.filter { !it.isPrivate && !it.isHome }.indexOf(c) } ?: 0
+            tabsFile.writeText(JSONObject().put("tabs", a).put("current", cur.coerceAtLeast(0)).toString())
+        } catch (e: Exception) { }
+    }
+
+    private fun loadHistory() {
+        try {
+            val a = JSONArray(historyFile.readText())
+            for (i in 0 until a.length()) a.getJSONObject(i).let { history.add(Visit(it.optString("url"), it.optString("title"), it.optLong("time"))) }
+        } catch (e: Exception) { }
+    }
+
+    private fun saveHistory() {
+        if (!settings.keepHistory) return
+        try {
+            historyFile.writeText(JSONArray(history.map { JSONObject().put("url", it.url).put("title", it.title).put("time", it.time) }).toString())
+        } catch (e: Exception) { }
+    }
+
+    fun clearHistory() {
+        history.clear()
+        historyFile.delete()
+    }
+
+    /** Beim Schliessen: nicht Behaltenes löschen */
+    fun forgetOnClose() {
+        if (!settings.keepHistory) historyFile.delete()
+        if (!settings.keepTabs) tabsFile.delete()
     }
 
     private fun attach(tab: Tab) {
@@ -82,10 +220,10 @@ class Browser(private val context: Context) {
             }
             override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { tab.canGoBack = canGoBack }
             override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) { tab.canGoForward = canGoForward }
-            // Links mit target=_blank: neuer Tab
+            // Links mit target=_blank: neuer Tab (privat bleibt privat)
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> {
-                val fresh = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(false).build())
-                val t = Tab(fresh)
+                val fresh = GeckoSession(sessionSettings(tab.isPrivate, tab.desktop))
+                val t = Tab(fresh, tab.isPrivate).also { it.desktop = tab.desktop }
                 attach(t)
                 t.url = uri
                 tabs.add(t)
@@ -97,10 +235,12 @@ class Browser(private val context: Context) {
             override fun onProgressChange(session: GeckoSession, progress: Int) { tab.progress = progress }
             override fun onPageStop(session: GeckoSession, success: Boolean) {
                 tab.progress = 100
-                if (success && !tab.isHome) {
+                if (success && !tab.isHome && !tab.isPrivate) {
                     history.removeAll { it.url == tab.url }
                     history.add(0, Visit(tab.url, tab.title.ifBlank { tab.url }, System.currentTimeMillis()))
                     if (history.size > 500) history.removeAt(history.lastIndex)
+                    saveHistory()
+                    saveTabs()
                 }
             }
         }
@@ -111,16 +251,27 @@ class Browser(private val context: Context) {
             override fun onExternalResponse(session: GeckoSession, response: WebResponse) { download(response) }
         }
         s.promptDelegate = Prompts()
+        s.permissionDelegate = Permissions()
     }
 
-    /** Downloads übernimmt Android (Benachrichtigung, Ordner „Downloads“) */
+    /* ---------- Downloads ---------- */
+
+    /** Downloads übernimmt Android (Benachrichtigung, Ordner „Downloads“); auf Wunsch mit Rückfrage */
     private fun download(response: WebResponse) {
+        val disposition = response.headers["Content-Disposition"] ?: response.headers["content-disposition"]
+        val type = response.headers["Content-Type"] ?: response.headers["content-type"]
+        val name = URLUtil.guessFileName(response.uri, disposition, type)
+        val c = activityContext
+        if (settings.askDownload && c != null) {
+            AlertDialog.Builder(c).setTitle(t("Download file?", "Datei herunterladen?")).setMessage(name)
+                .setPositiveButton(t("Download", "Herunterladen")) { _, _ -> enqueue(response.uri, name, type) }
+                .setNegativeButton(android.R.string.cancel, null).show()
+        } else enqueue(response.uri, name, type)
+    }
+
+    private fun enqueue(url: String, name: String, type: String?) {
         try {
-            val uri = Uri.parse(response.uri)
-            val disposition = response.headers["Content-Disposition"] ?: response.headers["content-disposition"]
-            val type = response.headers["Content-Type"] ?: response.headers["content-type"]
-            val name = URLUtil.guessFileName(response.uri, disposition, type)
-            val request = DownloadManager.Request(uri)
+            val request = DownloadManager.Request(Uri.parse(url))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
             if (type != null) request.setMimeType(type)
@@ -128,6 +279,69 @@ class Browser(private val context: Context) {
             Toast.makeText(context, t("Downloading $name", "Lade $name herunter"), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(context, t("Download failed", "Download fehlgeschlagen"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /* ---------- Website-Berechtigungen (Einstellungen → Websites) ---------- */
+
+    private fun host(uri: String?) = uri?.let { Uri.parse(it).host } ?: ""
+
+    /** Fragt mit einem Dialog; ohne Oberfläche = ablehnen */
+    private fun ask(title: String, site: String, done: (Boolean) -> Unit) {
+        val c = activityContext ?: return done(false)
+        var answered = false
+        AlertDialog.Builder(c).setTitle(title).setMessage(site)
+            .setPositiveButton(t("Allow", "Erlauben")) { _, _ -> answered = true; done(true) }
+            .setNegativeButton(t("Block", "Blockieren")) { _, _ -> answered = true; done(false) }
+            .setOnDismissListener { if (!answered) done(false) }.show()
+    }
+
+    private inner class Permissions : PermissionDelegate {
+        override fun onAndroidPermissionsRequest(session: GeckoSession, permissions: Array<String>?, callback: PermissionDelegate.Callback) {
+            val req = requestAndroidPermissions
+            if (permissions == null || req == null) { callback.reject(); return }
+            req(permissions) { ok -> if (ok) callback.grant() else callback.reject() }
+        }
+
+        override fun onContentPermissionRequest(session: GeckoSession, perm: ContentPermission): GeckoResult<Int> {
+            val site = host(perm.uri)
+            fun decide(setting: String, title: String): GeckoResult<Int> {
+                if (setting != "ask") return GeckoResult.fromValue(ContentPermission.VALUE_DENY)
+                val r = GeckoResult<Int>()
+                ask(title, site) { ok -> r.complete(if (ok) ContentPermission.VALUE_ALLOW else ContentPermission.VALUE_DENY) }
+                return r
+            }
+            return when (perm.permission) {
+                PermissionDelegate.PERMISSION_GEOLOCATION -> decide(settings.permLocation, t("Share your location?", "Standort teilen?"))
+                PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> GeckoResult.fromValue(ContentPermission.VALUE_DENY)
+                PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE ->
+                    GeckoResult.fromValue(if (settings.autoplay == "allow") ContentPermission.VALUE_ALLOW else ContentPermission.VALUE_DENY)
+                PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE ->
+                    GeckoResult.fromValue(if (settings.autoplay == "block-all") ContentPermission.VALUE_DENY else ContentPermission.VALUE_ALLOW)
+                PermissionDelegate.PERMISSION_PERSISTENT_STORAGE -> GeckoResult.fromValue(ContentPermission.VALUE_ALLOW)
+                PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS -> decide("ask", t("Play protected video (DRM)?", "Geschützte Videos (DRM) abspielen?"))
+                PermissionDelegate.PERMISSION_STORAGE_ACCESS -> decide("ask", t("Allow this site to use its login here?", "Dieser Website hier die Anmeldung erlauben?"))
+                else -> GeckoResult.fromValue(ContentPermission.VALUE_DENY)
+            }
+        }
+
+        override fun onMediaPermissionRequest(
+            session: GeckoSession, uri: String,
+            video: Array<PermissionDelegate.MediaSource>?, audio: Array<PermissionDelegate.MediaSource>?,
+            callback: PermissionDelegate.MediaCallback,
+        ) {
+            val wantVideo = !video.isNullOrEmpty() && settings.permCamera == "ask"
+            val wantAudio = !audio.isNullOrEmpty() && settings.permMicrophone == "ask"
+            if (!wantVideo && !wantAudio) { callback.reject(); return }
+            val what = when {
+                wantVideo && wantAudio -> t("Use camera and microphone?", "Kamera und Mikrofon verwenden?")
+                wantVideo -> t("Use the camera?", "Kamera verwenden?")
+                else -> t("Use the microphone?", "Mikrofon verwenden?")
+            }
+            ask(what, host(uri)) { ok ->
+                if (ok) callback.grant(if (wantVideo) video!!.first().id else null, if (wantAudio) audio!!.first().id else null)
+                else callback.reject()
+            }
         }
     }
 
@@ -197,7 +411,7 @@ class Browser(private val context: Context) {
             if (s.isEmpty()) return "about:blank"
             if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(s) || s.startsWith("about:")) return s
             if (!s.contains(' ') && Regex("^[^/]+\\.[a-zA-Z]{2,}(/.*)?$").matches(s)) return "https://$s"
-            return (if (settingsReady()) settings.searchUrl else ENGINES[0].third) + Uri.encode(s)
+            return (if (settingsReady()) settings.searchUrl else ENGINES[0].third + "%s").replace("%s", Uri.encode(s))
         }
     }
 }

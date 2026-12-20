@@ -24,6 +24,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import org.mozilla.geckoview.GeckoSession
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -51,6 +59,7 @@ import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController
+import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes as InstallError
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -71,6 +80,74 @@ class MainActivity : ComponentActivity(), SettingsHost {
         Toast.makeText(this, if (n < 0) t("Couldn't read the file", "Datei konnte nicht gelesen werden") else t("$n bookmarks imported", "$n Lesezeichen importiert"), Toast.LENGTH_SHORT).show()
     }
 
+    /** Android-Berechtigungen für eine Website (Standort, Kamera, Mikrofon), nur wenn du im Dialog „Erlauben“ getippt hast */
+    private var permissionDone: ((Boolean) -> Unit)? = null
+    private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        permissionDone?.invoke(result.isNotEmpty() && result.values.all { it }); permissionDone = null
+    }
+
+    /** Eigenes Hintergrundbild: wird in den App-Speicher kopiert (max. 2400 px), die Auswahl braucht keine Berechtigung */
+    private val pickWallpaper = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val bmp = contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: error("decode")
+            val scale = minOf(1f, 2400f / maxOf(bmp.width, bmp.height))
+            val small = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+            val file = java.io.File(filesDir, "wallpaper-${System.currentTimeMillis()}.jpg")
+            file.outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+            settings.wallpaper.takeIf { it.isNotBlank() }?.let { java.io.File(it).delete() }
+            settings.wallpaper = file.absolutePath
+            wallpaperCache = null
+        } catch (e: Exception) {
+            Toast.makeText(this, t("Couldn't open the picture", "Bild konnte nicht geöffnet werden"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Sicherung: Einstellungen, eigene Themes und Lesezeichen als eine JSON-Datei */
+    private val saveBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val o = org.json.JSONObject().put("prism", 1).put("settings", settings.export()).put("bookmarks", bookmarks.exportJson())
+            contentResolver.openOutputStream(uri)?.use { it.write(o.toString(2).toByteArray()) }
+            Toast.makeText(this, t("Backup saved", "Sicherung gespeichert"), Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, t("Couldn't save the backup", "Sicherung konnte nicht gespeichert werden"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val loadBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val o = org.json.JSONObject(contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() })
+            o.optJSONObject("settings")?.let { settings.importAll(it) }
+            o.optJSONArray("bookmarks")?.let { bookmarks.importJson(it) }
+            PrismApp.apply(this)
+            Toast.makeText(this, t("Backup restored", "Sicherung wiederhergestellt"), Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, t("This isn't a Prism backup", "Das ist keine Prism-Sicherung"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun pickWallpaper() = pickWallpaper.launch(arrayOf("image/*"))
+    override fun removeWallpaper() {
+        settings.wallpaper.takeIf { it.isNotBlank() }?.let { java.io.File(it).delete() }
+        settings.wallpaper = ""
+        wallpaperCache = null
+    }
+    override fun exportBackup() = saveBackup.launch("prism-backup.json")
+    override fun importBackup() = loadBackup.launch(arrayOf("application/json", "text/plain", "*/*"))
+    override fun clearHistory() = browser.clearHistory()
+
+    private var wallpaperCache: Pair<String, androidx.compose.ui.graphics.ImageBitmap>? = null
+    private fun wallpaperBitmap(): androidx.compose.ui.graphics.ImageBitmap? {
+        val path = settings.wallpaper
+        if (path.isBlank()) return null
+        wallpaperCache?.let { if (it.first == path) return it.second }
+        val bmp = android.graphics.BitmapFactory.decodeFile(path)?.asImageBitmap() ?: return null
+        wallpaperCache = path to bmp
+        return bmp
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Neuer Start (nicht nur gedreht): was beim Schliessen gelöscht werden soll, jetzt löschen.
@@ -78,7 +155,12 @@ class MainActivity : ComponentActivity(), SettingsHost {
         if (savedInstanceState == null) clearOnClose()
         browser = Browser(applicationContext)
         browser.activityContext = this
-        if (!handle(intent)) browser.newTab()
+        browser.requestAndroidPermissions = { perms, done ->
+            permissionDone = done
+            permissionRequest.launch(perms)
+        }
+        val restored = savedInstanceState == null && browser.restoreTabs()
+        if (!handle(intent) && !restored) browser.newTab()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -102,14 +184,14 @@ class MainActivity : ComponentActivity(), SettingsHost {
 
     override fun onDestroy() {
         browser.activityContext = null
-        if (isFinishing) clearOnClose()
+        if (isFinishing) { clearOnClose(); browser.forgetOnClose() }
         super.onDestroy()
     }
 
     private fun clearOnClose() {
         var flags = 0L
-        if (settings.clearCookies) flags = flags or StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.SITE_DATA
-        if (settings.clearCache) flags = flags or StorageController.ClearFlags.NETWORK_CACHE or StorageController.ClearFlags.IMAGE_CACHE
+        if (!settings.keepCookies) flags = flags or StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.SITE_DATA
+        if (!settings.keepCache) flags = flags or StorageController.ClearFlags.NETWORK_CACHE or StorageController.ClearFlags.IMAGE_CACHE
         if (flags != 0L) PrismApp.runtime(this).storageController.clearData(flags)
     }
 
@@ -153,19 +235,77 @@ class MainActivity : ComponentActivity(), SettingsHost {
 
     override fun adblockState(done: (Boolean, Boolean) -> Unit) = withUBlock { ext -> done(ext != null, ext?.metaData?.enabled == true) }
 
-    override fun adblockInstall(done: () -> Unit) {
-        val controller = extensions
-        controller.promptDelegate = object : WebExtensionController.PromptDelegate {
+    /** Erlaubt die Installation ohne eigene Rückfrage: der Klick auf „Installieren“ ist die Zustimmung */
+    private fun allowInstallPrompts() {
+        extensions.promptDelegate = object : WebExtensionController.PromptDelegate {
             override fun onInstallPromptRequest(extension: WebExtension, permissions: Array<String>, origins: Array<String>, dataCollectionPermissions: Array<String>): GeckoResult<WebExtension.PermissionPromptResponse> =
-                GeckoResult.fromValue(WebExtension.PermissionPromptResponse(true, false, false))
+                GeckoResult.fromValue(WebExtension.PermissionPromptResponse(true, true, false))
             override fun onUpdatePrompt(extension: WebExtension, newPermissions: Array<String>, newOrigins: Array<String>, newDataCollectionPermissions: Array<String>): GeckoResult<AllowOrDeny> =
                 GeckoResult.fromValue(AllowOrDeny.ALLOW)
         }
-        controller.install(UBLOCK).accept({ ext ->
-            runOnUiThread { Toast.makeText(this, t("uBlock Origin is active", "uBlock Origin ist aktiv") + " (${ext?.metaData?.version})", Toast.LENGTH_SHORT).show(); done() }
-        }, { e ->
-            runOnUiThread { Toast.makeText(this, t("Install failed: ", "Installation fehlgeschlagen: ") + e?.message, Toast.LENGTH_LONG).show(); done() }
+    }
+
+    override fun adblockInstall(done: () -> Unit) {
+        allowInstallPrompts()
+        // 1. Versuch: GeckoView lädt selbst von addons.mozilla.org
+        extensions.install(UBLOCK, WebExtensionController.INSTALLATION_METHOD_MANAGER).accept({ ext -> installed(ext, done) }, { e ->
+            // 2. Versuch: Prism lädt die Datei selbst und installiert sie aus dem App-Speicher
+            Thread {
+                val file = try { downloadUBlock() } catch (x: Exception) { null }
+                runOnUiThread {
+                    if (file == null) { failed(e, done); return@runOnUiThread }
+                    extensions.install(android.net.Uri.fromFile(file).toString(), WebExtensionController.INSTALLATION_METHOD_FROM_FILE)
+                        .accept({ ext -> file.delete(); installed(ext, done) }, { e2 -> file.delete(); failed(e2, done) })
+                }
+            }.start()
         })
+    }
+
+    private fun installed(ext: WebExtension?, done: () -> Unit) = runOnUiThread {
+        Toast.makeText(this, t("uBlock Origin is active", "uBlock Origin ist aktiv") + (ext?.metaData?.version?.let { " ($it)" } ?: ""), Toast.LENGTH_SHORT).show()
+        done()
+    }
+
+    private fun failed(e: Throwable?, done: () -> Unit) = runOnUiThread {
+        Toast.makeText(this, t("Couldn't install uBlock Origin: ", "uBlock Origin konnte nicht installiert werden: ") + installError(e), Toast.LENGTH_LONG).show()
+        done()
+    }
+
+    /** GeckoView meldet Fehler als Code, die Meldung selbst ist leer */
+    private fun installError(e: Throwable?): String {
+        val code = (e as? WebExtension.InstallException)?.code
+        return when (code) {
+            InstallError.ERROR_NETWORK_FAILURE -> t("no connection to addons.mozilla.org", "keine Verbindung zu addons.mozilla.org")
+            InstallError.ERROR_CORRUPT_FILE, InstallError.ERROR_INCORRECT_HASH -> t("the download was damaged, try again", "der Download war beschädigt, bitte nochmals versuchen")
+            InstallError.ERROR_SIGNEDSTATE_REQUIRED -> t("the file isn't signed by Mozilla", "die Datei ist nicht von Mozilla signiert")
+            InstallError.ERROR_INCOMPATIBLE -> t("this version doesn't work with Prism yet", "diese Version passt noch nicht zu Prism")
+            InstallError.ERROR_USER_CANCELED -> t("cancelled", "abgebrochen")
+            InstallError.ERROR_BLOCKLISTED, InstallError.ERROR_SOFT_BLOCKED -> t("blocked by Mozilla", "von Mozilla gesperrt")
+            null -> e?.message ?: t("unknown error", "unbekannter Fehler")
+            else -> t("error $code", "Fehler $code")
+        }
+    }
+
+    /** Lädt die aktuelle uBlock-Origin-Datei (nur auf Knopfdruck) in den Cache der App */
+    private fun downloadUBlock(): java.io.File {
+        var url = java.net.URL(UBLOCK)
+        repeat(5) {
+            val c = url.openConnection() as javax.net.ssl.HttpsURLConnection
+            c.instanceFollowRedirects = false
+            c.connectTimeout = 15_000; c.readTimeout = 30_000
+            val code = c.responseCode
+            if (code in 300..399) {
+                url = java.net.URL(url, c.getHeaderField("Location") ?: error("redirect"))
+                if (url.protocol != "https") error("not https")
+                c.disconnect(); return@repeat
+            }
+            if (code != 200) error("HTTP $code")
+            val file = java.io.File(cacheDir, "ublock-origin.xpi")
+            c.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+            c.disconnect()
+            return file
+        }
+        error("too many redirects")
     }
 
     override fun adblockSetEnabled(on: Boolean, done: () -> Unit) = withUBlock { ext ->
@@ -184,7 +324,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
     override fun applyRuntime() = PrismApp.apply(this)
 
     private fun clearData() {
-        browser.history.clear()
+        browser.clearHistory()
         PrismApp.runtime(this).storageController.clearData(StorageController.ClearFlags.ALL)
         Toast.makeText(this, t("History, cookies and cache deleted", "Verlauf, Cookies und Cache gelöscht"), Toast.LENGTH_SHORT).show()
     }
@@ -197,24 +337,39 @@ class MainActivity : ComponentActivity(), SettingsHost {
             var showHistory by remember { mutableStateOf(false) }
             var showBookmarks by remember { mutableStateOf(false) }
             var showSettings by remember { mutableStateOf(false) }
+            var finding by remember { mutableStateOf(false) }
             var folder by remember { mutableStateOf<BNode?>(null) }
             val tab = browser.tab
+            val bottom = settings.barPosition == "bottom"
+
+            // Leistung: Tabs im Hintergrund nach der eingestellten Zeit schlafen legen
+            LaunchedEffect(Unit) { while (true) { delay(60_000); browser.sleepIdle() } }
 
             Column(Modifier.fillMaxSize().background(C.base).systemBarsPadding().imePadding()) {
+                val bar: @Composable () -> Unit = {
+                    if (!browser.fullScreen && tab != null) {
+                        if (finding && !tab.isHome) FindBar(tab) { finding = false }
+                        else Toolbar(tab, bottom, onTabs = { showTabs = true }, onMenu = { showMenu = true })
+                    }
+                }
+                val progress: @Composable () -> Unit = {
+                    if (!browser.fullScreen && tab != null) Box(Modifier.fillMaxWidth().height(2.dp)) {
+                        if (tab.progress in 1..99) LinearProgressIndicator(progress = { tab.progress / 100f }, modifier = Modifier.fillMaxSize(), color = C.accent, trackColor = Color.Transparent)
+                    }
+                }
+                if (!bottom) { bar(); progress() }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (tab == null || tab.isHome) Home(onSubmit = { input -> tab?.let { browser.load(it, input) } }, onFolder = { folder = it })
                     if (tab != null) {
+                        // Auf der Startseite ist die Webansicht 0 × 0 gross, die Startseite liegt darüber
                         AndroidView(
                             factory = { GeckoView(it) },
                             update = { v -> if (v.session !== tab.session) { v.releaseSession(); v.setSession(tab.session) } },
-                            modifier = Modifier.fillMaxSize().let { if (tab.isHome) it.height(0.dp) else it },
+                            modifier = if (tab.isHome) Modifier.size(0.dp) else Modifier.fillMaxSize(),
                         )
                     }
+                    if (tab == null || tab.isHome) Home(onSubmit = { input -> tab?.let { browser.load(it, input) } }, onFolder = { folder = it })
                 }
-                if (!browser.fullScreen && tab != null) {
-                    if (tab.progress in 1..99) LinearProgressIndicator(progress = { tab.progress / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp), color = C.accent, trackColor = Color.Transparent)
-                    Toolbar(tab, onTabs = { showTabs = true }, onMenu = { showMenu = true })
-                }
+                if (bottom) { progress(); bar() }
             }
             if (showTabs) TabsSheet { showTabs = false }
             if (showHistory) HistorySheet { showHistory = false }
@@ -224,100 +379,149 @@ class MainActivity : ComponentActivity(), SettingsHost {
                 onHistory = { showMenu = false; showHistory = true },
                 onBookmarks = { showMenu = false; showBookmarks = true },
                 onSettings = { showMenu = false; showSettings = true },
+                onFind = { showMenu = false; finding = true },
             ) { showMenu = false }
             if (showSettings) SettingsScreen(this@MainActivity) { showSettings = false }
         }
     }
 
+    /* ---------- Startseite (Neuer Tab) ---------- */
+
     @Composable
     private fun Home(onSubmit: (String) -> Unit, onFolder: (BNode) -> Unit) {
         val theme = currentTheme()
         var now by remember { mutableStateOf(Date()) }
-        LaunchedEffect(Unit) { while (true) { now = Date(); delay(15_000) } }
+        val seconds = settings.clockSeconds
+        LaunchedEffect(seconds) { while (true) { now = Date(); delay(if (seconds) 1_000 else 15_000) } }
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val greeting = when (hour) {
-            in 5..11 -> t("Good morning", "Guten Morgen")
-            in 12..17 -> t("Good afternoon", "Guten Tag")
-            in 18..21 -> t("Good evening", "Guten Abend")
-            else -> t("Good night", "Gute Nacht")
+        val greeting = settings.greetingText.trim().ifEmpty {
+            when (hour) {
+                in 5..11 -> t("Good morning", "Guten Morgen")
+                in 12..17 -> t("Good afternoon", "Guten Tag")
+                in 18..21 -> t("Good evening", "Guten Abend")
+                else -> t("Good night", "Gute Nacht")
+            }
         }.let { g -> settings.greetingName.trim().let { if (it.isEmpty()) g else "$g, $it" } }
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val homeBookmarks = if (settings.showBookmarks) settings.homeBookmarks.mapNotNull { bookmarks.find(it) } else emptyList()
+        val wallpaper = wallpaperBitmap()
 
         BoxWithConstraints(Modifier.fillMaxSize().themeBackdrop(theme)) {
-        val minHeight = maxHeight
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = when (settings.position) {
-                "top" -> Arrangement.Top
-                "bottom" -> Arrangement.Bottom
-                else -> Arrangement.Center
-            },
-        ) {
-            if (settings.position == "top") Spacer(Modifier.height(32.dp))
-            for (id in settings.order) {
-                when (id) {
-                    "clock" -> if (settings.showClock) {
-                        Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(now), color = C.text, fontSize = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-2).sp)
-                        if (settings.showDate) Text(DateFormat.getDateInstance(DateFormat.FULL).format(now), color = C.muted, fontSize = 14.sp)
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    "greeting" -> if (settings.showGreeting) {
-                        Text(greeting, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.height(24.dp))
-                    }
-                    "search" -> if (settings.showSearch) {
-                        SearchField(onSubmit)
-                        Spacer(Modifier.height(24.dp))
-                    }
-                    "shortcuts" -> if (settings.showShortcuts && settings.shortcuts.isNotEmpty()) {
-                        TileRow(settings.shortcuts.map { s -> Triple(s.name, false) { onSubmit(s.url) } })
-                        Spacer(Modifier.height(16.dp))
-                    }
-                    "bookmarks" -> if (homeBookmarks.isNotEmpty()) {
-                        TileRow(homeBookmarks.map { n -> Triple(n.title, n.isFolder) { if (n.isFolder) onFolder(n) else n.url?.let(onSubmit) ?: Unit } })
-                        Spacer(Modifier.height(16.dp))
+            val minHeight = maxHeight
+            if (wallpaper != null) {
+                androidx.compose.foundation.Image(wallpaper, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().let { if (settings.wallpaperBlur > 0) it.blur(settings.wallpaperBlur.dp) else it })
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.wallpaperDim.coerceIn(0f, 0.9f))))
+            }
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = when (settings.position) {
+                    "top" -> Arrangement.Top
+                    "bottom" -> Arrangement.Bottom
+                    else -> Arrangement.Center
+                },
+            ) {
+                if (settings.position == "top") Spacer(Modifier.height(32.dp))
+                for (id in settings.order) {
+                    when (id) {
+                        "clock" -> if (settings.showClock) {
+                            Text(clockText(now), color = C.text, fontSize = settings.clockSize.coerceIn(32, 120).sp, fontWeight = clockWeight(),
+                                letterSpacing = (-settings.clockSize / 32f).sp, maxLines = 1)
+                            if (settings.showDate) Text(
+                                DateFormat.getDateInstance(if (settings.dateStyle == "short") DateFormat.MEDIUM else DateFormat.FULL).format(now),
+                                color = C.muted, fontSize = 14.sp)
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        "greeting" -> if (settings.showGreeting) {
+                            Text(greeting, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.height(24.dp))
+                        }
+                        "search" -> if (settings.showSearch) {
+                            SearchField(onSubmit)
+                            Spacer(Modifier.height(24.dp))
+                        }
+                        "shortcuts" -> if (settings.showShortcuts && settings.shortcuts.isNotEmpty()) {
+                            Tiles(settings.shortcuts.map { s -> TileData(s.name, s.url, false) { onSubmit(s.url) } }, settings.tilesLabels)
+                            Spacer(Modifier.height(16.dp))
+                        }
+                        "bookmarks" -> if (homeBookmarks.isNotEmpty()) {
+                            Tiles(homeBookmarks.map { n -> TileData(n.title, n.url, n.isFolder) { if (n.isFolder) onFolder(n) else n.url?.let(onSubmit) ?: Unit } }, settings.bookmarkLabels)
+                            Spacer(Modifier.height(16.dp))
+                        }
                     }
                 }
             }
         }
-        }
     }
 
-    /** Kacheln: Name, ist Ordner, Klick */
+    private fun clockText(now: Date): String {
+        val h24 = when (settings.clockFormat) {
+            "24" -> true
+            "12" -> false
+            else -> android.text.format.DateFormat.is24HourFormat(this)
+        }
+        val pattern = (if (h24) "HH:mm" else "h:mm") + (if (settings.clockSeconds) ":ss" else "")
+        return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(now)
+    }
+
+    private fun clockWeight() = when (settings.clockWeight) {
+        "thin" -> FontWeight.Thin
+        "regular" -> FontWeight.Normal
+        "medium" -> FontWeight.Medium
+        else -> FontWeight.Light
+    }
+
+    private class TileData(val name: String, val url: String?, val isFolder: Boolean, val onClick: () -> Unit)
+
+    private fun tileShape(size: Int) = when (settings.tilesShape) {
+        "circle" -> RoundedCornerShape(50)
+        "square" -> RoundedCornerShape(4.dp)
+        else -> RoundedCornerShape((size * 0.27f).dp)
+    }
+
+    /** Kacheln und Lesezeichen: Raster oder Liste, Form, Grösse, Namen, Glas (wie am PC unter Kacheln) */
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun TileRow(tiles: List<Triple<String, Boolean, () -> Unit>>) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            tiles.forEach { (name, isFolder, onClick) ->
-                Column(Modifier.width(72.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(52.dp).background(C.surface.copy(alpha = 0.7f), RoundedCornerShape(14.dp)).border(1.dp, C.hairline, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                        if (isFolder) FolderIcon(C.text) else Text(name.take(1).uppercase(), color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+    private fun Tiles(tiles: List<TileData>, labels: Boolean) {
+        val size = when (settings.tilesSize) { "s" -> 44; "l" -> 64; else -> 52 }
+        val shape = tileShape(size)
+        val fill = if (settings.tilesGlass) C.glass else C.surface
+        if (settings.tilesStyle == "list") {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(C.radius.dp)).background(fill).border(1.dp, C.hairline, RoundedCornerShape(C.radius.dp))) {
+                tiles.forEachIndexed { i, tile ->
+                    if (i > 0) HorizontalDivider(color = C.hairline)
+                    Row(Modifier.fillMaxWidth().clickable(onClick = tile.onClick).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(32.dp).background(C.hairline, tileShape(32)), contentAlignment = Alignment.Center) {
+                            if (tile.isFolder) PrismIcon(Icon.Folder, C.muted, size = 18.dp) else Text(tile.name.take(1).uppercase(), color = C.text, fontSize = 13.sp)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(tile.name, color = C.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(name, color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
+            return
         }
-    }
-
-    /** Ordner-Symbol als Linie (wie am PC) */
-    @Composable
-    private fun FolderIcon(color: Color) {
-        Canvas(Modifier.size(24.dp)) {
-            val w = size.width
-            val h = size.height
-            val path = Path().apply {
-                moveTo(w * 0.12f, h * 0.30f)
-                lineTo(w * 0.40f, h * 0.30f)
-                lineTo(w * 0.48f, h * 0.38f)
-                lineTo(w * 0.88f, h * 0.38f)
-                lineTo(w * 0.88f, h * 0.78f)
-                lineTo(w * 0.12f, h * 0.78f)
-                close()
+        val perRow = settings.tilesPerRow
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            maxItemsInEachRow = if (perRow > 0) perRow else Int.MAX_VALUE,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            tiles.forEach { tile ->
+                Column(Modifier.width((size + 20).dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = tile.onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(size.dp).background(fill, shape).border(1.dp, C.hairline, shape), contentAlignment = Alignment.Center) {
+                        if (tile.isFolder) PrismIcon(Icon.Folder, C.text, size = (size * 0.45f).dp)
+                        else Text(tile.name.take(1).uppercase(), color = C.text, fontSize = (size * 0.38f).sp, fontWeight = FontWeight.Medium)
+                    }
+                    // Ordner zeigen ihren Namen immer
+                    if (labels || tile.isFolder) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(tile.name, color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
-            drawPath(path, color, style = Stroke(width = 1.5.dp.toPx(), join = StrokeJoin.Round))
         }
     }
 
@@ -328,9 +532,9 @@ class MainActivity : ComponentActivity(), SettingsHost {
         val stack = remember { mutableStateListOf(start) }
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val node = stack.last()
-        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface) {
+        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (stack.size > 1) TextButton(onClick = { stack.removeAt(stack.lastIndex) }) { Text("←", color = C.text, fontSize = 18.sp) }
+                if (stack.size > 1) Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { stack.removeAt(stack.lastIndex) }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Back, C.text, size = 20.dp) }
                 Text(if (node.id == "root") t("Bookmarks", "Lesezeichen") else node.title, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             }
@@ -345,7 +549,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(32.dp).background(C.hairline, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                            if (c.isFolder) FolderIcon(C.muted) else Text(c.title.take(1).uppercase(), color = C.muted, fontSize = 13.sp)
+                            if (c.isFolder) PrismIcon(Icon.Folder, C.muted, size = 18.dp) else Text(c.title.take(1).uppercase(), color = C.muted, fontSize = 13.sp)
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -359,83 +563,203 @@ class MainActivity : ComponentActivity(), SettingsHost {
         }
     }
 
+    /** Suchfeld der Startseite: Glas, Fläche oder nur eine Linie (wie am PC unter Suchfeld) */
     @Composable
     private fun SearchField(onSubmit: (String) -> Unit) {
         var text by remember { mutableStateOf("") }
         val focus = LocalFocusManager.current
+        val shape = RoundedCornerShape(C.radius.dp)
+        val look = when (settings.searchStyle) {
+            "solid" -> Modifier.background(C.surface, shape).border(1.dp, C.hairline, shape)
+            "line" -> Modifier.drawBehind { drawLine(C.muted, Offset(0f, size.height - 1f), Offset(size.width, size.height - 1f), 1.dp.toPx()) }
+            else -> Modifier.background(C.glass, shape).border(1.dp, C.hairline, shape)
+        }
         BasicTextField(
             value = text, onValueChange = { text = it }, singleLine = true,
             textStyle = TextStyle(color = C.text, fontSize = 16.sp), cursorBrush = SolidColor(C.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { if (text.isNotBlank()) { onSubmit(text); text = ""; focus.clearFocus() } }),
-            modifier = Modifier.fillMaxWidth().height(52.dp).background(C.surface, RoundedCornerShape(16.dp)).border(1.dp, C.hairline, RoundedCornerShape(16.dp)).padding(horizontal = 18.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp).then(look).padding(horizontal = 18.dp),
             decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(t("Search or enter address", "Suchen oder Adresse eingeben"), color = C.muted, fontSize = 16.sp)
-                    inner()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PrismIcon(Icon.Search, C.muted, size = 18.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) Text(settings.searchPlaceholder.ifBlank { t("Search with ${engineName()}", "Mit ${engineName()} suchen") }, color = C.muted, fontSize = 16.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        inner()
+                    }
                 }
             },
         )
     }
 
+    private fun engineName() = if (settings.engine == "custom") settings.customEngineName.ifBlank { t("own search", "eigene Suche") }
+        else (ENGINES.firstOrNull { it.first == settings.engine } ?: ENGINES[0]).second
+
+    /* ---------- Adressleiste ---------- */
+
     @Composable
-    private fun Toolbar(tab: Tab, onTabs: () -> Unit, onMenu: () -> Unit) {
+    private fun Toolbar(tab: Tab, bottom: Boolean, onTabs: () -> Unit, onMenu: () -> Unit) {
         var editing by remember { mutableStateOf(false) }
         var text by remember(tab.url, editing) { mutableStateOf(if (editing) tab.url else display(tab.url)) }
         val focus = LocalFocusManager.current
-        Row(Modifier.fillMaxWidth().background(C.base).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val q = text.trim()
+        val suggestions = if (editing && settings.suggestLocal && q.length >= 2 && q != tab.url) {
+            (bookmarks.search(q).map { it.title to it.url!! } +
+                browser.history.asSequence().filter { it.title.contains(q, true) || it.url.contains(q, true) }.take(4).map { it.title to it.url })
+                .distinctBy { it.second }.take(6)
+        } else emptyList()
+        val list: @Composable () -> Unit = {
+            if (suggestions.isNotEmpty()) Column(Modifier.fillMaxWidth().background(C.base).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                suggestions.forEach { (title, url) ->
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { browser.load(tab, url); focus.clearFocus() }.padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        PrismIcon(if (bookmarks.byUrl(url) != null) Icon.Star else Icon.History, C.muted, size = 18.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = C.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(display(url), color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+        Column {
+            if (bottom) list()
+            Row(Modifier.fillMaxWidth().background(C.base).padding(start = 12.dp, end = 4.dp, top = if (bottom) 6.dp else 8.dp, bottom = if (bottom) 8.dp else 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(
+                    value = text, onValueChange = { text = it }, singleLine = true,
+                    textStyle = TextStyle(color = C.text, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { browser.load(tab, text); focus.clearFocus() }),
+                    modifier = Modifier.weight(1f).height(44.dp).background(C.surface, RoundedCornerShape(22.dp)).border(1.dp, C.hairline, RoundedCornerShape(22.dp))
+                        .padding(horizontal = 16.dp).onFocusChanged { editing = it.isFocused },
+                    decorationBox = { inner ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (tab.isPrivate) { PrismIcon(Icon.Private, C.accent, size = 18.dp); Spacer(Modifier.width(8.dp)) }
+                            Box(contentAlignment = Alignment.CenterStart) {
+                                if (text.isEmpty()) Text(t("Search or enter address", "Suchen oder Adresse eingeben"), color = C.muted, fontSize = 15.sp)
+                                inner()
+                            }
+                        }
+                    },
+                )
+                Spacer(Modifier.width(4.dp))
+                if (settings.showTabCount) Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onTabs), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(22.dp).border(1.75.dp, C.text, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                        Text("${browser.tabs.size}", color = C.text, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
+                    PrismIcon(Icon.More, C.text)
+                }
+            }
+            if (!bottom) list()
+        }
+    }
+
+    /** Auf der Seite suchen (Funktionen): Treffer x von y, vor und zurück */
+    @Composable
+    private fun FindBar(tab: Tab, onClose: () -> Unit) {
+        var text by remember { mutableStateOf("") }
+        var result by remember { mutableStateOf("") }
+        val finder = tab.session.finder
+        fun run(query: String?, back: Boolean = false) {
+            finder.find(query, if (back) GeckoSession.FINDER_FIND_BACKWARDS else 0).accept({ r ->
+                runOnUiThread { result = if (r == null || !r.found) t("No matches", "Keine Treffer") else "${r.current}/${r.total}" }
+            }, { })
+        }
+        Row(Modifier.fillMaxWidth().background(C.base).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
-                value = text, onValueChange = { text = it }, singleLine = true,
+                value = text, onValueChange = { text = it; if (it.isNotEmpty()) run(it) else { finder.clear(); result = "" } }, singleLine = true,
                 textStyle = TextStyle(color = C.text, fontSize = 15.sp), cursorBrush = SolidColor(C.accent),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { browser.load(tab, text); focus.clearFocus() }),
-                modifier = Modifier.weight(1f).height(44.dp).background(C.surface, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp).onFocusChanged { editing = it.isFocused },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (text.isNotEmpty()) run(null) }),
+                modifier = Modifier.weight(1f).height(44.dp).background(C.surface, RoundedCornerShape(22.dp)).border(1.dp, C.hairline, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp),
                 decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (text.isEmpty()) Text(t("Search or enter address", "Suchen oder Adresse eingeben"), color = C.muted, fontSize = 15.sp)
-                        inner()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (text.isEmpty()) Text(t("Find on page", "Auf der Seite suchen"), color = C.muted, fontSize = 15.sp)
+                            inner()
+                        }
+                        Text(result, color = C.muted, fontSize = 13.sp)
                     }
                 },
             )
-            Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(44.dp).clickable(onClick = onTabs), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(24.dp).border(1.5.dp, C.text, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                    Text("${browser.tabs.size}", color = C.text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-            }
-            Box(Modifier.size(44.dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
-                Text("⋮", color = C.text, fontSize = 22.sp)
-            }
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(enabled = text.isNotEmpty()) { run(null, back = true) }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Up, C.text, size = 20.dp) }
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(enabled = text.isNotEmpty()) { run(null) }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Down, C.text, size = 20.dp) }
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { finder.clear(); onClose() }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Close, C.text, size = 20.dp) }
         }
     }
 
     private fun display(url: String) = url.removePrefix("https://").removePrefix("www.").removeSuffix("/")
 
+    /* ---------- Tabs ---------- */
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun TabsSheet(onClose: () -> Unit) {
-        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t("Tabs", "Tabs"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { browser.newTab(); onClose() }) { Text(t("New tab", "Neuer Tab"), color = C.accent) }
+        var confirmAll by remember { mutableStateOf(false) }
+        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Tabs", "Tabs") + " · ${browser.tabs.size}", color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                if (settings.privateTabs) Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { browser.newTab(isPrivate = true); onClose() }, contentAlignment = Alignment.Center) {
+                    PrismIcon(Icon.Private, C.text, size = 20.dp)
+                }
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { browser.newTab(); onClose() }, contentAlignment = Alignment.Center) {
+                    PrismIcon(Icon.Plus, C.accent, size = 22.dp)
+                }
             }
-            LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                itemsIndexed(browser.tabs) { i, tb ->
+            val tabs = browser.tabs
+            if (settings.tabsStyle == "grid") {
+                LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().heightIn(max = 520.dp), contentPadding = PaddingValues(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    gridItemsIndexed(tabs) { i, tb ->
+                        val on = i == browser.current
+                        Column(Modifier.clip(RoundedCornerShape(C.radius.dp)).background(if (on) C.hairline else C.glass)
+                            .border(if (on) 1.5.dp else 1.dp, if (on) C.accent else C.hairline, RoundedCornerShape(C.radius.dp))
+                            .clickable { browser.current = i; onClose() }.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (tb.isPrivate) { PrismIcon(Icon.Private, C.muted, size = 14.dp); Spacer(Modifier.width(6.dp)) }
+                                Text(tabTitle(tb), color = C.text, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Box(Modifier.size(28.dp).clip(RoundedCornerShape(14.dp)).clickable { browser.close(i) }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Close, C.muted, size = 14.dp) }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(if (tb.isHome) t("Start page", "Startseite") else display(tb.url), color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            } else LazyColumn(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                itemsIndexed(tabs) { i, tb ->
                     Row(
                         Modifier.fillMaxWidth().clickable { browser.current = i; onClose() }
-                            .background(if (i == browser.current) C.hairline else Color.Transparent).padding(horizontal = 20.dp, vertical = 12.dp),
+                            .background(if (i == browser.current) C.hairline else Color.Transparent).padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (tb.isPrivate) { PrismIcon(Icon.Private, C.muted, size = 16.dp); Spacer(Modifier.width(10.dp)) }
                         Column(Modifier.weight(1f)) {
-                            Text(tb.title.ifBlank { if (tb.isHome) t("Home", "Startseite") else tb.url }, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (!tb.isHome) Text(display(tb.url), color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tabTitle(tb), color = if (tb.asleep) C.muted else C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (!tb.isHome) Text(display(tb.url) + if (tb.asleep) t(" · asleep", " · schläft") else "", color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text("✕", color = C.muted, modifier = Modifier.clickable { browser.close(i) }.padding(8.dp))
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(20.dp)).clickable { browser.close(i) }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Close, C.muted, size = 18.dp) }
                     }
                 }
             }
+            if (browser.tabs.size > 1) TextButton(onClick = { if (settings.confirmCloseAll) confirmAll = true else { browser.closeAll(); onClose() } },
+                modifier = Modifier.padding(start = 12.dp, bottom = 16.dp)) { Text(t("Close all tabs", "Alle Tabs schliessen"), color = C.muted) }
+            else Spacer(Modifier.height(16.dp))
         }
+        if (confirmAll) AlertDialog(
+            onDismissRequest = { confirmAll = false }, containerColor = C.surface,
+            title = { Text(t("Close all ${browser.tabs.size} tabs?", "Alle ${browser.tabs.size} Tabs schliessen?"), color = C.text) },
+            confirmButton = { TextButton(onClick = { confirmAll = false; browser.closeAll(); onClose() }) { Text(t("Close all", "Alle schliessen"), color = C.accent) } },
+            dismissButton = { TextButton(onClick = { confirmAll = false }) { Text(t("Cancel", "Abbrechen"), color = C.muted) } },
+        )
     }
+
+    private fun tabTitle(tb: Tab) = tb.title.ifBlank { if (tb.isHome) t("Start page", "Startseite") else display(tb.url) }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
@@ -456,45 +780,118 @@ class MainActivity : ComponentActivity(), SettingsHost {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun MenuSheet(onHistory: () -> Unit, onBookmarks: () -> Unit, onSettings: () -> Unit, onClose: () -> Unit) {
+    private fun MenuSheet(onHistory: () -> Unit, onBookmarks: () -> Unit, onSettings: () -> Unit, onFind: () -> Unit, onClose: () -> Unit) {
         val tab = browser.tab
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val url = tab?.url?.takeIf { it.startsWith("http") }
         val marked = url != null && bookmarks.byUrl(url) != null
-        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    TextButton(enabled = tab?.canGoBack == true, onClick = { tab?.session?.goBack(); onClose() }) { Text("←", fontSize = 20.sp) }
-                    TextButton(enabled = tab?.canGoForward == true, onClick = { tab?.session?.goForward(); onClose() }) { Text("→", fontSize = 20.sp) }
-                    TextButton(onClick = { tab?.session?.reload(); onClose() }) { Text("↻", fontSize = 20.sp) }
-                    TextButton(enabled = url != null, onClick = {
+        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                // Seite, um die es geht
+                if (tab != null && !tab.isHome) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+                        Text(tab.title.ifBlank { display(tab.url) }, color = C.text, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(display(tab.url), color = C.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                // Fünf gleich grosse Knöpfe in einer Reihe
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    ActionButton(Icon.Back, t("Back", "Zurück"), enabled = tab?.canGoBack == true) { tab?.session?.goBack(); onClose() }
+                    ActionButton(Icon.Forward, t("Forward", "Vor"), enabled = tab?.canGoForward == true) { tab?.session?.goForward(); onClose() }
+                    ActionButton(Icon.Reload, t("Reload", "Neu laden"), enabled = tab != null && !tab.isHome) { tab?.session?.reload(); onClose() }
+                    ActionButton(if (marked) Icon.StarFilled else Icon.Star, if (marked) t("Saved", "Gespeichert") else t("Bookmark", "Merken"),
+                        enabled = url != null, tint = if (marked) C.accent else C.text) {
                         if (url != null) {
                             val now = bookmarks.toggle(url, tab?.title ?: "")
                             Toast.makeText(this@MainActivity, if (now) t("Bookmark added", "Lesezeichen gesetzt") else t("Bookmark removed", "Lesezeichen entfernt"), Toast.LENGTH_SHORT).show()
                         }
                         onClose()
-                    }) { Text(if (marked) "★" else "☆", fontSize = 20.sp, color = if (marked) C.accent else C.text) }
-                    TextButton(onClick = { tab?.let { browser.goHome(it) }; onClose() }) { Text(t("Home", "Start")) }
-                }
-                HorizontalDivider(color = C.hairline)
-                MenuItem(t("Share", "Teilen")) {
-                    tab?.url?.takeIf { it.isNotBlank() }?.let {
-                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it), null))
                     }
-                    onClose()
+                    ActionButton(Icon.Home, t("Home", "Start"), enabled = tab != null && !tab.isHome) { tab?.let { browser.goHome(it) }; onClose() }
                 }
-                MenuItem(t("Bookmarks", "Lesezeichen"), onClick = onBookmarks)
-                MenuItem(t("History", "Verlauf"), onClick = onHistory)
-                MenuItem(t("Settings", "Einstellungen"), onClick = onSettings)
-                Text("Prism ${versionName()} · GeckoView", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+                Spacer(Modifier.height(12.dp))
+                // Liste in einer Glas-Karte
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(C.text.copy(alpha = 0.04f)).border(1.dp, C.hairline, RoundedCornerShape(16.dp))) {
+                    MenuItem(Icon.Plus, t("New tab", "Neuer Tab")) { browser.newTab(); onClose() }
+                    if (settings.privateTabs) {
+                        MenuDivider()
+                        MenuItem(Icon.Private, t("New private tab", "Neuer privater Tab")) { browser.newTab(isPrivate = true); onClose() }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(C.text.copy(alpha = 0.04f)).border(1.dp, C.hairline, RoundedCornerShape(16.dp))) {
+                    if (settings.findInPage) {
+                        MenuItem(Icon.Search, t("Find on page", "Auf der Seite suchen"), enabled = url != null, onClick = onFind)
+                        MenuDivider()
+                    }
+                    MenuToggle(Icon.Desktop, t("Desktop site", "Desktop-Ansicht"), tab?.desktop == true, enabled = tab != null) { on ->
+                        tab?.let { browser.setDesktop(it, on) }
+                        onClose()
+                    }
+                    MenuDivider()
+                    MenuItem(Icon.Share, t("Share", "Teilen"), enabled = url != null) {
+                        url?.let { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it), null)) }
+                        onClose()
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(C.text.copy(alpha = 0.04f)).border(1.dp, C.hairline, RoundedCornerShape(16.dp))) {
+                    MenuItem(Icon.Bookmarks, t("Bookmarks", "Lesezeichen"), onClick = onBookmarks)
+                    MenuDivider()
+                    MenuItem(Icon.History, t("History", "Verlauf"), onClick = onHistory)
+                    MenuDivider()
+                    MenuItem(Icon.Settings, t("Settings", "Einstellungen"), onClick = onSettings)
+                }
+                Text("Prism ${versionName()}", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
             }
         }
     }
 
+    /** Griff oben am Blatt, schmal und ruhig */
     @Composable
-    private fun MenuItem(label: String, onClick: () -> Unit) {
-        Text(label, color = C.text, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp))
+    private fun SheetHandle() {
+        Box(Modifier.padding(top = 10.dp, bottom = 14.dp).size(width = 36.dp, height = 4.dp).background(C.text.copy(alpha = 0.2f), RoundedCornerShape(2.dp)))
     }
+
+    /** Runder Knopf mit Icon und kurzem Namen darunter; alle gleich gross */
+    @Composable
+    private fun ActionButton(icon: Icon, label: String, enabled: Boolean = true, tint: Color = C.text, onClick: () -> Unit) {
+        val alpha = if (enabled) 1f else 0.35f
+        Column(Modifier.width(64.dp).clip(RoundedCornerShape(16.dp)).clickable(enabled = enabled, onClick = onClick).padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(48.dp).background(C.text.copy(alpha = 0.06f * alpha), RoundedCornerShape(24.dp)).border(1.dp, C.hairline, RoundedCornerShape(24.dp)),
+                contentAlignment = Alignment.Center) {
+                PrismIcon(icon, tint.copy(alpha = alpha))
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(label, color = C.muted.copy(alpha = C.muted.alpha * alpha), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+
+    @Composable
+    private fun MenuItem(icon: Icon, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+        val alpha = if (enabled) 1f else 0.35f
+        Row(Modifier.fillMaxWidth().height(52.dp).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            PrismIcon(icon, C.muted.copy(alpha = C.muted.alpha * alpha), size = 20.dp)
+            Spacer(Modifier.width(14.dp))
+            Text(label, color = C.text.copy(alpha = alpha), fontSize = 15.sp, modifier = Modifier.weight(1f))
+        }
+    }
+
+    @Composable
+    private fun MenuToggle(icon: Icon, label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+        val alpha = if (enabled) 1f else 0.35f
+        Row(Modifier.fillMaxWidth().height(52.dp).clickable(enabled = enabled) { onChange(!checked) }.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            PrismIcon(icon, C.muted.copy(alpha = C.muted.alpha * alpha), size = 20.dp)
+            Spacer(Modifier.width(14.dp))
+            Text(label, color = C.text.copy(alpha = alpha), fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = { onChange(it) }, enabled = enabled,
+                colors = SwitchDefaults.colors(checkedTrackColor = C.accent, checkedThumbColor = C.base, uncheckedTrackColor = C.hairline, uncheckedBorderColor = C.muted, uncheckedThumbColor = C.muted))
+        }
+    }
+
+    @Composable
+    private fun MenuDivider() = HorizontalDivider(color = C.hairline, modifier = Modifier.padding(start = 50.dp))
 
     override fun versionName(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
 
