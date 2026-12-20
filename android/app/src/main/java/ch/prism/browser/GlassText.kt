@@ -50,6 +50,7 @@ val LocalHomeBackdrop = compositionLocalOf<HomeBackdrop?> { null }
 
 /** Hintergrund der Startseite zeichnen, wie in MainActivity.Home (Bild zugeschnitten wie ContentScale.Crop) */
 fun DrawScope.paintHome(b: HomeBackdrop) {
+    if (b.area.width <= 0f || b.area.height <= 0f) return // noch nicht ausgelegt
     paintBackdrop(b.theme, b.area)
     val img = b.wallpaper ?: return
     val s = max(b.area.width / img.width, b.area.height / img.height)
@@ -103,6 +104,7 @@ fun GlassText(text: String, style: TextStyle, frost: Boolean, modifier: Modifier
 
         // 3 Milch und Glanz oben links
         Canvas(Modifier.size(w, h).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+            if (size.minDimension <= 0f) return@Canvas
             if (frost) drawText(layout, brush = Brush.verticalGradient(0f to white.copy(alpha = 0.46f), 0.5f to white.copy(alpha = 0.27f), 1f to white.copy(alpha = 0.14f)))
             else drawText(layout, brush = Brush.verticalGradient(0f to white.copy(alpha = 0.2f), 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.2f)))
             drawRect(
@@ -113,6 +115,7 @@ fun GlassText(text: String, style: TextStyle, frost: Boolean, modifier: Modifier
 
         // 4 Kante: hell oben links, schwächer in der Mitte, wieder heller unten rechts; nur nach innen
         Canvas(Modifier.size(w, h).graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+            if (size.minDimension <= 0f) return@Canvas
             drawText(
                 layout,
                 brush = Brush.linearGradient(

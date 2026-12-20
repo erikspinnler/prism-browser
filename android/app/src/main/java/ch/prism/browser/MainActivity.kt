@@ -348,6 +348,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
             var showTabs by remember { mutableStateOf(false) }
             var showMenu by remember { mutableStateOf(false) }
             var showHistory by remember { mutableStateOf(false) }
+            var showDownloads by remember { mutableStateOf(false) }
             var showBookmarks by remember { mutableStateOf(false) }
             var showSettings by remember { mutableStateOf(false) }
             var finding by remember { mutableStateOf(false) }
@@ -386,10 +387,12 @@ class MainActivity : ComponentActivity(), SettingsHost {
             }
             if (showTabs) TabsSheet { showTabs = false }
             if (showHistory) HistorySheet { showHistory = false }
+            if (showDownloads) DownloadsSheet { showDownloads = false }
             if (showBookmarks) FolderSheet(bookmarks.root) { showBookmarks = false }
             folder?.let { f -> FolderSheet(f) { folder = null } }
             if (showMenu) MenuSheet(
                 onHistory = { showMenu = false; showHistory = true },
+                onDownloads = { showMenu = false; showDownloads = true },
                 onBookmarks = { showMenu = false; showBookmarks = true },
                 onSettings = { showMenu = false; showSettings = true },
                 onFind = { showMenu = false; finding = true },
@@ -884,9 +887,100 @@ class MainActivity : ComponentActivity(), SettingsHost {
         )
     }
 
+    /* ---------- Downloads (⋮ → Downloads) ---------- */
+
+    /** Ein Download, den Prism über den Android-DownloadManager gestartet hat */
+    private class Dl(val id: Long, val name: String, val status: Int, val done: Long, val total: Long, val time: Long)
+
+    private val downloadManager get() = getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager
+
+    /** Die eigenen Downloads, neueste zuerst (Android zeigt jeder App nur ihre eigenen) */
+    private fun queryDownloads(): List<Dl> = try {
+        downloadManager.query(android.app.DownloadManager.Query())?.use { c ->
+            val out = mutableListOf<Dl>()
+            fun col(n: String) = c.getColumnIndexOrThrow(n)
+            val iId = col(android.app.DownloadManager.COLUMN_ID); val iTitle = col(android.app.DownloadManager.COLUMN_TITLE)
+            val iStatus = col(android.app.DownloadManager.COLUMN_STATUS); val iDone = col(android.app.DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+            val iTotal = col(android.app.DownloadManager.COLUMN_TOTAL_SIZE_BYTES); val iTime = col(android.app.DownloadManager.COLUMN_LAST_MODIFIED_TIMESTAMP)
+            while (c.moveToNext()) out += Dl(c.getLong(iId), c.getString(iTitle) ?: "", c.getInt(iStatus), c.getLong(iDone), c.getLong(iTotal), c.getLong(iTime))
+            out.sortedByDescending { it.time }
+        } ?: emptyList()
+    } catch (e: Exception) { emptyList() }
+
+    private fun sizeText(b: Long): String = when {
+        b <= 0 -> ""
+        b < 1024 * 1024 -> "${(b / 1024).coerceAtLeast(1)} KB"
+        else -> String.format(java.util.Locale.getDefault(), "%.1f MB", b / 1048576.0)
+    }
+
+    /** Fertige Datei mit der passenden App öffnen (APKs mit dem Android-Installer) */
+    private fun openDownload(d: Dl) {
+        try {
+            val uri = downloadManager.getUriForDownloadedFile(d.id) ?: error("missing")
+            val type = downloadManager.getMimeTypeForDownloadedFile(d.id) ?: "*/*"
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            Toast.makeText(this, t("No app can open this file", "Keine App kann diese Datei öffnen"), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun MenuSheet(onHistory: () -> Unit, onBookmarks: () -> Unit, onSettings: () -> Unit, onFind: () -> Unit, onClose: () -> Unit) {
+    private fun DownloadsSheet(onClose: () -> Unit) {
+        var list by remember { mutableStateOf(queryDownloads()) }
+        var remove by remember { mutableStateOf<Dl?>(null) }
+        // Laufende Downloads: jede Sekunde neu lesen, solange das Blatt offen ist
+        LaunchedEffect(Unit) { while (true) { delay(1_000); list = queryDownloads() } }
+        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t("Downloads", "Downloads"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                TextButton(onClick = {
+                    try { startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                }) { Text(t("Folder", "Ordner"), color = C.accent) }
+            }
+            if (list.isEmpty()) Text(t("Nothing downloaded yet. Files are saved in the „Download“ folder.", "Noch nichts heruntergeladen. Dateien landen im Ordner „Download“."),
+                color = C.muted, modifier = Modifier.padding(20.dp))
+            LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                itemsIndexed(list, key = { _, d -> d.id }) { _, d ->
+                    val ok = d.status == android.app.DownloadManager.STATUS_SUCCESSFUL
+                    val state = when (d.status) {
+                        android.app.DownloadManager.STATUS_SUCCESSFUL -> sizeText(d.total.coerceAtLeast(d.done))
+                        android.app.DownloadManager.STATUS_FAILED -> t("Failed", "Fehlgeschlagen")
+                        android.app.DownloadManager.STATUS_PAUSED -> t("Paused", "Pausiert")
+                        else -> if (d.total > 0) "${(d.done * 100 / d.total)} % · ${sizeText(d.done)} / ${sizeText(d.total)}" else t("Waiting …", "Wartet …")
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clickable(enabled = ok) { openDownload(d) }.padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(d.name, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(state, color = C.muted, fontSize = 12.sp, maxLines = 1)
+                            if (!ok && d.status != android.app.DownloadManager.STATUS_FAILED && d.total > 0)
+                                LinearProgressIndicator(progress = { d.done.toFloat() / d.total }, color = C.accent, trackColor = C.hairline,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, end = 12.dp))
+                        }
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { remove = d }, contentAlignment = Alignment.Center) {
+                            PrismIcon(Icon.Close, C.muted, size = 16.dp)
+                        }
+                    }
+                }
+            }
+        }
+        remove?.let { d ->
+            AlertDialog(
+                onDismissRequest = { remove = null }, containerColor = C.surface,
+                title = { Text(t("Delete “${d.name}”?", "„${d.name}“ löschen?"), color = C.text) },
+                text = { Text(t("The file is removed from the phone too.", "Die Datei wird auch vom Handy gelöscht."), color = C.muted) },
+                confirmButton = { TextButton(onClick = { downloadManager.remove(d.id); remove = null; list = queryDownloads() }) { Text(t("Delete", "Löschen"), color = C.accent) } },
+                dismissButton = { TextButton(onClick = { remove = null }) { Text(t("Cancel", "Abbrechen"), color = C.muted) } },
+            )
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun MenuSheet(onHistory: () -> Unit, onDownloads: () -> Unit, onBookmarks: () -> Unit, onSettings: () -> Unit, onFind: () -> Unit, onClose: () -> Unit) {
         val tab = browser.tab
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val url = tab?.url?.takeIf { it.startsWith("http") }
@@ -945,6 +1039,8 @@ class MainActivity : ComponentActivity(), SettingsHost {
                     MenuItem(Icon.Bookmarks, t("Bookmarks", "Lesezeichen"), onClick = onBookmarks)
                     MenuDivider()
                     MenuItem(Icon.History, t("History", "Verlauf"), onClick = onHistory)
+                    MenuDivider()
+                    MenuItem(Icon.Down, t("Downloads", "Downloads"), onClick = onDownloads)
                     MenuDivider()
                     MenuItem(Icon.Settings, t("Settings", "Einstellungen"), onClick = onSettings)
                 }

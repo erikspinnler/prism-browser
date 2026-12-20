@@ -61,6 +61,8 @@ fun Modifier.themeBackdrop(theme: PrismTheme): Modifier = drawBehind { paintBack
 
 /** Zeichnet den Hintergrund eines Themes in die aktuelle Fläche (auch für die Glas-Schrift) */
 fun DrawScope.paintBackdrop(theme: PrismTheme, area: Size = size) {
+    // Vor dem ersten Layout ist die Fläche 0×0: ein Verlauf mit Radius 0 bringt Android zum Absturz
+    if (area.width <= 0f || area.height <= 0f) return
     val lin = theme.linear
     if (lin != null) {
         drawRect(Brush.verticalGradient(0f to lin.first, 0.6f to lin.second, endY = area.height), size = area)

@@ -280,6 +280,7 @@ class Browser(private val context: Context) {
             val request = DownloadManager.Request(Uri.parse(url))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+                .setTitle(name)
             if (type != null) request.setMimeType(type)
             (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
             Toast.makeText(context, t("Downloading $name", "Lade $name herunter"), Toast.LENGTH_SHORT).show()
