@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Prism-Zeichen: die Prisma-Figur von „Über Prism“ (ui/shared/prism-figure.js) in Ruhelage, für kleine Grössen mit dickeren Linien und kürzeren Strahlen -->
+<!-- Prism-Zeichen: die Prisma-Figur von â€žÃœber Prismâ€œ (ui/shared/prism-figure.js) in Ruhelage, fÃ¼r kleine GrÃ¶ssen mit dickeren Linien und kÃ¼rzeren Strahlen -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
