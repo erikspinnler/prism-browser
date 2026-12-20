@@ -33,7 +33,6 @@ class PrismApp : Application() {
                 .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
                 .safeBrowsing(ContentBlocking.SafeBrowsing.DEFAULT)
                 .queryParameterStrippingEnabled(!settingsReady() || settings.stripParams)
-                .cookieBannerHandlingMode(if (!settingsReady() || settings.cookieBanners) ContentBlocking.CookieBannerMode.COOKIE_BANNER_MODE_REJECT else ContentBlocking.CookieBannerMode.COOKIE_BANNER_MODE_DISABLED)
                 .build()
         }
 
@@ -94,7 +93,6 @@ class PrismApp : Application() {
                 .setAntiTracking(if (strict) ContentBlocking.AntiTracking.STRICT else ContentBlocking.AntiTracking.DEFAULT)
                 .setEnhancedTrackingProtectionLevel(if (strict) ContentBlocking.EtpLevel.STRICT else ContentBlocking.EtpLevel.DEFAULT)
                 .setQueryParameterStrippingEnabled(s.stripParams)
-                .setCookieBannerMode(if (s.cookieBanners) ContentBlocking.CookieBannerMode.COOKIE_BANNER_MODE_REJECT else ContentBlocking.CookieBannerMode.COOKIE_BANNER_MODE_DISABLED)
             rt.settings.setLocales(locales())
             applyTo(rt.settings)
         }

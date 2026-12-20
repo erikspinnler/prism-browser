@@ -827,7 +827,7 @@ private fun PrivacyPage(host: SettingsHost, open: (String) -> Unit) = PageColumn
         Text(
             when (settings.privacyMode) {
                 "null" -> t("Like Chrome: Prism keeps everything. Standard tracking protection, nothing else blocked.", "Wie Chrome: Prism behält alles. Normaler Tracking-Schutz, sonst nichts blockiert.")
-                "normal" -> t("Like Brave: Prism keeps everything. Strict tracking protection, HTTPS only, cookie banners rejected, location blocked.", "Wie Brave: Prism behält alles. Strenger Tracking-Schutz, nur HTTPS, Cookie-Banner abgelehnt, Standort blockiert.")
+                "normal" -> t("Like Brave: Prism keeps everything. Strict tracking protection, HTTPS only, location blocked.", "Wie Brave: Prism behält alles. Strenger Tracking-Schutz, nur HTTPS, Standort blockiert.")
                 "ultra" -> t("Nothing is kept: everything is cleared on exit. Every protection is on, camera and microphone are blocked too.", "Nichts bleibt: alles wird beim Beenden gelöscht. Jeder Schutz ist an, auch Kamera und Mikrofon sind blockiert.")
                 else -> t("Custom: changed individually below.", "Eigene Auswahl: unten einzeln geändert.")
             },
@@ -852,10 +852,11 @@ private fun PrivacyPage(host: SettingsHost, open: (String) -> Unit) = PageColumn
         Line()
         SwitchRow(t("HTTPS only", "Nur HTTPS"), settings.httpsOnly, t("Asks before opening unencrypted sites", "Fragt vor unverschlüsselten Seiten")) { settings.httpsOnly = it; changed() }
         SwitchRow(t("Tell websites not to sell my data (GPC)", "Websites sagen, meine Daten nicht zu verkaufen (GPC)"), settings.gpc) { settings.gpc = it; changed() }
-        SwitchRow(t("Reject cookie banners", "Cookie-Banner ablehnen"), settings.cookieBanners, t("Answers „reject“ where possible", "Antwortet wo möglich mit „Ablehnen“")) { settings.cookieBanners = it; changed() }
         SwitchRow(t("Fingerprinting protection", "Schutz vor Fingerprinting"), settings.fingerprinting) { settings.fingerprinting = it; changed() }
         SwitchRow(t("Remove tracking from links", "Tracking aus Links entfernen"), settings.stripParams, t("For example utm_source and fbclid", "Zum Beispiel utm_source und fbclid")) { settings.stripParams = it; changed() }
     }
+    Note(t("Rejecting cookie banners exists only on the computer: Firefox for Android no longer offers it to apps. uBlock Origin hides many banners.",
+        "Cookie-Banner ablehnen gibt es nur am Computer: Firefox für Android bietet das Apps nicht mehr an. uBlock Origin blendet viele Banner aus."))
     GroupTitle(t("Ad blocker", "Werbeblocker"))
     Panel { JumpRow("uBlock Origin", t("Privacy & Security → Extensions", "Datenschutz & Sicherheit → Erweiterungen")) { open("extensions") } }
     GroupTitle(t("Clear now", "Jetzt löschen"))

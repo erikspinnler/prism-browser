@@ -176,7 +176,6 @@ class Settings(context: Context) {
     var strictTracking by bool("privacy.strict", true)
     var httpsOnly by bool("privacy.https", true)
     var gpc by bool("privacy.gpc", true)
-    var cookieBanners by bool("privacy.cookieBanners", true)
     var fingerprinting by bool("privacy.fingerprinting", true)
     var stripParams by bool("privacy.stripParams", true)
 
@@ -283,7 +282,7 @@ class Settings(context: Context) {
     fun applyPrivacyMode(mode: String) {
         val protect = mode != "null"
         val keep = mode != "ultra"
-        strictTracking = protect; httpsOnly = protect; gpc = protect; cookieBanners = protect; fingerprinting = protect; stripParams = protect
+        strictTracking = protect; httpsOnly = protect; gpc = protect; fingerprinting = protect; stripParams = protect
         keepTabs = keep; keepHistory = keep; keepCookies = keep; keepCache = keep
         permLocation = if (protect) "block" else "ask"
         permCamera = if (mode == "ultra") "block" else "ask"
@@ -293,7 +292,7 @@ class Settings(context: Context) {
 
     /** Nach einer Änderung an einem einzelnen Schalter: passt er noch zu einem Modus? */
     fun detectPrivacyMode() {
-        val protections = listOf(strictTracking, httpsOnly, gpc, cookieBanners, fingerprinting, stripParams)
+        val protections = listOf(strictTracking, httpsOnly, gpc, fingerprinting, stripParams)
         val kept = listOf(keepTabs, keepHistory, keepCookies, keepCache)
         privacyMode = when {
             protections.none { it } && kept.all { it } && permLocation == "ask" && permCamera == "ask" && permMicrophone == "ask" -> "null"
