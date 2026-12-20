@@ -120,7 +120,7 @@ Windows is the main platform. Versions for **macOS** and **Android** are availab
 
 ### macOS (preview)
 
-Download `Prism-<version>-mac.dmg` (Apple silicon), open it and drag Prism into *Applications*. Prism is not notarized by Apple, so macOS blocks the first start: right-click Prism → **Open** → **Open**. This is only needed once.
+Download `Prism-<version>-mac.dmg` (Apple silicon), open it and drag Prism into *Applications*. Prism is not notarized by Apple, so macOS blocks the first start: open *System Settings → Privacy & Security* and click **Open Anyway** next to the note about Prism. This is only needed once.
 
 ### Android (preview)
 
