@@ -45,9 +45,35 @@
     return [...out];
   }
 
-  /** Eine Seite ganz vergessen: alle Schreibweisen und, bei einer Suchergebnisseite, auch den Suchbegriff */
+  /** Versteckte Einträge derselben Website. Firefox speichert Weiterleitungs-Quellen (z. B. epicgames.com →
+      store.epicgames.com) als „hidden“: Die Chronik zeigt sie nie, die Adressleiste schlägt sie aber vor
+      (ohne Titel, mit Weltkugel). Wer die Seite löscht, soll sie auch dort los sein. */
+  async function hiddenSameSite(url) {
+    try {
+      const host = new URL(url).hostname;
+      if (!host) return [];
+      let base = host;
+      try { base = Services.eTLD.getBaseDomainFromHost(host); } catch (e) { /* IP oder localhost */ }
+      const rev = base.split('').reverse().join('') + '.'; // rev_host-Form, z. B. „moc.semagcipe.“
+      const db = await PlacesUtils.promiseDBConnection();
+      const rows = await db.execute(
+        'SELECT url FROM moz_places WHERE hidden = 1 AND substr(rev_host, 1, length(:rev)) = :rev', { rev });
+      // Dazu verwaiste Weiterleitungen anderer Websites: versteckt, Ziel schon gelöscht, aber noch in der
+      // Adressleiste (frecency ≠ 0). Räumt auch Reste von früher gelöschten Seiten auf.
+      const orphans = await db.execute(`SELECT h.url FROM moz_places h WHERE h.hidden = 1 AND h.frecency <> 0
+        AND h.foreign_count = 0
+        AND NOT EXISTS (SELECT 1 FROM moz_historyvisits s JOIN moz_historyvisits t ON t.from_visit = s.id WHERE s.place_id = h.id)`);
+      return [...rows, ...orphans].map((r) => r.getResultByName('url')).filter((u) => /^https?:/.test(u));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /** Eine Seite ganz vergessen: alle Schreibweisen, versteckte Weiterleitungen derselben Website und,
+      bei einer Suchergebnisseite, auch den Suchbegriff */
   async function forget(url) {
-    try { await PlacesUtils.history.remove(variants(url)); } catch (e) { await PlacesUtils.history.remove(url); }
+    const all = [...new Set([...variants(url), ...(await hiddenSameSite(url))])];
+    try { await PlacesUtils.history.remove(all); } catch (e) { await PlacesUtils.history.remove(url); }
     try {
       if (SearchService && SearchService.init) await SearchService.init();
       const found = SearchService && SearchService.parseSubmissionURL(url);
