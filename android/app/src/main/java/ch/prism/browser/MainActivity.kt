@@ -246,6 +246,17 @@ class MainActivity : ComponentActivity(), SettingsHost {
         extensions.list().accept({ list -> runOnUiThread { done(list?.firstOrNull { it.id == UBLOCK_ID }) } }, { runOnUiThread { done(null) } })
     }
 
+    /** Einstellungen offen? (Klassenweit, damit der uBlock-Knopf sie schliessen kann) */
+    private var showSettings by mutableStateOf(false)
+
+    override fun openUBlockLists(done: (Boolean) -> Unit) = withUBlock { ext ->
+        val page = ext?.takeIf { it.metaData.enabled }?.metaData?.optionsPageUrl
+        if (page == null) { done(false); return@withUBlock }
+        browser.newTab(page.substringBeforeLast('/') + "/dashboard.html#3p-filters.html")
+        showSettings = false
+        done(true)
+    }
+
     override fun adblockState(done: (Boolean, Boolean) -> Unit) = withUBlock { ext -> done(ext != null, ext?.metaData?.enabled == true) }
 
     /** Erlaubt die Installation ohne eigene Rückfrage: der Klick auf „Installieren“ ist die Zustimmung */
@@ -350,7 +361,6 @@ class MainActivity : ComponentActivity(), SettingsHost {
             var showHistory by remember { mutableStateOf(false) }
             var showDownloads by remember { mutableStateOf(false) }
             var showBookmarks by remember { mutableStateOf(false) }
-            var showSettings by remember { mutableStateOf(false) }
             var finding by remember { mutableStateOf(false) }
             var folder by remember { mutableStateOf<BNode?>(null) }
             val tab = browser.tab
@@ -374,11 +384,16 @@ class MainActivity : ComponentActivity(), SettingsHost {
                 if (!bottom) { bar(); progress() }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (tab != null) {
-                        // Auf der Startseite ist die Webansicht 0 × 0 gross, die Startseite liegt darüber
+                        // Die Webansicht bleibt immer gleich gross, die Startseite liegt deckend darüber.
+                        // (Früher 0 × 0 auf der Startseite: beim Vergrössern zeichnete GeckoView manchmal
+                        // kein Bild mehr, bis die App kurz verlassen wurde → schwarzer Bildschirm.)
                         AndroidView(
                             factory = { GeckoView(it) },
-                            update = { v -> if (v.session !== tab.session) { v.releaseSession(); v.setSession(tab.session) } },
-                            modifier = if (tab.isHome) Modifier.size(0.dp) else Modifier.fillMaxSize(),
+                            update = { v ->
+                                if (v.session !== tab.session) { v.releaseSession(); v.setSession(tab.session) }
+                                if (!tab.isHome && tab.session.isOpen) { tab.session.setActive(true); tab.session.setFocused(true) }
+                            },
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                     if (tab == null || tab.isHome) Home(onSubmit = { input -> tab?.let { browser.load(it, input) } }, onFolder = { folder = it })
@@ -425,6 +440,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
         var homeOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
         var homeSize by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
         val glass = HomeBackdrop(theme, wallpaper, settings.wallpaperDim, homeOrigin, homeSize)
+        val glassTint = parseHex(settings.glassColor) ?: Color.White
 
         BoxWithConstraints(Modifier.fillMaxSize().themeBackdrop(theme).onGloballyPositioned {
             homeOrigin = it.positionInWindow(); homeSize = it.size.toSize()
@@ -444,7 +460,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
                     "clock" -> if (settings.showClock) {
                         val style = TextStyle(color = C.text, fontFamily = Fonts.clock, fontSize = settings.clockSize.coerceIn(32, 120).sp,
                             fontWeight = clockWeight(), letterSpacing = (-settings.clockSize / 32f).sp)
-                        if (settings.clockGlass) GlassText(clockText(now), style, frost = settings.glassStyle != "clear")
+                        if (settings.clockGlass) GlassText(clockText(now), style, frost = settings.glassStyle != "clear", tint = glassTint)
                         else Text(clockText(now), style = style, maxLines = 1)
                         if (settings.showDate) Text(
                             DateFormat.getDateInstance(if (settings.dateStyle == "short") DateFormat.MEDIUM else DateFormat.FULL).format(now),
@@ -453,7 +469,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
                     }
                     "greeting" -> if (settings.showGreeting) {
                         val style = TextStyle(color = C.text, fontFamily = Fonts.greeting, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                        if (settings.greetingGlass) GlassText(greeting, style.copy(fontSize = 26.sp), frost = settings.glassStyle != "clear")
+                        if (settings.greetingGlass) GlassText(greeting, style.copy(fontSize = 26.sp), frost = settings.glassStyle != "clear", tint = glassTint)
                         else Text(greeting, style = style)
                         Spacer(Modifier.height(20.dp))
                     }

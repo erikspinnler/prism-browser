@@ -98,6 +98,7 @@
       date: true,
       glass: true,              // Liquid-Glass-Schrift wie beim TV-Interface
       glassStyle: 'frost',      // frost (Milchglas) | clear (klare Linse) — gilt für Uhr und Gruss
+      glassColor: '',           // Farbe des Milchglases, '' = weiss
       size: 100,                // Prozent
       weight: 600,
       color: '',                // '' = Textfarbe

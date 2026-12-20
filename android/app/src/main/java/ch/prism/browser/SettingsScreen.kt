@@ -47,6 +47,8 @@ interface SettingsHost {
     fun removeWallpaper()
     /** Eigene Schrift (TTF/OTF) auswählen und übernehmen */
     fun pickFont()
+    /** Filterlisten von uBlock in einem Tab öffnen (Cookie-Banner ausblenden); false = uBlock fehlt oder ist aus */
+    fun openUBlockLists(done: (Boolean) -> Unit)
     fun exportBackup()
     fun importBackup()
     /** uBlock Origin: Zustand abfragen (installiert, aktiv), installieren, ein/aus, entfernen */
@@ -726,6 +728,16 @@ private fun ClockPage() {
             SwitchRow(t("Liquid Glass", "Liquid Glass"), settings.clockGlass, t("The background shows through the digits", "Der Hintergrund scheint durch die Ziffern")) { settings.clockGlass = it }
             if (settings.clockGlass || settings.greetingGlass) ChoiceRow(t("Glass style", "Glas-Stil"), listOf("frost" to t("Frosted", "Milchglas"), "clear" to t("Clear", "Klar")), settings.glassStyle,
                 hint = t("Applies to clock and greeting", "Gilt für Uhr und Begrüssung")) { settings.glassStyle = it }
+            if ((settings.clockGlass || settings.greetingGlass) && settings.glassStyle != "clear") {
+                Text(t("Glass color", "Glasfarbe"), color = C.text, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    (listOf("") + ACCENTS).forEach { hex ->
+                        val col = if (hex.isEmpty()) Color.White else parseHex(hex)!!
+                        val on = settings.glassColor.equals(hex, ignoreCase = true)
+                        Box(Modifier.size(26.dp).clip(CircleShape).background(col).border(if (on) 2.dp else 1.dp, if (on) C.accent else C.hairline, CircleShape).clickable { settings.glassColor = hex })
+                    }
+                }
+            }
             Line()
             ValueRow(t("Font", "Schrift"), Fonts.label(settings.fontClock)) { fontDialog = "clock" }
             SliderRow(t("Size", "Grösse"), settings.clockSize.toFloat(), 32f..120f, steps = 21, format = { "${it.roundToInt()} sp" }) { settings.clockSize = it.roundToInt() }
@@ -748,7 +760,7 @@ private fun ClockPage() {
             ValueRow(t("Own text", "Eigener Text"), settings.greetingText.ifBlank { t("By time of day", "Je nach Tageszeit") }) { textDialog = true }
         }
         ResetButton { settings.reset("home.clock", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style", "home.greeting", "greeting.text",
-            "clock.glass", "greeting.glass", "clock.glassStyle", "fonts.clock", "fonts.greeting") }
+            "clock.glass", "greeting.glass", "clock.glassStyle", "clock.glassColor", "fonts.clock", "fonts.greeting") }
     }
     when (fontDialog) {
         "clock" -> FontDialog(t("Clock font", "Schrift der Uhr"), settings.fontClock, allowInherit = true, sample = "12:30", onDismiss = { fontDialog = null }) { settings.fontClock = it; fontDialog = null }
@@ -1080,8 +1092,14 @@ private fun PrivacyPage(host: SettingsHost, open: (String) -> Unit) = PageColumn
         SwitchRow(t("Fingerprinting protection", "Schutz vor Fingerprinting"), settings.fingerprinting) { settings.fingerprinting = it; changed() }
         SwitchRow(t("Remove tracking from links", "Tracking aus Links entfernen"), settings.stripParams, t("For example utm_source and fbclid", "Zum Beispiel utm_source und fbclid")) { settings.stripParams = it; changed() }
     }
-    Note(t("Rejecting cookie banners exists only on the computer: Firefox for Android no longer offers it to apps. uBlock Origin hides many banners.",
-        "Cookie-Banner ablehnen gibt es nur am Computer: Firefox für Android bietet das Apps nicht mehr an. uBlock Origin blendet viele Banner aus."))
+    GroupTitle(t("Cookie banners", "Cookie-Banner"))
+    Panel {
+        var missing by remember { mutableStateOf(false) }
+        ActionRow(t("Hide cookie banners with uBlock", "Cookie-Banner mit uBlock ausblenden")) { host.openUBlockLists { ok -> missing = !ok } }
+        if (missing) { Line(); JumpRow(t("uBlock Origin is off", "uBlock Origin ist aus"), t("Turn it on first", "Zuerst einschalten")) { open("extensions") } }
+    }
+    Note(t("Opens uBlock's filter lists. Under “Cookie notices” tick all lists and tap “Apply changes”. Banners are then hidden on most sites. On Android the engine can no longer reject them itself.",
+        "Öffnet die Filterlisten von uBlock. Bei „Cookie notices“ alle Listen anhaken und „Apply changes“ tippen. Danach sind die Banner auf den meisten Seiten weg. Selbst ablehnen kann die Engine auf Android nicht mehr."))
     GroupTitle(t("Ad blocker", "Werbeblocker"))
     Panel { JumpRow("uBlock Origin", t("Privacy & Security → Extensions", "Datenschutz & Sicherheit → Erweiterungen")) { open("extensions") } }
     GroupTitle(t("Clear now", "Jetzt löschen"))

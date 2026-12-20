@@ -54,7 +54,7 @@ private val THEME_KEYS = listOf(
     "home.layout", "home.place.clock", "home.place.greeting", "home.place.search", "home.place.shortcuts", "home.place.bookmarks", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style",
     "search.style", "tiles.style", "tiles.shape", "tiles.size", "tiles.perRow", "tiles.labels", "tiles.glass", "bookmarks.labels",
     "wallpaper.dim", "wallpaper.blur",
-    "fonts.ui", "fonts.clock", "fonts.greeting", "clock.glass", "greeting.glass", "clock.glassStyle",
+    "fonts.ui", "fonts.clock", "fonts.greeting", "clock.glass", "greeting.glass", "clock.glassStyle", "clock.glassColor",
 )
 
 /** Eine eigene, hochgeladene Schrift (Datei in filesDir/fonts/<id>) */
@@ -153,6 +153,8 @@ class Settings(context: Context) {
     var clockGlass by bool("clock.glass", true)
     var greetingGlass by bool("greeting.glass", false)
     var glassStyle by str("clock.glassStyle", "frost")
+    /** Farbe des Milchglases als #rrggbb, leer = weiss */
+    var glassColor by str("clock.glassColor", "")
 
     // Neuer Tab: Uhr & Begrüssung
     var showClock by bool("home.clock", true)

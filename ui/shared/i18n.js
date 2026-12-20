@@ -852,6 +852,8 @@
     "Serif (Lora)": "Serif (Lora)",
     "Mono (JetBrains)": "Mono (JetBrains)",
     "Glass style": "Glas-Stil",
+    "Glass color": "Glasfarbe",
+    "Frosted glass only. Clock and greeting": "Nur beim Milchglas. Uhr und Begrüssung",
     "Frosted": "Milchglas",
     "Clear": "Klar",
     "My theme": "Mein Theme",

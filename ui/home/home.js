@@ -417,6 +417,7 @@
     if (token !== renderToken) return; // inzwischen schon wieder geändert
     css('--wallpaper', wallpaper);
 
+    css('--lg-tint', t.clock.glassColor ? theme.hexToRgb(t.clock.glassColor) : '255, 255, 255');
     setGlass(els.clock, t.clock.glass, t.clock.glassStyle);
     setGlass(els.greeting, t.greeting.glass, t.clock.glassStyle);
     // Schrift/Grösse kann sich geändert haben → Glass-Filter neu berechnen
