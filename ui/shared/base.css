@@ -15,6 +15,14 @@
 @font-face { font-family: "Prism Rounded"; font-weight: 700; font-display: swap;
   src: local("SF Pro Rounded Bold"), url("../assets/fonts/SF-Pro-Rounded-Bold.otf") format("opentype"); }
 
+/* Fünf eingebaute Schriften (SIL OFL, siehe ../fonts/OFL.txt). Variabel: jede Strichstärke.
+   Dieselben Regeln stehen in chrome/prism-ui.css für die Browserleisten. */
+@font-face { font-family: "Prism Nunito"; font-weight: 200 1000; font-display: swap; src: url("../fonts/prism-rounded.ttf") format("truetype"); }
+@font-face { font-family: "Prism Inter"; font-weight: 100 900; font-display: swap; src: url("../fonts/prism-clean.ttf") format("truetype"); }
+@font-face { font-family: "Prism Oswald"; font-weight: 200 700; font-display: swap; src: url("../fonts/prism-tall.ttf") format("truetype"); }
+@font-face { font-family: "Prism Lora"; font-weight: 400 700; font-display: swap; src: url("../fonts/prism-serif.ttf") format("truetype"); }
+@font-face { font-family: "Prism JetBrains Mono"; font-weight: 100 800; font-display: swap; src: url("../fonts/prism-mono.ttf") format("truetype"); }
+
 :root {
   /* Fallbacks, bis theme.js die echten Werte setzt */
   --prism-accent: #8b9dff;
@@ -155,6 +163,27 @@ button {
   color: #fff;
   filter: var(--lg-rim, none);
   mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0.3) 70%, rgba(0, 0, 0, 0.8) 100%);
+}
+
+/* Milchglas (data-lg="frost", Standard): weich durchscheinendes Wallpaper, milchiger Verlauf,
+   matter Glanz und eine Kante, die oben links hell und unten rechts schwach leuchtet. */
+.lg[data-lg="frost"] { filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.22)); }
+.lg[data-lg="frost"] .lg__depth { color: rgba(0, 0, 0, 0.18); transform: translateY(0.02em); filter: blur(0.05em); }
+.lg[data-lg="frost"] .lg__refract {
+  background-position: center 42%;
+  filter: var(--lg-frost, none) saturate(1.25);
+  opacity: 0.92;
+}
+.lg[data-lg="frost"] .lg__bevel {
+  background: linear-gradient(180deg, rgba(var(--lg-tint, 255, 255, 255), 0.5) 0%, rgba(var(--lg-tint, 255, 255, 255), 0.3) 45%, rgba(var(--lg-tint, 255, 255, 255), 0.16) 100%);
+  background-clip: text;
+  color: transparent;
+  filter: var(--lg-sheen, none);
+}
+.lg[data-lg="frost"] .lg__rim {
+  color: rgb(var(--lg-tint, 255, 255, 255));
+  mask-image: linear-gradient(140deg, #000 0%, rgba(0, 0, 0, 0.55) 30%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.6) 100%);
+  opacity: 0.9;
 }
 
 /* Hairline-Figur: füllt die Breite ihres Elements, Seitenverhältnis 5:4 */

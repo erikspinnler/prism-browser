@@ -21,6 +21,36 @@
   } catch (e) {
     /* Vorschau ausserhalb von Prism: keine Chronik verfügbar */
   }
+  let FormHistory = null; // gespeicherte Suchbegriffe („Letzte Suchanfragen“ in der Adressleiste)
+  try {
+    ({ FormHistory } = ChromeUtils.importESModule('resource://gre/modules/FormHistory.sys.mjs'));
+  } catch (e) { /* Vorschau */ }
+
+  /** Dieselbe Seite in allen Schreibweisen: http/https, mit/ohne www., mit/ohne / am Ende.
+      So verschwinden auch versteckte Weiterleitungen (z. B. eingetipptes http://fortnite.gg). */
+  function variants(url) {
+    const out = new Set([url]);
+    try {
+      const u = new URL(url);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return [...out];
+      const hosts = [u.host, u.host.startsWith('www.') ? u.host.slice(4) : 'www.' + u.host];
+      const rest = u.search + u.hash;
+      const paths = [u.pathname + rest, u.pathname.endsWith('/') ? u.pathname.slice(0, -1) + rest : u.pathname + '/' + rest];
+      for (const proto of ['http:', 'https:']) for (const host of hosts) for (const path of paths) out.add(`${proto}//${host}${path}`);
+    } catch (e) { /* keine gültige Adresse */ }
+    return [...out];
+  }
+
+  /** Eine Seite ganz vergessen: alle Schreibweisen und, bei einer Suchergebnisseite, auch den Suchbegriff */
+  async function forget(url) {
+    try { await PlacesUtils.history.remove(variants(url)); } catch (e) { await PlacesUtils.history.remove(url); }
+    try {
+      const found = Services.search.parseSubmissionURL(url);
+      if (found && found.engine && found.terms && FormHistory) {
+        await FormHistory.update({ op: 'remove', fieldname: 'searchbar-history', value: found.terms });
+      }
+    } catch (e) { /* keine Suchseite */ }
+  }
 
   function h(tag, props = {}, ...children) {
     const el = document.createElement(tag);
@@ -95,7 +125,7 @@
       onClick: async (e) => {
         e.preventDefault();
         e.stopPropagation();
-        await PlacesUtils.history.remove(visit.url);
+        await forget(visit.url);
         render();
       },
     }, removeIcon());
@@ -136,6 +166,7 @@
   document.getElementById('clear').addEventListener('click', async () => {
     if (!PlacesUtils) return;
     await PlacesUtils.history.clear();
+    if (FormHistory) await FormHistory.update({ op: 'remove', fieldname: 'searchbar-history' }).catch(() => {});
     render();
     toast(tr('History cleared'));
   });

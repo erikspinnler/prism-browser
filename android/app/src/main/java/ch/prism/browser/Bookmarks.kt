@@ -49,6 +49,10 @@ class Bookmarks(context: Context) {
 
     fun byUrl(url: String): BNode? = all().firstOrNull { it.url == url }
 
+    /** Für Vorschläge in der Adressleiste: Lesezeichen, deren Name oder Adresse den Text enthält */
+    fun search(q: String, limit: Int = 4): List<BNode> =
+        all().filter { it.url != null && (it.title.contains(q, true) || it.url.contains(q, true)) }.take(limit).toList()
+
     /** Für den Stern im Menü: setzt oder entfernt ein Lesezeichen. Gibt true zurück, wenn es jetzt eins ist. */
     fun toggle(url: String, title: String): Boolean {
         val existing = byUrl(url)
@@ -158,6 +162,16 @@ class Bookmarks(context: Context) {
             tmp.writeText(JSONArray(root.children!!.map(::toJson)).toString())
             tmp.renameTo(file)
         } catch (e: Exception) { /* Speicher voll o. Ä.: im Speicher bleibt alles */ }
+    }
+
+    /** Für die Sicherung: alle Lesezeichen als JSON */
+    fun exportJson(): JSONArray = JSONArray(root.children!!.map(::toJson))
+
+    /** Aus einer Sicherung: ersetzt alle Lesezeichen */
+    fun importJson(a: JSONArray) {
+        root.children!!.clear()
+        root.children.addAll((0 until a.length()).map { fromJson(a.getJSONObject(it)) })
+        changed()
     }
 
     private fun load() {
