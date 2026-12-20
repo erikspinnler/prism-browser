@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
@@ -413,44 +414,57 @@ class MainActivity : ComponentActivity(), SettingsHost {
                     modifier = Modifier.fillMaxSize().let { if (settings.wallpaperBlur > 0) it.blur(settings.wallpaperBlur.dp) else it })
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.wallpaperDim.coerceIn(0f, 0.9f))))
             }
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = when (settings.position) {
-                    "top" -> Arrangement.Top
-                    "bottom" -> Arrangement.Bottom
-                    else -> Arrangement.Center
-                },
-            ) {
-                if (settings.position == "top") Spacer(Modifier.height(32.dp))
-                for (id in settings.order) {
-                    when (id) {
-                        "clock" -> if (settings.showClock) {
-                            Text(clockText(now), color = C.text, fontSize = settings.clockSize.coerceIn(32, 120).sp, fontWeight = clockWeight(),
-                                letterSpacing = (-settings.clockSize / 32f).sp, maxLines = 1)
-                            if (settings.showDate) Text(
-                                DateFormat.getDateInstance(if (settings.dateStyle == "short") DateFormat.MEDIUM else DateFormat.FULL).format(now),
-                                color = C.muted, fontSize = 14.sp)
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        "greeting" -> if (settings.showGreeting) {
-                            Text(greeting, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(24.dp))
-                        }
-                        "search" -> if (settings.showSearch) {
-                            SearchField(onSubmit)
-                            Spacer(Modifier.height(24.dp))
-                        }
-                        "shortcuts" -> if (settings.showShortcuts && settings.shortcuts.isNotEmpty()) {
-                            Tiles(settings.shortcuts.map { s -> TileData(s.name, s.url, false) { onSubmit(s.url) } }, settings.tilesLabels)
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        "bookmarks" -> if (homeBookmarks.isNotEmpty()) {
-                            Tiles(homeBookmarks.map { n -> TileData(n.title, n.url, n.isFolder) { if (n.isFolder) onFolder(n) else n.url?.let(onSubmit) ?: Unit } }, settings.bookmarkLabels)
-                            Spacer(Modifier.height(16.dp))
-                        }
+            // 9 Stellen wie am PC: drei Bänder (oben, Mitte, unten), darin links / Mitte / rechts.
+            // Mehrere Elemente an derselben Stelle werden in fester Reihenfolge gestapelt.
+            val place = settings.placement()
+            @Composable
+            fun Element(id: String) {
+                when (id) {
+                    "clock" -> if (settings.showClock) {
+                        Text(clockText(now), color = C.text, fontSize = settings.clockSize.coerceIn(32, 120).sp, fontWeight = clockWeight(),
+                            letterSpacing = (-settings.clockSize / 32f).sp, maxLines = 1)
+                        if (settings.showDate) Text(
+                            DateFormat.getDateInstance(if (settings.dateStyle == "short") DateFormat.MEDIUM else DateFormat.FULL).format(now),
+                            color = C.muted, fontSize = 14.sp)
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    "greeting" -> if (settings.showGreeting) {
+                        Text(greeting, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(20.dp))
+                    }
+                    "search" -> if (settings.showSearch) {
+                        SearchField(onSubmit)
+                        Spacer(Modifier.height(20.dp))
+                    }
+                    "shortcuts" -> if (settings.showShortcuts && settings.shortcuts.isNotEmpty()) {
+                        Tiles(settings.shortcuts.map { s -> TileData(s.name, s.url, false) { onSubmit(s.url) } }, settings.tilesLabels)
+                        Spacer(Modifier.height(16.dp))
+                    }
+                    "bookmarks" -> if (homeBookmarks.isNotEmpty()) {
+                        Tiles(homeBookmarks.map { n -> TileData(n.title, n.url, n.isFolder) { if (n.isFolder) onFolder(n) else n.url?.let(onSubmit) ?: Unit } }, settings.bookmarkLabels)
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
+            }
+            @Composable
+            fun Band(row: Char) {
+                for (col in listOf('l', 'c', 'r')) {
+                    val here = HOME_ELEMENTS.filter { place[it] == "$row$col" }
+                    if (here.isEmpty()) continue
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        horizontalAlignment = when (col) { 'l' -> Alignment.Start; 'r' -> Alignment.End; else -> Alignment.CenterHorizontally },
+                    ) { here.forEach { Element(it) } }
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minHeight).padding(horizontal = 24.dp, vertical = 32.dp),
+            ) {
+                Band('t')
+                Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+                Band('m')
+                Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+                Band('b')
             }
         }
     }
@@ -487,6 +501,22 @@ class MainActivity : ComponentActivity(), SettingsHost {
         val size = when (settings.tilesSize) { "s" -> 44; "l" -> 64; else -> 52 }
         val shape = tileShape(size)
         val fill = if (settings.tilesGlass) C.glass else C.surface
+        if (settings.tilesStyle == "dock") {
+            // Dock: eine Reihe in einer Glasleiste, ohne Namen (Ordner zeigen ihn trotzdem nicht, das Symbol reicht)
+            val dock = RoundedCornerShape((size / 2 + 10).dp)
+            Row(
+                Modifier.clip(dock).background(fill).border(1.dp, C.hairline, dock).horizontalScroll(rememberScrollState()).padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                tiles.forEach { tile ->
+                    Box(Modifier.size(size.dp).clip(shape).background(C.text.copy(alpha = 0.06f)).clickable(onClick = tile.onClick), contentAlignment = Alignment.Center) {
+                        if (tile.isFolder) PrismIcon(Icon.Folder, C.text, size = (size * 0.45f).dp)
+                        else Text(tile.name.take(1).uppercase(), color = C.text, fontSize = (size * 0.38f).sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+            return
+        }
         if (settings.tilesStyle == "list") {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(C.radius.dp)).background(fill).border(1.dp, C.hairline, RoundedCornerShape(C.radius.dp))) {
                 tiles.forEachIndexed { i, tile ->
@@ -532,20 +562,22 @@ class MainActivity : ComponentActivity(), SettingsHost {
         val stack = remember { mutableStateListOf(start) }
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val node = stack.last()
+        var renaming by remember { mutableStateOf<BNode?>(null) }
+        var deleting by remember { mutableStateOf<BNode?>(null) }
         ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (stack.size > 1) Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { stack.removeAt(stack.lastIndex) }, contentAlignment = Alignment.Center) { PrismIcon(Icon.Back, C.text, size = 20.dp) }
                 Text(if (node.id == "root") t("Bookmarks", "Lesezeichen") else node.title, color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             }
-            val kids = node.children.orEmpty()
+            val kids = node.children.orEmpty().toList()
             if (kids.isEmpty()) Text(t("This folder is empty", "Dieser Ordner ist leer"), color = C.muted, modifier = Modifier.padding(20.dp))
             LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                itemsIndexed(kids) { _, c ->
+                itemsIndexed(kids, key = { _, c -> c.id }) { _, c ->
                     Row(
                         Modifier.fillMaxWidth().clickable {
                             if (c.isFolder) stack.add(c) else { browser.tab?.let { browser.load(it, c.url!!) }; onClose() }
-                        }.padding(horizontal = 20.dp, vertical = 10.dp),
+                        }.padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(32.dp).background(C.hairline, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -557,9 +589,37 @@ class MainActivity : ComponentActivity(), SettingsHost {
                             Text(if (c.isFolder) t("${c.children?.size ?: 0} items", "${c.children?.size ?: 0} Einträge") else display(c.url ?: ""),
                                 color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                        // Bearbeiten direkt hier, nicht nur in den Einstellungen
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { menu = true }, contentAlignment = Alignment.Center) {
+                                PrismIcon(Icon.More, C.muted, size = 20.dp)
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = C.surface) {
+                                DropdownMenuItem(text = { Text(t("Rename", "Umbenennen"), color = C.text) }, onClick = { menu = false; renaming = c })
+                                DropdownMenuItem(text = { Text(t("Delete", "Löschen"), color = C.text) }, onClick = {
+                                    menu = false
+                                    if (c.isFolder && !c.children.isNullOrEmpty()) deleting = c else bookmarks.remove(c.id)
+                                })
+                            }
+                        }
                     }
                 }
             }
+        }
+        renaming?.let { n ->
+            TextDialog(t("Rename", "Umbenennen"), listOf(t("Name", "Name") to n.title), onDismiss = { renaming = null }) { (name) ->
+                if (name.isNotBlank()) bookmarks.rename(n.id, name.take(120))
+                renaming = null
+            }
+        }
+        deleting?.let { n ->
+            AlertDialog(
+                onDismissRequest = { deleting = null }, containerColor = C.surface,
+                title = { Text(t("Delete folder „${n.title}“ with ${n.children?.size ?: 0} items?", "Ordner „${n.title}“ mit ${n.children?.size ?: 0} Einträgen löschen?"), color = C.text) },
+                confirmButton = { TextButton(onClick = { deleting = null; bookmarks.remove(n.id) }) { Text(t("Delete", "Löschen"), color = C.accent) } },
+                dismissButton = { TextButton(onClick = { deleting = null }) { Text(t("Cancel", "Abbrechen"), color = C.muted) } },
+            )
         }
     }
 
@@ -764,18 +824,40 @@ class MainActivity : ComponentActivity(), SettingsHost {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun HistorySheet(onClose: () -> Unit) {
-        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface) {
-            Text(t("History", "Verlauf"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            if (browser.history.isEmpty()) Text(t("Nothing yet. History is only kept until Prism closes.", "Noch leer. Der Verlauf bleibt nur, bis Prism geschlossen wird."), color = C.muted, modifier = Modifier.padding(20.dp))
+        var confirmClear by remember { mutableStateOf(false) }
+        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t("History", "Verlauf"), color = C.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                if (browser.history.isNotEmpty()) TextButton(onClick = { confirmClear = true }) { Text(t("Clear all", "Alles löschen"), color = C.accent) }
+            }
+            if (browser.history.isEmpty()) Text(
+                if (settings.keepHistory) t("Nothing yet.", "Noch leer.")
+                else t("Nothing yet. History is cleared when Prism closes.", "Noch leer. Der Verlauf wird gelöscht, wenn Prism geschlossen wird."),
+                color = C.muted, modifier = Modifier.padding(20.dp))
             LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-                itemsIndexed(browser.history) { _, v ->
-                    Column(Modifier.fillMaxWidth().clickable { browser.tab?.let { browser.load(it, v.url) }; onClose() }.padding(horizontal = 20.dp, vertical = 10.dp)) {
-                        Text(v.title, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(display(v.url), color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                itemsIndexed(browser.history.toList()) { _, v ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { browser.tab?.let { browser.load(it, v.url) }; onClose() }.padding(start = 20.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(v.title, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(display(v.url), color = C.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { browser.removeHistory(v) }, contentAlignment = Alignment.Center) {
+                            PrismIcon(Icon.Close, C.muted, size = 16.dp)
+                        }
                     }
                 }
             }
         }
+        if (confirmClear) AlertDialog(
+            onDismissRequest = { confirmClear = false }, containerColor = C.surface,
+            title = { Text(t("Clear the whole history?", "Den ganzen Verlauf löschen?"), color = C.text) },
+            text = { Text(t("${browser.history.size} pages. This can't be undone.", "${browser.history.size} Seiten. Das lässt sich nicht rückgängig machen."), color = C.muted) },
+            confirmButton = { TextButton(onClick = { confirmClear = false; browser.clearHistory() }) { Text(t("Clear all", "Alles löschen"), color = C.accent) } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(t("Cancel", "Abbrechen"), color = C.muted) } },
+        )
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -842,7 +924,11 @@ class MainActivity : ComponentActivity(), SettingsHost {
                     MenuDivider()
                     MenuItem(Icon.Settings, t("Settings", "Einstellungen"), onClick = onSettings)
                 }
-                Text("Prism ${versionName()}", color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PrismFigure(Modifier.width(40.dp), interactive = false, stroke = 0.9.dp, crop = true)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Prism ${versionName()}", color = C.muted, fontSize = 12.sp)
+                }
             }
         }
     }

@@ -33,13 +33,25 @@ val DOH_PROVIDERS = listOf(
     Triple("nextdns", "NextDNS", "https://firefox.dns.nextdns.io/"),
 )
 
-/** Elemente der Startseite (Reihenfolge frei wählbar, wie „Anordnung“ am PC) */
+/** Elemente der Startseite, in der Reihenfolge, in der sie an derselben Stelle gestapelt werden */
 val HOME_ELEMENTS = listOf("clock", "greeting", "search", "shortcuts", "bookmarks")
+
+/** Die 9 Stellen der Startseite wie am PC (ui/shared/theme.js SLOTS): oben/Mitte/unten × links/Mitte/rechts */
+val HOME_SLOTS = listOf("tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br")
+
+/** Aufbauten wie am PC (theme.js LAYOUTS): Stelle je Element + wie die Kacheln aussehen */
+val HOME_LAYOUTS: Map<String, Map<String, String>> = mapOf(
+    "center" to mapOf("clock" to "mc", "greeting" to "mc", "search" to "mc", "shortcuts" to "mc", "bookmarks" to "mc", "style" to "grid"),
+    "split" to mapOf("clock" to "bl", "greeting" to "bl", "search" to "tr", "shortcuts" to "mr", "bookmarks" to "mr", "style" to "list"),
+    "top" to mapOf("clock" to "tl", "greeting" to "tl", "search" to "mc", "shortcuts" to "mc", "bookmarks" to "mc", "style" to "grid"),
+    "dock" to mapOf("clock" to "mc", "greeting" to "mc", "search" to "mc", "shortcuts" to "bc", "bookmarks" to "bc", "style" to "dock"),
+    "minimal" to mapOf("clock" to "tl", "greeting" to "tl", "search" to "mc", "shortcuts" to "mc", "bookmarks" to "mc", "style" to "grid"),
+)
 
 /** Werte, die zu einem Theme gehören (werden in „Meine Themes“ gespeichert) */
 private val THEME_KEYS = listOf(
     "theme", "accent", "glass.opacity", "radius", "glow", "bar.position",
-    "home.position", "home.order", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style",
+    "home.layout", "home.place.clock", "home.place.greeting", "home.place.search", "home.place.shortcuts", "home.place.bookmarks", "clock.format", "clock.seconds", "clock.size", "clock.weight", "home.date", "date.style",
     "search.style", "tiles.style", "tiles.shape", "tiles.size", "tiles.perRow", "tiles.labels", "tiles.glass", "bookmarks.labels",
     "wallpaper.dim", "wallpaper.blur",
 )
@@ -105,8 +117,9 @@ class Settings(context: Context) {
     var tabsStyle by str("tabs.style", "list") // list | grid
 
     // Neuer Tab: Anordnung
-    var position by str("home.position", "center") // top | center | bottom
-    private var orderRaw by str("home.order", HOME_ELEMENTS.joinToString(","))
+    /** Aufbau (center | split | top | dock | minimal), eigene Stellen gehen vor */
+    var homeLayout by str("home.layout", "center")
+    private val placePrefs = HOME_ELEMENTS.associateWith { str("home.place.$it", "") }
 
     // Neuer Tab: Hintergrund
     /** Pfad zum eigenen Bild in filesDir, leer = Farbverlauf des Themes */
@@ -134,7 +147,7 @@ class Settings(context: Context) {
 
     // Neuer Tab: Kacheln
     var showShortcuts by bool("home.shortcuts", true)
-    var tilesStyle by str("tiles.style", "grid") // grid | list
+    var tilesStyle by str("tiles.style", "grid") // grid | list | dock
     var tilesShape by str("tiles.shape", "rounded") // rounded | circle | square
     var tilesSize by str("tiles.size", "m") // s | m | l
     /** Kacheln pro Reihe, 0 = so viele wie Platz haben */
@@ -215,9 +228,20 @@ class Settings(context: Context) {
 
     /* ---------- Listen ---------- */
 
-    var order: List<String>
-        get() = orderRaw.split(',').filter { it in HOME_ELEMENTS }.let { it + HOME_ELEMENTS.filterNot(it::contains) }
-        set(value) { orderRaw = value.joinToString(",") }
+    /** Endgültige Stelle je Element: eigene Stelle, sonst die des Aufbaus (wie theme.js placement) */
+    fun placement(): Map<String, String> {
+        val base = HOME_LAYOUTS[homeLayout] ?: HOME_LAYOUTS.getValue("center")
+        return HOME_ELEMENTS.associateWith { id -> placePrefs.getValue(id).get().takeIf { it in HOME_SLOTS } ?: base.getValue(id) }
+    }
+
+    fun setPlace(id: String, slot: String) { placePrefs[id]?.set(slot) }
+
+    /** Aufbau wählen: setzt alle Stellen und die Kachel-Darstellung zurück */
+    fun applyLayout(layout: String) {
+        homeLayout = layout
+        placePrefs.values.forEach { it.set("") }
+        tilesStyle = HOME_LAYOUTS[layout]?.get("style") ?: "grid"
+    }
 
     var shortcuts: List<Shortcut>
         get() = try {
@@ -312,6 +336,14 @@ class Settings(context: Context) {
     }
 
     init {
+        // Testversion hatte nur Position oben/Mitte/unten: auf die 9 Stellen übertragen
+        if (!sp.contains("home.layout") && sp.contains("home.position")) {
+            when (sp.getString("home.position", "center")) {
+                "top" -> HOME_ELEMENTS.forEach { setPlace(it, "tc") }
+                "bottom" -> HOME_ELEMENTS.forEach { setPlace(it, "bc") }
+            }
+            homeLayout = "center"
+        }
         // 0.9.4 hatte „beim Schliessen löschen“ statt „behalten“: alte Werte übernehmen
         if (!sp.contains("keep.cookies") && sp.contains("privacy.clearCookies")) {
             keepCookies = !sp.getBoolean("privacy.clearCookies", false)

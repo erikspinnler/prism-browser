@@ -201,6 +201,12 @@ class Browser(private val context: Context) {
         } catch (e: Exception) { }
     }
 
+    /** Einen Eintrag aus dem Verlauf entfernen (Verlauf im Menü, ✕) */
+    fun removeHistory(visit: Visit) {
+        history.remove(visit)
+        if (history.isEmpty()) historyFile.delete() else saveHistory()
+    }
+
     fun clearHistory() {
         history.clear()
         historyFile.delete()

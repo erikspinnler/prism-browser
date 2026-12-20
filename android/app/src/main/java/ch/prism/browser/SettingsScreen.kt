@@ -16,7 +16,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -53,7 +61,7 @@ private fun sections() = listOf(
     Section("themes", t("Appearance", "Aussehen"), "Themes", t("Presets and your own themes", "Vorlagen und eigene Themes"), Icon.Star),
     Section("look", t("Appearance", "Aussehen"), t("Colors & Glass", "Farben & Glas"), t("Accent color, glass, corners, glow", "Akzentfarbe, Glas, Ecken, Leuchten"), Icon.Desktop),
     Section("tabs", t("Appearance", "Aussehen"), t("Tabs & Toolbars", "Tabs & Leisten"), t("Address bar top or bottom, tab overview", "Adressleiste oben oder unten, Tab-Übersicht"), Icon.Plus),
-    Section("arrange", t("New tab", "Neuer Tab"), t("Arrangement", "Anordnung"), t("Position and order of the elements", "Position und Reihenfolge der Elemente"), Icon.Down),
+    Section("arrange", t("New tab", "Neuer Tab"), t("Arrangement", "Anordnung"), t("Drag clock, greeting, search, shortcuts and bookmarks into place", "Uhr, Gruss, Suche, Kacheln und Lesezeichen an ihren Platz ziehen"), Icon.Down),
     Section("background", t("New tab", "Neuer Tab"), t("Background", "Hintergrund"), t("Your own picture, dim, blur", "Eigenes Bild, abdunkeln, Unschärfe"), Icon.Home),
     Section("clock", t("New tab", "Neuer Tab"), t("Clock & Greeting", "Uhr & Begrüssung"), t("Format, seconds, size, date, greeting", "Format, Sekunden, Grösse, Datum, Begrüssung"), Icon.History),
     Section("searchbar", t("New tab", "Neuer Tab"), t("Search Field", "Suchfeld"), t("Show, style, placeholder", "Anzeigen, Stil, Platzhalter"), Icon.Search),
@@ -438,32 +446,142 @@ private fun elementPage(id: String) = when (id) {
     else -> "bookmarks"
 }
 
+private fun chipName(id: String) = when (id) {
+    "clock" -> t("Clock", "Uhr")
+    "greeting" -> t("Greeting", "Gruss")
+    "search" -> t("Search", "Suche")
+    "shortcuts" -> t("Shortcuts", "Kacheln")
+    else -> t("Bookmarks", "Lesezeichen")
+}
+
+private fun slotName(slot: String) = when (slot) {
+    "tl" -> t("Top left", "Oben links"); "tc" -> t("Top center", "Oben Mitte"); "tr" -> t("Top right", "Oben rechts")
+    "ml" -> t("Middle left", "Mitte links"); "mc" -> t("Center", "Mitte"); "mr" -> t("Middle right", "Mitte rechts")
+    "bl" -> t("Bottom left", "Unten links"); "bc" -> t("Bottom center", "Unten Mitte"); else -> t("Bottom right", "Unten rechts")
+}
+
+/**
+ * Die Startseite als Hochformat-Rahmen mit 9 Stellen, wie „Ins Raster ziehen“ am PC (settings.js renderArrange).
+ * Ziehen mit dem Finger verschiebt ein Element, Antippen öffnet die Liste der Stellen.
+ */
 @Composable
-private fun ArrangePage(open: (String) -> Unit) = PageColumn {
-    GroupTitle(t("Position", "Position"))
-    Panel {
-        ChoiceRow(null, listOf("top" to t("Top", "Oben"), "center" to t("Center", "Mitte"), "bottom" to t("Bottom", "Unten")), settings.position) { settings.position = it }
+private fun ArrangeBoard() {
+    val place = settings.placement()
+    var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var over by remember { mutableStateOf<String?>(null) }
+    var ghost by remember { mutableStateOf<Pair<String, Offset>?>(null) }
+    val shape = RoundedCornerShape(20.dp)
+
+    fun slotAt(p: Offset): String? {
+        val f = frame ?: return null
+        if (p.x < 0 || p.y < 0 || p.x > f.size.width || p.y > f.size.height) return null
+        val col = (p.x / (f.size.width / 3f)).toInt().coerceIn(0, 2)
+        val row = (p.y / (f.size.height / 3f)).toInt().coerceIn(0, 2)
+        return HOME_SLOTS[row * 3 + col]
     }
-    GroupTitle(t("Order", "Reihenfolge"))
-    Panel {
-        val order = settings.order
-        order.forEachIndexed { i, id ->
-            val shown = elementShown(id)
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${i + 1}", color = C.muted, fontSize = 13.sp, modifier = Modifier.width(24.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(elementName(id), color = if (shown) C.text else C.muted, fontSize = 15.sp)
-                    if (!shown) Text(t("Hidden", "Ausgeblendet"), color = C.muted, fontSize = 12.sp)
+
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+        val w = if (maxWidth < 260.dp) maxWidth else 260.dp
+        Box(Modifier.width(w).aspectRatio(9f / 16f).clip(shape).themeBackdrop(currentTheme()).border(1.dp, C.hairline, shape).onGloballyPositioned { frame = it }) {
+            Column(Modifier.fillMaxSize().padding(4.dp)) {
+                for (r in "tmb") Row(Modifier.weight(1f).fillMaxWidth()) {
+                    for (c in "lcr") {
+                        val slot = "$r$c"
+                        val lit = over == slot
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight().padding(2.dp).clip(RoundedCornerShape(12.dp))
+                                .background(if (lit) C.accent.copy(alpha = 0.18f) else C.text.copy(alpha = 0.03f))
+                                .border(1.dp, if (lit) C.accent else C.hairline, RoundedCornerShape(12.dp)),
+                            contentAlignment = when (c) { 'l' -> Alignment.CenterStart; 'r' -> Alignment.CenterEnd; else -> Alignment.Center },
+                        ) {
+                            Column(
+                                Modifier.padding(3.dp),
+                                horizontalAlignment = when (c) { 'l' -> Alignment.Start; 'r' -> Alignment.End; else -> Alignment.CenterHorizontally },
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                HOME_ELEMENTS.filter { place[it] == slot }.forEach { id ->
+                                    ArrangeChip(id, dragging = ghost?.first == id,
+                                        onDrag = { start, d -> ghost = id to (start + d); over = slotAt(start + d + Offset(0f, 0f)) },
+                                        onDrop = { start, d ->
+                                            val target = slotAt(start + d)
+                                            if (target != null && target != place[id]) settings.setPlace(id, target)
+                                            ghost = null; over = null
+                                        },
+                                        frame = { frame })
+                                }
+                            }
+                        }
+                    }
                 }
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable(enabled = i > 0) { settings.order = order.toMutableList().apply { add(i - 1, removeAt(i)) } }, contentAlignment = Alignment.Center) {
-                    PrismIcon(Icon.Up, if (i > 0) C.text else C.hairline, size = 20.dp)
-                }
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable(enabled = i < order.lastIndex) { settings.order = order.toMutableList().apply { add(i + 1, removeAt(i)) } }, contentAlignment = Alignment.Center) {
-                    PrismIcon(Icon.Down, if (i < order.lastIndex) C.text else C.hairline, size = 20.dp)
-                }
+            }
+            // Das gezogene Element schwebt über allen Stellen
+            ghost?.let { (id, pos) ->
+                val d = LocalDensity.current
+                Text(chipName(id), color = C.base, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                    modifier = Modifier.offset { IntOffset(pos.x.roundToInt() - with(d) { 28.dp.roundToPx() }, pos.y.roundToInt() - with(d) { 12.dp.roundToPx() }) }
+                        .clip(RoundedCornerShape(8.dp)).background(C.accent).padding(horizontal = 8.dp, vertical = 5.dp))
             }
         }
     }
+}
+
+/** Ein Element im Rahmen: Mitte des Elements (im Rahmen) + Verschiebung gehen an die Tafel */
+@Composable
+private fun ArrangeChip(id: String, dragging: Boolean, onDrag: (Offset, Offset) -> Unit, onDrop: (Offset, Offset) -> Unit, frame: () -> LayoutCoordinates?) {
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var moved by remember { mutableStateOf(Offset.Zero) }
+    var menu by remember { mutableStateOf(false) }
+    val shown = elementShown(id)
+    fun center(): Offset {
+        val f = frame(); val c = coords
+        if (f == null || c == null || !c.isAttached) return Offset.Zero
+        return f.localPositionOf(c, Offset(c.size.width / 2f, c.size.height / 2f))
+    }
+    Box {
+        Text(
+            chipName(id), color = if (shown) C.text else C.muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.onGloballyPositioned { coords = it }
+                .alpha(if (dragging) 0.25f else 1f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (shown) C.surface else C.hairline)
+                .border(1.dp, C.hairline, RoundedCornerShape(8.dp))
+                .pointerInput(id) {
+                    var start = Offset.Zero
+                    detectDragGestures(
+                        onDragStart = { start = center(); moved = Offset.Zero; onDrag(start, moved) },
+                        onDragEnd = { onDrop(start, moved); moved = Offset.Zero },
+                        onDragCancel = { onDrop(Offset(-1f, -1f), Offset.Zero); moved = Offset.Zero },
+                    ) { change, amount -> change.consume(); moved += amount; onDrag(start, moved) }
+                }
+                .clickable { menu = true }
+                .padding(horizontal = 7.dp, vertical = 5.dp),
+        )
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = C.surface) {
+            Text(chipName(id) + if (shown) "" else " · " + t("hidden", "ausgeblendet"), color = C.muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+            HOME_SLOTS.forEach { slot ->
+                DropdownMenuItem(
+                    text = { Text(slotName(slot), color = if (settings.placement()[id] == slot) C.accent else C.text) },
+                    onClick = { settings.setPlace(id, slot); menu = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArrangePage(open: (String) -> Unit) = PageColumn {
+    GroupTitle(t("Drag into place", "Ins Raster ziehen"))
+    Panel { ArrangeBoard() }
+    Note(t("Drag with your finger, or tap an element to pick its place. Several elements in the same place are stacked: clock, greeting, search, shortcuts, bookmarks.",
+        "Mit dem Finger ziehen oder ein Element antippen und die Stelle wählen. Mehrere Elemente an derselben Stelle werden gestapelt: Uhr, Begrüssung, Suche, Kacheln, Lesezeichen."))
+    GroupTitle(t("Starting point", "Ausgangspunkt"))
+    Panel {
+        listOf("center" to t("Center", "Mitte"), "split" to t("Split", "Geteilt"), "top" to t("Top left", "Oben links"), "dock" to t("Dock", "Dock"), "minimal" to t("Minimal", "Minimal"))
+            .forEach { (id, label) -> RadioRow(label, settings.homeLayout == id) { settings.applyLayout(id) } }
+        Line()
+        ChoiceRow(t("Shortcuts as", "Kacheln als"), listOf("grid" to t("Grid", "Raster"), "list" to t("List", "Liste"), "dock" to t("Dock", "Dock")), settings.tilesStyle) { settings.tilesStyle = it }
+    }
+    Note(t("A starting point puts everything back to a ready-made arrangement.", "Ein Ausgangspunkt setzt alles auf eine fertige Anordnung zurück."))
     GroupTitle(t("Show or hide", "Anzeigen oder ausblenden"))
     Panel {
         listOf("clock", "search", "shortcuts", "bookmarks").forEachIndexed { i, id ->
@@ -472,7 +590,7 @@ private fun ArrangePage(open: (String) -> Unit) = PageColumn {
         }
     }
     Note(t("Each element is switched on in its own area.", "Jedes Element wird in seinem eigenen Bereich eingeschaltet."))
-    ResetButton { settings.reset("home.position", "home.order") }
+    ResetButton { settings.applyLayout("center") }
 }
 
 /* ---------- Neuer Tab: Hintergrund ---------- */
@@ -1033,6 +1151,11 @@ private fun NetworkPage(host: SettingsHost) {
 
 @Composable
 private fun AboutPage(host: SettingsHost) = PageColumn {
+    Panel {
+        PrismFigure(Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+    }
+    Note(t("A glass prism that splits one ray of light into five. Drag your finger over it to turn it.",
+        "Ein Glasprisma, das einen Lichtstrahl in fünf teilt. Fahr mit dem Finger darüber, um es zu drehen."))
     GroupTitle(t("Version", "Version"))
     Panel {
         Text("Prism ${host.versionName()}", color = C.text, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp))

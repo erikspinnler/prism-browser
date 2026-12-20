@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Prism-Zeichen: ein Prisma, links ein Strahl, rechts der FÃ¤cher (wie die Hairline-Figur) -->
+<!-- Prism-Zeichen: die Prisma-Figur von „Über Prism“ (ui/shared/prism-figure.js) in Ruhelage, für kleine Grössen mit dickeren Linien und kürzeren Strahlen -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#E8ECE9" android:strokeWidth="2.6" android:strokeLineJoin="round" android:fillColor="#0B0E0C"
-        android:pathData="M54,34 L70,66 L38,66 Z" />
-    <path android:strokeColor="#E8ECE9" android:strokeWidth="1.6" android:pathData="M30,54 L46,52" />
-    <path android:strokeColor="#5CC99A" android:strokeWidth="1.8" android:pathData="M62,54 L80,50" />
-    <path android:strokeColor="#5CC99A" android:strokeWidth="1.8" android:pathData="M62,55 L80,56" />
-    <path android:strokeColor="#5CC99A" android:strokeWidth="1.8" android:pathData="M62,56 L79,62" />
+    <group android:scaleX="0.28" android:scaleY="0.28" android:translateX="-0.6" android:translateY="10">
+        <path android:pathData="M107.6 161L109 157.5L112.9 154.6L185 118.5L190.9 116.6L197.7 115.9L204.6 116.6L210.5 118.5L282.6 154.6L286.5 157.5L287.9 161L287.9 166.2L286.5 169.6L282.6 172.5L210.5 208.6L204.6 210.5L197.7 211.2L190.9 210.5L185 208.6L112.9 172.5L109 169.6L107.6 166.2Z" android:strokeColor="#8C908D" android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#0B0E0C" />
+        <path android:pathData="M96 111.2L167.3 125.3" android:strokeColor="#C9CECA" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M151 103.7L151.7 102.5L153.2 101.5L155.4 101L225.4 91.1L227.9 91L230.2 91.4L232 92.3L233 93.4L233 145.4L232.9 146.7L215 181.9L213.9 183L212 183.8L209.6 184.2L207.1 184L205 183.3L152.8 158L151.5 156.9L151 155.7Z" android:strokeColor="#E8ECE9" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#0B0E0C" />
+        <path android:pathData="M230.8 94.4L213 129.7L212.2 130.4L211 130.9L209.4 131.2L207.8 131L206.5 130.6L154.3 105.2L153.4 104.6" android:strokeColor="#5E6360" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M218.4 149.3L307.8 205.0" android:strokeColor="#3F8A69" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M218.4 149.3L299.4 208.0" android:strokeColor="#4FAE85" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M218.4 149.3L290.5 210.9" android:strokeColor="#7FE0B6" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M218.4 149.3L281.3 213.3" android:strokeColor="#4FAE85" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path android:pathData="M218.4 149.3L271.9 215.5" android:strokeColor="#3F8A69" android:strokeWidth="3.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
 </vector>
