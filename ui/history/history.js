@@ -22,9 +22,13 @@
     /* Vorschau ausserhalb von Prism: keine Chronik verfügbar */
   }
   let FormHistory = null; // gespeicherte Suchbegriffe („Letzte Suchanfragen“ in der Adressleiste)
+  let SearchService = null; // ab Firefox 153 ein Modul, nicht mehr Services.search
   try {
     ({ FormHistory } = ChromeUtils.importESModule('resource://gre/modules/FormHistory.sys.mjs'));
-  } catch (e) { /* Vorschau */ }
+    ({ SearchService } = ChromeUtils.importESModule('moz-src:///toolkit/components/search/SearchService.sys.mjs'));
+  } catch (e) {
+    try { SearchService = Services.search; } catch (e2) { /* Vorschau */ }
+  }
 
   /** Dieselbe Seite in allen Schreibweisen: http/https, mit/ohne www., mit/ohne / am Ende.
       So verschwinden auch versteckte Weiterleitungen (z. B. eingetipptes http://fortnite.gg). */
@@ -45,8 +49,10 @@
   async function forget(url) {
     try { await PlacesUtils.history.remove(variants(url)); } catch (e) { await PlacesUtils.history.remove(url); }
     try {
-      const found = Services.search.parseSubmissionURL(url);
+      if (SearchService && SearchService.init) await SearchService.init();
+      const found = SearchService && SearchService.parseSubmissionURL(url);
       if (found && found.engine && found.terms && FormHistory) {
+        // ohne source: sonst löscht Firefox nur die Verbindung zur Suchmaschine, nicht den Begriff
         await FormHistory.update({ op: 'remove', fieldname: 'searchbar-history', value: found.terms });
       }
     } catch (e) { /* keine Suchseite */ }
