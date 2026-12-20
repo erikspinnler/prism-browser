@@ -32,7 +32,7 @@
   /** Die einzelnen Punkte. clear = true heisst: beim Beenden löschen. */
   const ITEMS = [
     { id: 'tabs', label: tr('Open tabs'), hint: tr('Your tabs reopen at the next start (addresses only).') },
-    { id: 'history', label: tr('History and download list'), hint: tr('Visited pages (☰ → History) and the download list. The files themselves always stay.') },
+    { id: 'history', label: tr('History and download list'), hint: tr('Visited pages (☰ → History, address bar suggestions) and the download list. The files themselves always stay.') },
     { id: 'searches', label: tr('Search and form history'), hint: tr('What you typed into search fields and forms is suggested next time.') },
     { id: 'cookies', label: tr('Cookies and logins'), hint: tr('Keeps you signed in on websites. Exceptions: the “Stay signed in” list.') },
     { id: 'cache', label: tr('Cache'), hint: tr('Cached images and files. Clearing saves space; sites load a little slower the first time.') },
@@ -129,9 +129,10 @@
     setBool('privacy.clearOnShutdown.siteSettings', false);
     setBool('privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3', true);
 
-    // Suchverlauf in Suchfeldern und Formularen; die Adressleiste schlägt nichts aus Chronik
-    // oder Suchverlauf vor (gesperrt in prism.cfg)
+    // Was behalten wird, soll auch nützlich sein: Vorschläge aus Chronik und Suchverlauf
+    setBool('browser.urlbar.suggest.history', !s.history);
     setBool('browser.formfill.enable', !s.searches);
+    setBool('browser.urlbar.suggest.recentsearches', !s.searches);
 
     // Tabs: features.restoreTabs in prism.theme (dort liest prism.cfg)
     const theme = readTheme();

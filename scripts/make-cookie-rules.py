@@ -1,7 +1,9 @@
-"""Erzeugt die Regeln für Prisms Cookie-Banner-Erweiterung am Handy aus der EasyList Cookie List.
+"""Erzeugt die Cookie-Banner-Regeln von Prism aus der EasyList Cookie List.
 
-  python scripts/make-cookie-rules.py            # lädt die Liste (CI-Build)
-  python scripts/make-cookie-rules.py liste.txt  # nimmt eine Datei (Test)
+  python scripts/make-cookie-rules.py                 # Handy: lädt die Liste (CI-Build)
+  python scripts/make-cookie-rules.py liste.txt       # Handy: nimmt eine Datei (Test)
+  python scripts/make-cookie-rules.py --pc ORDNER [liste.txt]
+                                                      # PC: dieselben Regeln als .mjs für PrismCookiesChild
 
 Die Liste wird nicht ins Repo eingecheckt; der Android-Build auf GitHub ruft dieses Skript vor jedem Build auf.
 Übernommen werden nur Ausblend-Regeln (##), keine Netzwerk- oder Skript-Regeln:
@@ -17,6 +19,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.environ.get("PRISM_COOKIE_OUT") or os.path.join(HERE, "..", "android", "app", "src", "main", "assets", "extensions", "cookies")
 LICENSES = os.path.join(OUT, "..", "..", "licenses")
+PC = False  # True: guarded/sites als ES-Module (export default …) statt JSON, Lizenz im selben Ordner
 SOURCES = [
     "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt",
     "https://easylist-downloads.adblockplus.org/fanboy-cookiemonster.txt",
@@ -104,6 +107,13 @@ def parse(text):
     return generic, generic_except, {d: s for d, s in sites.items() if s}
 
 
+def dump(path, data):
+    """JSON fürs Handy, beim PC dieselben Daten als ES-Modul (ChromeUtils.importESModule)."""
+    text = json.dumps(data, separators=(",", ":"))
+    with open(path + (".mjs" if PC else ".json"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"export default {text};\n" if PC else text)
+
+
 def write(generic, generic_except, sites, source_text):
     os.makedirs(os.path.join(OUT, "sites"), exist_ok=True)
     head = "/* Prism: aus der EasyList Cookie List erzeugt (scripts/make-cookie-rules.py). Lizenz: GPLv3 oder CC BY-SA 3.0 */\n"
@@ -111,14 +121,12 @@ def write(generic, generic_except, sites, source_text):
     css = head + "\n".join(f"{s}{{display:none!important}}" for s in sorted(generic)) + "\n"
     with open(os.path.join(OUT, "generic.css"), "w", encoding="utf-8", newline="\n") as f:
         f.write(css)
-    with open(os.path.join(OUT, "guarded.json"), "w", encoding="utf-8", newline="\n") as f:
-        json.dump({s: sorted(d) for s, d in sorted(generic_except.items())}, f, separators=(",", ":"))
+    dump(os.path.join(OUT, "guarded"), {s: sorted(d) for s, d in sorted(generic_except.items())})
     parts = [{} for _ in range(BUCKETS)]
     for d, sels in sites.items():
         parts[bucket(d)][d] = sorted(sels)
     for i, part in enumerate(parts):
-        with open(os.path.join(OUT, "sites", f"{i:02d}.json"), "w", encoding="utf-8", newline="\n") as f:
-            json.dump(part, f, separators=(",", ":"))
+        dump(os.path.join(OUT, "sites", f"{i:02d}"), part)
     version = next((l.split(":", 1)[1].strip() for l in source_text.splitlines() if l.startswith("! Version:")), "unbekannt")
     os.makedirs(LICENSES, exist_ok=True)
     with open(os.path.join(LICENSES, "easylist-cookie.txt"), "w", encoding="utf-8", newline="\n") as f:
@@ -132,5 +140,10 @@ def write(generic, generic_except, sites, source_text):
 
 
 if __name__ == "__main__":
-    text = open(sys.argv[1], encoding="utf-8").read() if len(sys.argv) > 1 else fetch()
+    args = sys.argv[1:]
+    if args[:1] == ["--pc"]:
+        PC = True
+        OUT = LICENSES = args[1]
+        args = args[2:]
+    text = open(args[0], encoding="utf-8").read() if args else fetch()
     write(*parse(text), text)

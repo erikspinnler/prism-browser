@@ -650,3 +650,9 @@ menupopup menu {
 #whimsy-button {
   display: none !important;
 }
+
+/* Lücke oben links vor dem ersten Tab (nur im Fenstermodus sichtbar): Prism-Logo statt leerer Fläche.
+   Nur ein Hintergrundbild, die Fläche bleibt Titelleiste (ziehen, Doppelklick = vergrössern). */
+#TabsToolbar .titlebar-spacer[type="pre-tabs"] {
+  background: url("chrome://prism/content/assets/prism-mark.svg") center / 18px 18px no-repeat;
+}

@@ -81,6 +81,14 @@ Step 'Fuege Prism-Schicht hinzu'
 Add-PrismLayer -Out $Out -Root $Root -AssetsFrom $AssetsFrom
 [IO.File]::WriteAllText((Join-Path $Out 'prism\version.txt'), "Prism Phase B`nEngine: Firefox ESR $version ($(Get-PinnedEsrTag))`nBuild $(Get-Date -Format s)")
 
+Step 'Cookie-Banner-Regeln (EasyList Cookie List)'
+# Gleiche Regeln wie am Handy, frisch geladen, nicht im Repo. Ohne Netz baut Prism ohne sie weiter
+# (PrismCookiesChild tut dann nichts, Firefox' eigener Cookie-Banner-Dienst bleibt).
+$cookieDir = Join-Path $Out 'prism\ui\cookies'   # = chrome://prism/content/cookies/
+if (Test-Path $cookieDir) { Remove-Item $cookieDir -Recurse -Force }
+python -I (Join-Path $PSScriptRoot 'make-cookie-rules.py') --pc $cookieDir
+if ($LASTEXITCODE -ne 0) { Write-Warning 'Cookie-Regeln nicht erzeugt, Prism baut ohne sie weiter' }
+
 if ($NoInstaller) { Step "Fertig: $Out\prism.exe"; return }
 
 $Iscc = Find-Iscc
