@@ -656,3 +656,9 @@ menupopup menu {
 #TabsToolbar .titlebar-spacer[type="pre-tabs"] {
   background: url("chrome://prism/content/assets/prism-mark.svg") center / 18px 18px no-repeat;
 }
+
+/* ⋯-Menü bei Treffern in der Adressleiste: nur „Aus Chronik entfernen“. „Informationen“ führt zu Mozillas
+   Hilfe über Firefox Suggest, „verwalten“ zu dessen Einstellungen. Beides gibt es in Prism nicht. */
+.urlbarView-result-menuitem:is([data-command="help"], [data-command="manage"]) {
+  display: none !important;
+}
