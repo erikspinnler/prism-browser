@@ -17,6 +17,7 @@ class PrismApp : Application() {
         settings = Settings(this)
         Fonts.init(this)
         bookmarks = Bookmarks(this)
+        Downloader.init(this)
     }
 
     companion object {
@@ -85,6 +86,22 @@ class PrismApp : Application() {
             }
         }
 
+        private const val COOKIES_ID = "cookies@prism.ch"
+        private const val COOKIES_URL = "resource://android/assets/extensions/cookies/"
+
+        /** Eingebaute Erweiterung, die Cookie-Banner ausblendet: einmal installieren, dann nach Einstellung an/aus */
+        fun cookieBanners(context: Context) {
+            val ctl = runtime(context).webExtensionController
+            ctl.ensureBuiltIn(COOKIES_URL, COOKIES_ID).accept({ ext ->
+                if (ext == null) return@accept
+                val on = settings.cookieBanners
+                if (ext.metaData.enabled != on) {
+                    if (on) ctl.enable(ext, org.mozilla.geckoview.WebExtensionController.EnableSource.APP)
+                    else ctl.disable(ext, org.mozilla.geckoview.WebExtensionController.EnableSource.APP)
+                }
+            }, { e -> android.util.Log.w("Prism", "cookie rules: $e") })
+        }
+
         /** Nach einer Änderung in den Einstellungen: gilt sofort, ohne Neustart */
         fun apply(context: Context) {
             val rt = runtime(context)
@@ -96,6 +113,7 @@ class PrismApp : Application() {
                 .setQueryParameterStrippingEnabled(s.stripParams)
             rt.settings.setLocales(locales())
             applyTo(rt.settings)
+            cookieBanners(context)
         }
     }
 }

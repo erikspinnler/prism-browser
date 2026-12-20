@@ -47,8 +47,6 @@ interface SettingsHost {
     fun removeWallpaper()
     /** Eigene Schrift (TTF/OTF) auswählen und übernehmen */
     fun pickFont()
-    /** Filterlisten von uBlock in einem Tab öffnen (Cookie-Banner ausblenden); false = uBlock fehlt oder ist aus */
-    fun openUBlockLists(done: (Boolean) -> Unit)
     fun exportBackup()
     fun importBackup()
     /** uBlock Origin: Zustand abfragen (installiert, aktiv), installieren, ein/aus, entfernen */
@@ -1092,14 +1090,10 @@ private fun PrivacyPage(host: SettingsHost, open: (String) -> Unit) = PageColumn
         SwitchRow(t("Fingerprinting protection", "Schutz vor Fingerprinting"), settings.fingerprinting) { settings.fingerprinting = it; changed() }
         SwitchRow(t("Remove tracking from links", "Tracking aus Links entfernen"), settings.stripParams, t("For example utm_source and fbclid", "Zum Beispiel utm_source und fbclid")) { settings.stripParams = it; changed() }
     }
-    GroupTitle(t("Cookie banners", "Cookie-Banner"))
     Panel {
-        var missing by remember { mutableStateOf(false) }
-        ActionRow(t("Hide cookie banners with uBlock", "Cookie-Banner mit uBlock ausblenden")) { host.openUBlockLists { ok -> missing = !ok } }
-        if (missing) { Line(); JumpRow(t("uBlock Origin is off", "uBlock Origin ist aus"), t("Turn it on first", "Zuerst einschalten")) { open("extensions") } }
+        SwitchRow(t("Hide cookie banners", "Cookie-Banner ausblenden"), settings.cookieBanners,
+            t("On most sites, right away. Rules: EasyList Cookie List", "Auf den meisten Seiten, sofort. Regeln: EasyList Cookie List")) { settings.cookieBanners = it; changed() }
     }
-    Note(t("Opens uBlock's filter lists. Under “Cookie notices” tick all lists and tap “Apply changes”. Banners are then hidden on most sites. On Android the engine can no longer reject them itself.",
-        "Öffnet die Filterlisten von uBlock. Bei „Cookie notices“ alle Listen anhaken und „Apply changes“ tippen. Danach sind die Banner auf den meisten Seiten weg. Selbst ablehnen kann die Engine auf Android nicht mehr."))
     GroupTitle(t("Ad blocker", "Werbeblocker"))
     Panel { JumpRow("uBlock Origin", t("Privacy & Security → Extensions", "Datenschutz & Sicherheit → Erweiterungen")) { open("extensions") } }
     GroupTitle(t("Clear now", "Jetzt löschen"))
@@ -1290,4 +1284,6 @@ private fun AboutPage(host: SettingsHost) = PageColumn {
     Note(t("New versions are on GitHub (erikspinnler/prism-browser) under Releases.", "Neue Versionen gibt es auf GitHub (erikspinnler/prism-browser) unter Releases."))
     Note(t("Built-in fonts: Nunito, Inter, Oswald, Lora and JetBrains Mono, under the SIL Open Font License 1.1.",
         "Eingebaute Schriften: Nunito, Inter, Oswald, Lora und JetBrains Mono, unter der SIL Open Font License 1.1."))
+    Note(t("Cookie banner rules: EasyList Cookie List (easylist.to), under GPLv3 or CC BY-SA 3.0.",
+        "Regeln für Cookie-Banner: EasyList Cookie List (easylist.to), unter GPLv3 oder CC BY-SA 3.0."))
 }

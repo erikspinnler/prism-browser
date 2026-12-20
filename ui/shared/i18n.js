@@ -835,7 +835,7 @@
     "Open tabs": "Offene Tabs",
     "Your tabs reopen at the next start (addresses only).": "Beim nächsten Start öffnen sich die Tabs von vorher wieder (nur die Adressen).",
     "History and download list": "Chronik und Downloads-Liste",
-    "Visited pages (☰ → History, address bar suggestions) and the download list. The files themselves always stay.": "Besuchte Seiten (☰ → Chronik, Vorschläge in der Adressleiste) und die Liste der Downloads. Die Dateien selbst bleiben immer.",
+    "Visited pages (☰ → History) and the download list. The files themselves always stay.": "Besuchte Seiten (☰ → Chronik) und die Liste der Downloads. Die Dateien selbst bleiben immer.",
     "Search and form history": "Such- und Formularverlauf",
     "What you typed into search fields and forms is suggested next time.": "Was du in Suchfelder und Formulare getippt hast, wird beim nächsten Mal vorgeschlagen.",
     "Cookies and logins": "Cookies und Logins",

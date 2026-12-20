@@ -40,6 +40,10 @@ jobs:
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/prism.jks"
           echo "PRISM_KEYSTORE=$RUNNER_TEMP/prism.jks" >> "$GITHUB_ENV"
 
+      - name: Cookie banner rules
+        # EasyList Cookie List → Regeln der eingebauten Erweiterung (nicht im Repo, Lizenz GPLv3 / CC BY-SA)
+        run: python3 scripts/make-cookie-rules.py
+
       - name: Build
         working-directory: android
         env:
