@@ -2,7 +2,11 @@ package ch.prism.browser
 
 import java.util.Locale
 
-/** Deutsch, wenn das Handy auf Deutsch steht, sonst Englisch (wie Prism auf dem PC) */
-val german: Boolean get() = Locale.getDefault().language == "de"
+/** Sprache der App: in den Einstellungen wählbar (System / Englisch / Deutsch), Standard wie das Handy */
+val german: Boolean get() = when (if (settingsReady()) settings.language else "system") {
+    "de" -> true
+    "en" -> false
+    else -> Locale.getDefault().language == "de"
+}
 
 fun t(en: String, de: String) = if (german) de else en

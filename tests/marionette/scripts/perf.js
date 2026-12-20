@@ -32,7 +32,7 @@ const cb = arguments[arguments.length - 1];
   res.freed = PF.freeMemory();
   res.palPerf = PW.palette.commands().filter((c) => /Performance mode|Free up/.test(c.title)).map((c) => c.title);
   // Einstellungsseite
-  const t = g.addTab('chrome://prism/content/settings/prefs.html#browsing', { triggeringPrincipal: sys });
+  const t = g.addTab('chrome://prism/content/settings/prefs.html#performance', { triggeringPrincipal: sys });
   g.selectedTab = t; await wait(3500);
   const d = t.linkedBrowser.contentDocument;
   res.settings = d.body.innerText.split('\n').filter(Boolean).slice(16, 30);

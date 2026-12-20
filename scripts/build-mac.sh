@@ -99,6 +99,8 @@ LP="$ROOT/build/cache/langpack-de-${ENGINE}esr-mac.xpi"
 python3 -I "$ROOT/scripts/make-langpack.py" "$LP" "$RES/browser/extensions/langpack-de@firefox.mozilla.org.xpi"
 
 step "Ad-hoc signieren (ohne Apple-Entwicklerkonto)"
+# Kopierte Dateien tragen erweiterte Attribute (Finder-Infos, Quarantäne); codesign lehnt sie ab
+xattr -cr "$APP"
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep "$APP"
 

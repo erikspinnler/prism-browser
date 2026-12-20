@@ -81,6 +81,7 @@ html, body {
 .slot[data-slot$="r"] .clock-group { align-items: flex-end; }
 .slot[data-slot$="l"] .shortcuts { justify-content: flex-start; }
 .slot[data-slot$="r"] .shortcuts { justify-content: flex-end; }
+.shortcuts + .bookmarks { margin-top: 0; }
 .slot[data-slot$="c"] .search { width: min(var(--search-width, 620px), 90vw); }
 .slot:not([data-slot$="c"]) .search { width: min(var(--search-width, 620px), 42vw); }
 .slot .greeting { margin: 0; }
@@ -93,9 +94,13 @@ html, body {
   width: min(360px, 40vw);
   max-width: none;
   max-height: 56vh;
+  overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 1px;
   margin: 0;
 }
+:root[data-tiles-style="list"] .shortcuts:not([hidden]) + .bookmarks { max-height: 36vh; }
 :root[data-tiles-style="list"] .tile {
   flex-direction: row;
   justify-content: flex-start;
@@ -127,6 +132,15 @@ html, body {
 :root[data-tiles-style="dock"] .tile::after { display: none; }
 :root[data-tiles-style="dock"] .tile:hover { transform: translateY(-4px); background: var(--glass-bg-strong); }
 :root[data-tiles-style="dock"] .tile__icon { width: 60%; height: 60%; }
+/* Kacheln und Lesezeichen allein an einer Stelle: zwei Docks nebeneinander statt übereinander (home.js setzt is-row) */
+.slot.is-row { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+.slot.is-row[data-slot^="t"] { align-items: flex-start; }
+.slot.is-row[data-slot^="m"] { align-items: center; }
+.slot.is-row[data-slot^="b"] { align-items: flex-end; }
+.slot.is-row[data-slot$="l"] { justify-content: flex-start; }
+.slot.is-row[data-slot$="c"] { justify-content: center; }
+.slot.is-row[data-slot$="r"] { justify-content: flex-end; }
+.slot.is-row .bookmarks { margin-top: 0; }
 
 @media (max-width: 760px) {
   .home { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; align-content: center; }
@@ -318,7 +332,8 @@ html, body {
   color: var(--text-secondary);
 }
 
-:root[data-tile-labels="false"] .tile__name { display: none; }
+:root[data-tile-labels="false"] #shortcuts .tile__name,
+:root[data-bookmark-labels="false"] #bookmarks .tile:not(.tile--folder) .tile__name { display: none; }
 
 @media (hover: hover) and (pointer: fine) {
   .tile:hover {
@@ -330,6 +345,57 @@ html, body {
 }
 
 .tile:active { transform: scale(0.96); transition-duration: var(--dur-press); }
+
+/* --------------------------------------------------------------------------
+   Lesezeichen: Ordner-Kachel und Ordner-Popup
+   -------------------------------------------------------------------------- */
+
+button.tile { font: inherit; border: 0; cursor: pointer; padding: 0; }
+.tile__icon--folder svg { width: 52%; height: 52%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.tile--folder[aria-expanded="true"] { background: var(--glass-bg-strong); border-color: var(--glass-border-strong); }
+
+.folder-popup {
+  position: fixed;
+  z-index: 20;
+  width: min(320px, calc(100vw - 24px));
+  overflow: hidden;
+  padding: 8px;
+  border-radius: calc(var(--prism-radius) + 6px);
+  text-align: left;
+}
+.folder-popup[hidden] { display: none; }
+.folder-popup.is-in { animation: folder-in 200ms var(--ease-out); }
+@keyframes folder-in { from { opacity: 0; transform: scale(0.96) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .folder-popup.is-in { animation: none; } }
+
+.folder-popup__head { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; }
+.folder-popup__title { margin: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.folder-popup__back {
+  display: grid; place-items: center; width: 28px; height: 28px; margin-left: -4px;
+  border: 0; border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer;
+}
+.folder-popup__back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.folder-popup__list { list-style: none; margin: 0; padding: 0; max-height: calc(min(420px, 70vh) - 52px); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.folder-popup__item {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 8px;
+  border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px;
+  text-decoration: none; text-align: left; cursor: pointer;
+  transition: background-color var(--dur-focus) ease;
+}
+.folder-popup__icon {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; overflow: hidden;
+  border-radius: 8px; background: rgba(var(--prism-text-rgb), 0.08); border: 1px solid var(--hairline);
+  color: var(--text-secondary); font-size: 12px; font-weight: 500;
+}
+.folder-popup__icon img { width: 16px; height: 16px; object-fit: contain; }
+.folder-popup__icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.folder-popup__name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.folder-popup__meta { flex: none; max-width: 40%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--text-muted, var(--text-secondary)); font-variant-numeric: tabular-nums; }
+.folder-popup__empty { margin: 0; padding: 12px 8px 16px; font-size: 13px; color: var(--text-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  .folder-popup__item:hover, .folder-popup__back:hover { background: rgba(var(--prism-text-rgb), 0.08); }
+}
+.folder-popup__item:focus-visible, .folder-popup__back:focus-visible { outline: 2px solid var(--prism-accent); outline-offset: -2px; }
 
 /* --------------------------------------------------------------------------
    Einstellungen-Knopf (oben rechts)

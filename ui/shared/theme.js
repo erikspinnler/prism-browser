@@ -117,7 +117,7 @@
     home: {
       layout: 'center',         // center | split | top | dock | minimal (Aufbau der Startseite, Vorlage für place)
       // Eigene Anordnung: je Element eine von 9 Stellen (tl tc tr / ml mc mr / bl bc br). '' = wie im Aufbau
-      place: { clock: '', greeting: '', search: '', tiles: '' },
+      place: { clock: '', greeting: '', search: '', tiles: '', bookmarks: '' },
       wallpaper: 'gradient:prism',
       dim: 0.25,
       blur: 0,                  // px Unschärfe des Hintergrunds
@@ -136,8 +136,10 @@
         glass: true,
         columns: 0,             // 0 = automatisch
         style: '',              // grid | list | dock, '' = wie im Aufbau
-        folder: '',             // GUID eines Lesezeichen-Ordners: dessen Seiten sind die Kacheln ('' = eigene)
       },
+      // Ausgewählte Lesezeichen und Ordner (Places-GUIDs, in dieser Reihenfolge). prism.cfg löst sie in prism.home.bookmarks auf.
+      // labels: Namen unter den Lesezeichen (unabhängig von den Shortcuts; Ordner zeigen ihren Namen immer)
+      bookmarks: { show: true, labels: true, items: [] },
       shortcuts: [
         { name: 'YouTube', url: 'https://www.youtube.com', icon: '' },
         { name: 'GitHub', url: 'https://github.com', icon: '' },
@@ -160,21 +162,23 @@
   /* Aufbauten: wo Uhr, Gruss, Suche und Kacheln stehen und wie die Kacheln aussehen */
   const SLOTS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
   const LAYOUTS = {
-    center:  { clock: 'mc', greeting: 'mc', search: 'mc', tiles: 'mc', style: 'grid' },
-    split:   { clock: 'bl', greeting: 'bl', search: 'tr', tiles: 'mr', style: 'list' },
-    top:     { clock: 'tl', greeting: 'tl', search: 'mc', tiles: 'mc', style: 'grid' },
-    dock:    { clock: 'mc', greeting: 'mc', search: 'mc', tiles: 'bc', style: 'dock' },
-    minimal: { clock: 'tl', greeting: 'tl', search: 'mc', tiles: 'mc', style: 'grid' },
+    center:  { clock: 'mc', greeting: 'mc', search: 'mc', tiles: 'mc', bookmarks: 'mc', style: 'grid' },
+    split:   { clock: 'bl', greeting: 'bl', search: 'tr', tiles: 'mr', bookmarks: 'mr', style: 'list' },
+    top:     { clock: 'tl', greeting: 'tl', search: 'mc', tiles: 'mc', bookmarks: 'mc', style: 'grid' },
+    dock:    { clock: 'mc', greeting: 'mc', search: 'mc', tiles: 'bc', bookmarks: 'bc', style: 'dock' },
+    minimal: { clock: 'tl', greeting: 'tl', search: 'mc', tiles: 'mc', bookmarks: 'mc', style: 'grid' },
   };
+
+  const ELEMENTS = ['clock', 'greeting', 'search', 'tiles', 'bookmarks'];
 
   /** Endgültige Anordnung: eigene Stellen gehen vor, sonst die des Aufbaus */
   function placement(t) {
     const h = t.home;
     const base = { ...(LAYOUTS[h.layout] || LAYOUTS.center) };
-    if (h.layout === 'center' && h.align === 'top') for (const k of ['clock', 'greeting', 'search', 'tiles']) base[k] = 'tc';
+    if (h.layout === 'center' && h.align === 'top') for (const k of ELEMENTS) base[k] = 'tc';
     const p = h.place || {};
     const out = {};
-    for (const k of ['clock', 'greeting', 'search', 'tiles']) out[k] = SLOTS.includes(p[k]) ? p[k] : base[k];
+    for (const k of ELEMENTS) out[k] = SLOTS.includes(p[k]) ? p[k] : base[k];
     out.style = ['grid', 'list', 'dock'].includes(h.tiles.style) ? h.tiles.style : base.style;
     return out;
   }
@@ -242,6 +246,14 @@
         .slice(0, 48)
         .map((s) => ({ name: String(s.name || '').slice(0, 40), url: String(s.url || '').slice(0, 500), icon: String(s.icon || '') }));
     }
+    // Bis Runde 3: ein Ordner als Kacheln → jetzt ein ausgewählter Ordner im Lesezeichen-Element
+    if (isObject(t.home) && isObject(t.home.tiles) && typeof t.home.tiles.folder === 'string') {
+      if (t.home.tiles.folder && !isObject(t.home.bookmarks)) t.home.bookmarks = { show: true, labels: true, items: [t.home.tiles.folder] };
+      delete t.home.tiles.folder;
+    }
+    if (isObject(t.home) && isObject(t.home.bookmarks) && Array.isArray(t.home.bookmarks.items)) {
+      t.home.bookmarks.items = [...new Set(t.home.bookmarks.items.filter((g) => typeof g === 'string' && /^[\w-]{1,24}$/.test(g)))].slice(0, 48);
+    }
     return t;
   }
 
@@ -283,7 +295,7 @@
     t.greeting.name = cur.greeting.name;
     t.clock.format24 = cur.clock.format24;
     t.home.shortcuts = cur.home.shortcuts;
-    t.home.tiles.folder = cur.home.tiles.folder;
+    t.home.bookmarks = cur.home.bookmarks;
     replace(t);
   }
 
@@ -408,7 +420,7 @@
 
   global.Prism = global.Prism || {};
   global.Prism.theme = {
-    PREF, LIBRARY, DEFAULTS, PRESETS, applyPreset, SLOTS, LAYOUTS, placement, GRADIENTS, FONTS, FONT_LABELS,
+    PREF, LIBRARY, DEFAULTS, PRESETS, applyPreset, SLOTS, LAYOUTS, ELEMENTS, placement, GRADIENTS, FONTS, FONT_LABELS,
     services: S, isDev: !!S.dev,
     get, update, replace, reset, subscribe, merge, clone, normalize,
     library, saveToLibrary, addToLibrary, applyFromLibrary, removeFromLibrary, subscribeLibrary,

@@ -37,6 +37,14 @@
     home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
     arrange: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    background: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="16" cy="8.5" r="1.5"/>',
+    searchbar: '<rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="8" cy="12" r="2"/><path d="m9.5 13.5 1.5 1.5M13 12h5"/>',
+    shortcuts: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    performance: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="m12 15 4-5"/><path d="M4 19h16"/>',
+    bookmarks: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/>',
+    folder: '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.4l2 2h8.6A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
     privacy: '<path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 12 2 2 4-4"/>',
     features: '<path d="M4 6h16M4 12h10M4 18h7"/><path d="m17 14 2 2 3-4"/>',
     extensions: '<path d="M8 4h4v2a2 2 0 1 0 4 0V4h4v6h-2a2 2 0 1 0 0 4h2v6h-6v-2a2 2 0 1 0-4 0v2H4v-6h2a2 2 0 1 0 0-4H4V4z"/>',
@@ -244,33 +252,47 @@
      Bereiche
      ====================================================================== */
 
+  // group = Überschrift in der linken Leiste. Prism anpassen = wie Prism aussieht, Einstellungen = was Prism tut.
+  // Jede Einstellung steht genau an einem Ort; verwandte Bereiche verweisen mit jumpRow() dorthin.
   const ALL_SECTIONS = [
     // Prism anpassen
-    { app: 'customize', id: 'themes', title: tr('Themes'), lead: tr('Presets, plus saving, sharing and switching your own themes.'), render: renderThemes },
-    { app: 'customize', id: 'look', title: tr('Appearance'), lead: tr('Colors, glass and shapes for the whole browser.'), render: renderLook, reset: ['colors', 'glass', 'radius', 'density'] },
-    { app: 'customize', id: 'fonts', title: tr('Fonts'), lead: tr('Upload your own fonts and pick one for each area.'), render: renderFonts, reset: ['fonts'] },
-    { app: 'customize', id: 'tabs', title: tr('Tabs & Toolbars'), lead: tr('Where the tabs sit and how they look.'), render: renderTabs, reset: ['tabs'] },
-    { app: 'customize', id: 'home', title: tr('New Tab'), lead: tr('What you see on every new tab.'), render: renderHome, reset: ['home'] },
-    { app: 'customize', id: 'arrange', title: tr('Arrangement'), lead: tr('Drag clock, greeting, search and shortcuts to where you want them.'), render: renderArrange },
-    { app: 'customize', id: 'clock', title: tr('Clock & Greeting'), lead: tr('The large clock and the text below it.'), render: renderClock, reset: ['clock', 'greeting'] },
+    { app: 'customize', group: tr('Appearance'), id: 'themes', title: tr('Themes'), lead: tr('Presets, plus saving, sharing and switching your own themes.'), render: renderThemes },
+    { app: 'customize', group: tr('Appearance'), id: 'look', title: tr('Colors & Glass'), lead: tr('Accent and colors, glass effect, corner radius and spacing for the whole browser.'), render: renderLook, reset: ['colors', 'glass', 'radius', 'density'] },
+    { app: 'customize', group: tr('Appearance'), id: 'fonts', title: tr('Fonts'), lead: tr('The interface font, and your own fonts to use anywhere in Prism.'), render: renderFonts, reset: ['fonts.ui'] },
+    { app: 'customize', group: tr('Appearance'), id: 'tabs', title: tr('Tabs & Toolbars'), lead: tr('Where the tabs sit and how they look, compact mode and toolbar buttons.'), render: renderTabs, reset: ['tabs', 'features.autohide', 'features.workspaces'] },
+    { app: 'customize', group: tr('New tab'), id: 'arrange', title: tr('Arrangement'), lead: tr('Drag clock, greeting, search, shortcuts and bookmarks to where you want them.'), render: renderArrange, reset: ['home.layout', 'home.place', 'home.tiles.style'] },
+    { app: 'customize', group: tr('New tab'), id: 'background', title: tr('Background'), lead: tr('Wallpaper or gradient behind the new tab, dimming and blur.'), render: renderBackground, reset: ['home.wallpaper', 'home.dim', 'home.blur'] },
+    { app: 'customize', group: tr('New tab'), id: 'clock', title: tr('Clock & Greeting'), lead: tr('The large clock, the greeting below it and their fonts.'), render: renderClock, reset: ['clock', 'greeting', 'fonts.clock', 'fonts.greeting'] },
+    { app: 'customize', group: tr('New tab'), id: 'searchbar', title: tr('Search Field'), lead: tr('The search field on the new tab: style, width and placeholder.'), render: renderSearchField, reset: ['home.search'] },
+    { app: 'customize', group: tr('New tab'), id: 'shortcuts', title: tr('Shortcuts'), lead: tr('Your shortcut tiles: which sites, shape, size and names.'), render: renderShortcuts, reset: ['home.tiles.show', 'home.tiles.shape', 'home.tiles.size', 'home.tiles.columns', 'home.tiles.labels', 'home.tiles.glass'] },
+    { app: 'customize', group: tr('New tab'), id: 'bookmarks', title: tr('Bookmarks'), lead: tr('Which bookmarks and folders appear on the new tab, import and the bookmarks toolbar.'), render: renderBookmarks },
     // Einstellungen
-    { app: 'settings', id: 'general', title: tr('General'), lead: tr('Default browser, passwords, tabs, mouse gestures and backup.'), render: renderGeneral },
-    { app: 'settings', id: 'search', title: tr('Search'), lead: tr('Search engine and what the address bar suggests.'), render: renderSearchEngines },
-    { app: 'settings', id: 'privacy', title: tr('Privacy'), lead: tr('What Prism keeps and what it clears on exit, tracking protection and website permissions.'), render: renderPrivacy },
-    { app: 'settings', id: 'sites', title: tr('Websites'), lead: tr('What individual sites may do and what data they have stored.'), render: renderSites },
-    { app: 'settings', id: 'downloads', title: tr('Downloads'), lead: tr('Where downloaded files are saved.'), render: renderDownloads },
-    { app: 'settings', id: 'network', title: tr('Network'), lead: tr('Encrypted DNS, proxy and certificates.'), render: renderNetwork },
-    { app: 'settings', id: 'browsing', title: tr('Browsing & Performance'), lead: tr('Performance mode, memory, zoom, fonts, scrolling and warnings.'), render: renderBrowsing },
-    { app: 'settings', id: 'language', title: tr('Language & Translation'), lead: tr('Languages for websites, spell checking and translation.'), render: renderLanguage },
-    { app: 'settings', id: 'features', title: tr('Features'), lead: tr('Workspaces, command palette, compact mode and keyboard shortcuts.'), render: renderFeatures, reset: ['features'] },
-    { app: 'settings', id: 'extensions', title: tr('Extensions'), lead: tr('Add-ons from the add-on store and extensions from the Chrome Web Store.'), render: renderExtensions },
-    { app: 'settings', id: 'updates', title: tr('About Prism'), lead: tr('What Prism is, version and updates.'), render: renderUpdates },
+    { app: 'settings', group: tr('General'), id: 'general', title: tr('General'), lead: tr('Default browser, startup, passwords, backup and setup.'), render: renderGeneral },
+    { app: 'settings', group: tr('General'), id: 'features', title: tr('Features'), lead: tr('Mouse gestures, command palette, workspaces, containers and keyboard shortcuts.'), render: renderFeatures, reset: ['features.gestures', 'features.palette'] },
+    { app: 'settings', group: tr('General'), id: 'search', title: tr('Search'), lead: tr('Search engine and what the address bar suggests.'), render: renderSearchEngines },
+    { app: 'settings', group: tr('Privacy & Security'), id: 'privacy', title: tr('Privacy'), lead: tr('Privacy mode, what is kept on exit, tracking protection and the ad blocker.'), render: renderPrivacy },
+    { app: 'settings', group: tr('Privacy & Security'), id: 'sites', title: tr('Websites'), lead: tr('What sites may do (notifications, location, camera, autoplay …), exceptions and stored data.'), render: renderSites },
+    { app: 'settings', group: tr('Privacy & Security'), id: 'extensions', title: tr('Extensions'), lead: tr('Add-ons from the add-on store and extensions from the Chrome Web Store.'), render: renderExtensions },
+    { app: 'settings', group: tr('System'), id: 'performance', title: tr('Performance'), lead: tr('Performance mode, memory, sleeping tabs and hardware acceleration.'), render: renderPerformance },
+    { app: 'settings', group: tr('System'), id: 'browsing', title: tr('Browsing'), lead: tr('Zoom, page fonts, scrolling, keyboard, media and warnings.'), render: renderBrowsing },
+    { app: 'settings', group: tr('System'), id: 'downloads', title: tr('Downloads & Files'), lead: tr('Where downloaded files are saved and how PDFs open.'), render: renderDownloads },
+    { app: 'settings', group: tr('System'), id: 'language', title: tr('Language & Translation'), lead: tr('Prism language, languages for websites, spell checking and translation.'), render: renderLanguage },
+    { app: 'settings', group: tr('System'), id: 'network', title: tr('Network'), lead: tr('Encrypted DNS, proxy and certificates.'), render: renderNetwork },
+    { app: 'settings', group: tr('System'), id: 'updates', title: tr('About Prism'), lead: tr('Version and updates.'), render: renderUpdates },
   ];
+  // Alte Adressen (Links, Befehlspalette, ältere Prism-Versionen)
+  const ALIASES = { home: 'arrange' };
   const SECTIONS = ALL_SECTIONS.filter((s) => s.app === APP);
 
   function resetSection(section) {
+    // Schlüssel dürfen Pfade sein ('home.tiles.size'): nur dieser Teil wird zurückgesetzt
     const patch = {};
-    for (const key of section.reset) patch[key] = theme.clone(theme.DEFAULTS[key]);
+    for (const path of section.reset) {
+      const keys = path.split('.');
+      let node = patch;
+      keys.slice(0, -1).forEach((k) => { node = node[k] || (node[k] = {}); });
+      node[keys[keys.length - 1]] = theme.clone(getPath(theme.DEFAULTS, path));
+    }
     theme.update(patch);
     toast(tr('{0} reset', section.title));
   }
@@ -304,24 +326,159 @@
     return row(label, hint, sw);
   }
 
-  /** Lesezeichen: importieren, Ordner als Kacheln, Leiste */
-  function bookmarksGroup() {
+  /** Verweis auf einen anderen Bereich (auch auf der anderen Seite). Jede Einstellung steht nur an einem Ort. */
+  function jumpRow(label, hint, id, buttonText) {
+    const target = ALL_SECTIONS.find((x) => x.id === id);
+    const go = () => {
+      if (target.app === APP) location.hash = id;
+      else location.href = `${PAGE_URL[target.app]}#${id}`;
+    };
+    const r = row(label, hint, h('button', { class: 'btn btn--quiet', onClick: go }, icon(id), buttonText || target.title, icon('chevron')));
+    r.classList.add('row--jump');
+    return r;
+  }
+
+  /* ---------- Lesezeichen (Prism anpassen) ---------- */
+
+  function renderBookmarks(section) {
     const bm = window.Prism.bookmarks;
-    if (!bm) return null;
-    const folderSelect = h('select', { 'aria-label': tr('Shortcuts from a folder') }, h('option', { value: '' }, tr('My own shortcuts')));
-    bm.folders().then((list) => {
-      for (const f of list) folderSelect.append(h('option', { value: f.guid }, `${f.label} (${f.count})`));
-      folderSelect.value = state.home.tiles.folder || '';
-    }).catch(() => {});
-    folderSelect.addEventListener('change', () => save('home.tiles.folder', folderSelect.value));
-    return group(tr('Bookmarks'), [
-      row(tr('Import bookmarks'), tr('From Chrome, Edge, Brave, Opera or Firefox, or from an HTML file'), [
-        h('button', { class: 'btn', onClick: () => bm.importFromBrowser() }, icon('download'), tr('From a browser')),
-        h('button', { class: 'btn', onClick: () => importBookmarksFile(() => renderSection()) }, icon('upload'), tr('HTML file')),
+    if (!bm) return page(section, group(tr('Bookmarks'), [note(tr('Only works inside Prism.'))]));
+
+    let items = state.home.bookmarks.items.slice();
+    const byGuid = new Map();
+    const open = new Set(['toolbar_____']);
+    let filter = '';
+
+    const selectedList = h('ol', { class: 'bm-selected', 'aria-label': tr('Selected') });
+    const treeBox = h('div', { class: 'bm-tree', role: 'tree', 'aria-label': tr('All bookmarks') }, h('p', { class: 'bm-empty' }, tr('Loading…')));
+    const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+    const nameOf = (guid) => { const n = byGuid.get(guid); return n ? (n.title || (n.url ? new URL(n.url).hostname : tr('Folder'))) : tr('Deleted bookmark'); };
+
+    function commit(next, message) {
+      items = next;
+      save('home.bookmarks.items', items.slice());
+      drawSelected();
+      drawTree();
+      if (message) live.textContent = message;
+    }
+    const toggleItem = (guid, on) => commit(on ? [...items, guid] : items.filter((g) => g !== guid), tr(on ? '{0} added' : '{0} removed', nameOf(guid)));
+    const moveItem = (from, to) => {
+      if (to < 0 || to >= items.length || from === to) return;
+      const next = items.slice();
+      const [g] = next.splice(from, 1);
+      next.splice(to, 0, g);
+      commit(next, tr('{0}: position {1}', nameOf(g), to + 1));
+    };
+
+    function drawSelected() {
+      if (!items.length) {
+        selectedList.replaceChildren(h('li', { class: 'bm-empty' }, tr('Nothing selected. Tick bookmarks or folders below.')));
+        return;
+      }
+      selectedList.replaceChildren(...items.map((guid, i) => {
+        const node = byGuid.get(guid);
+        const grip = h('span', { class: 'bm-grip', title: tr('Drag to reorder') }, icon('grip'));
+        const li = h('li', { class: 'bm-sel', dataset: { index: String(i) } },
+          grip,
+          icon(node && node.children ? 'folder' : 'bookmarks'),
+          h('span', { class: 'bm-sel__name' }, nameOf(guid)),
+          node && node.children ? h('span', { class: 'bm-meta' }, tr('{0} items', node.children.length)) : null,
+          h('button', { class: 'icon-btn', 'aria-label': tr('Move up'), disabled: i === 0, onClick: () => moveItem(i, i - 1) }, icon('up')),
+          h('button', { class: 'icon-btn', 'aria-label': tr('Move down'), disabled: i === items.length - 1, onClick: () => moveItem(i, i + 1) }, icon('down')),
+          h('button', { class: 'icon-btn', 'aria-label': tr('Remove {0}', nameOf(guid)), onClick: () => toggleItem(guid, false) }, icon('x')));
+        // Ziehen am Griff (Maus, Stift, Finger)
+        grip.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          grip.setPointerCapture(e.pointerId);
+          const startY = e.clientY;
+          let target = i;
+          li.classList.add('is-dragging');
+          const rows = [...selectedList.children];
+          const onMove = (ev) => {
+            li.style.transform = `translateY(${ev.clientY - startY}px)`;
+            target = rows.reduce((best, r, j) => {
+              const rect = r.getBoundingClientRect();
+              return ev.clientY > rect.top + rect.height / 2 ? j : best;
+            }, 0);
+            if (ev.clientY < rows[0].getBoundingClientRect().top + rows[0].getBoundingClientRect().height / 2) target = 0;
+          };
+          const onUp = () => {
+            grip.removeEventListener('pointermove', onMove);
+            li.classList.remove('is-dragging');
+            li.style.transform = '';
+            moveItem(i, target);
+          };
+          grip.addEventListener('pointermove', onMove);
+          grip.addEventListener('pointerup', onUp, { once: true });
+          grip.addEventListener('pointercancel', onUp, { once: true });
+        });
+        return li;
+      }));
+    }
+
+    const matches = (n) => !filter || (n.title || '').toLowerCase().includes(filter) || (n.url || '').toLowerCase().includes(filter) || (n.children || []).some(matches);
+
+    function treeRow(n, depth) {
+      const isFolder = Array.isArray(n.children);
+      const expanded = isFolder && (open.has(n.guid) || !!filter);
+      const label = n.title || (n.url ? new URL(n.url).hostname : tr('Folder'));
+      const check = h('input', { type: 'checkbox', checked: items.includes(n.guid), 'aria-label': tr('Show {0} on the new tab', label) });
+      check.addEventListener('change', () => toggleItem(n.guid, check.checked));
+      const twisty = isFolder
+        ? h('button', { class: `bm-twisty${expanded ? ' is-open' : ''}`, 'aria-label': expanded ? tr('Collapse') : tr('Expand'), 'aria-expanded': String(expanded),
+          onClick: () => { expanded ? open.delete(n.guid) : open.add(n.guid); drawTree(); } }, icon('chevron'))
+        : h('span', { class: 'bm-twisty' });
+      const rowEl = h('div', { class: 'bm-node', role: 'treeitem', style: `--depth:${depth}` },
+        twisty, h('label', { class: 'bm-node__label' }, check, icon(isFolder ? 'folder' : 'bookmarks'), h('span', { class: 'bm-node__name' }, label),
+          isFolder ? h('span', { class: 'bm-meta' }, String(n.children.length)) : h('span', { class: 'bm-meta' }, n.url ? new URL(n.url).hostname.replace(/^www\./, '') : '')));
+      const out = [rowEl];
+      if (expanded) for (const c of n.children) if (matches(c)) out.push(...treeRow(c, depth + 1));
+      return out;
+    }
+
+    let roots = [];
+    function drawTree() {
+      const rows = roots.filter(matches).flatMap((n) => treeRow(n, 0));
+      const total = byGuid.size - roots.length;
+      treeBox.replaceChildren(...(total === 0
+        ? [h('p', { class: 'bm-empty' }, tr('No bookmarks yet. Import some, or press Ctrl+D on a page.'))]
+        : rows.length ? rows : [h('p', { class: 'bm-empty' }, tr('Nothing found.'))]));
+    }
+
+    bm.tree().then((tree) => {
+      roots = tree;
+      const index = (n) => { byGuid.set(n.guid, n); (n.children || []).forEach(index); };
+      tree.forEach(index);
+      drawSelected();
+      drawTree();
+    }).catch((err) => treeBox.replaceChildren(h('p', { class: 'bm-empty' }, tr('That didn’t work: {0}', err.message || err))));
+    drawSelected();
+
+    const search = h('input', { class: 'field bm-filter', type: 'search', placeholder: tr('Filter bookmarks'), 'aria-label': tr('Filter bookmarks'),
+      onInput: (e) => { filter = e.target.value.trim().toLowerCase(); drawTree(); } });
+
+    return page(section,
+      group(tr('On the new tab'), [
+        toggleRow(tr('Show bookmarks'), 'home.bookmarks.show', tr('As their own row next to your shortcuts. Folders open as a small window.')),
+        row(tr('Selected'), tr('In this order. Drag or use the arrows.'), selectedList, { block: true }),
+        row(tr('All bookmarks'), tr('Tick what should appear'), h('div', { class: 'bm-browse' }, search, treeBox), { block: true }),
+        live,
+      ], tr('If nothing is selected, nothing is shown. Bookmarks you delete disappear here too.')),
+      group(tr('Appearance'), [
+        toggleRow(tr('Show names'), 'home.bookmarks.labels', tr('Folders always show their name.')),
+        jumpRow(tr('Shape and size'), tr('Same as your shortcuts'), 'shortcuts'),
+        jumpRow(tr('Position'), tr('Where the bookmarks sit on the page'), 'arrange'),
       ]),
-      row(tr('Shortcuts from a folder'), tr('The new tab shows the pages of this folder and stays up to date'), folderSelect),
-      row(tr('Bookmarks toolbar'), null, segmented(tr('Bookmarks toolbar'), bm.bar.get(), [['always', tr('Always')], ['newtab', tr('On new tabs')], ['never', tr('Never')]], (v) => bm.bar.set(v))),
-    ], tr('Ctrl+Shift+O opens all bookmarks.'));
+      group(tr('Import'), [
+        row(tr('Import bookmarks'), tr('From Chrome, Edge, Brave, Opera or Firefox, or from an HTML file'), [
+          h('button', { class: 'btn', onClick: () => bm.importFromBrowser() }, icon('download'), tr('From a browser')),
+          h('button', { class: 'btn', onClick: () => importBookmarksFile(() => renderSection()) }, icon('upload'), tr('HTML file')),
+        ]),
+      ]),
+      group(tr('Bookmarks toolbar'), [
+        row(tr('Show the toolbar'), null, segmented(tr('Bookmarks toolbar'), bm.bar.get(), [['always', tr('Always')], ['newtab', tr('On new tabs')], ['never', tr('Never')]], (v) => bm.bar.set(v))),
+      ], tr('Ctrl+Shift+O opens all bookmarks.')));
   }
 
   async function importBookmarksFile(done) {
@@ -364,30 +521,21 @@
     const passRow = row(tr('Proton Pass'), tr('Free, end-to-end encrypted, open source, made in Switzerland. Unlimited passwords and devices.'),
       h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn(PROTON_PASS, 'tab') }, icon('download'), tr('View extension')));
 
-    const gestureList = h('div', { class: 'keys' }, [
-      ['←', tr('Back')], ['→', tr('Forward')], ['↑', tr('New tab')], ['↓ →', tr('Close tab')], ['↑ ↓', tr('Reload')], ['← ↑', tr('Reopen closed tab')],
-    ].map(([g, text]) => h('div', { class: 'keys__row' }, h('kbd', {}, g), h('span', {}, text))));
-
     return page(section,
       group(tr('Default browser'), [defaultRow,
         prefToggleRow(tr('Ask at startup'), tr('“Psst – Prism isn’t your default browser yet” at the top of the window.'), 'prism.defaultBrowser.ask', { fallback: true })],
         tr('Prism opens its page in Windows Settings. Click “Set default” there.')),
-      bookmarksGroup(),
+      group(tr('Startup'), [
+        jumpRow(tr('Reopen tabs from last time'), tr('Part of the privacy mode: “Open tabs” under Keep on exit.'), 'privacy'),
+      ]),
       group(tr('Passwords'), [passRow],
         tr('Prism deliberately doesn’t store passwords. A password manager like Proton Pass does it more securely and works on your phone too.')),
-      group(tr('Tabs'), [
-        prefToggleRow(tr('Preview on hover'), tr('Shows a small image of the page when you hover over a tab.'), 'browser.tabs.hoverPreview.showThumbnails', { fallback: true }),
-        segmentRow(tr('Put inactive tabs to sleep'), 'features.sleepAfter', [[0, tr('Never')], [10, tr('10 min')], [15, tr('15 min')], [30, tr('30 min')], [60, tr('1 hour')]],
-          tr('Saves memory. A sleeping tab reloads when you click it. Tabs playing audio stay awake.')),
-      ], tr('Whether your tabs come back at the next start is set under Privacy. Tab groups: right-click a tab → “Add Tab to New Group”, or Ctrl+K → “Tab group”.')),
-      group(tr('Mouse gestures'), [
-        toggleRow(tr('Use mouse gestures'), 'features.gestures', tr('Hold the right mouse button and drag.')),
-        gestureList,
-      ]),
       group(tr('Backup'), [row(tr('All Prism settings'), tr('Theme, your themes, workspaces, shortcuts and “Stay signed in” as one file'), [
         h('button', { class: 'btn', onClick: exportBackup }, icon('download'), tr('Export')),
         h('button', { class: 'btn', onClick: importBackup }, icon('upload'), tr('Import')),
       ])], tr('Use it to set up Prism the same way on another computer. Custom fonts and images are not included.')),
+      group(tr('Setup'), [row(tr('Run setup again'), tr('Theme, search, shortcuts, bookmarks, default browser and passwords, step by step.'),
+        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), tr('Start')))]),
       PRIVILEGED ? oldProfilesGroup() : null);
   }
 
@@ -582,7 +730,10 @@
         row(tr('Folder'), null, [pathEl, h('button', { class: 'btn', onClick: choose }, icon('downloads'), tr('Change'))]),
         prefToggleRow(tr('Always ask where to save files'), tr('Otherwise everything goes straight to the folder above.'), 'browser.download.useDownloadDir', { invert: true, fallback: true }),
         prefToggleRow(tr('Open the download list automatically'), tr('Briefly shows what’s downloading in the top right.'), 'browser.download.alwaysOpenPanel', { fallback: true }),
-      ], tr('Whether the download list (Ctrl+J) is cleared on exit depends on the privacy mode. The files themselves always stay.')));
+      ], tr('Whether the download list (Ctrl+J) is cleared on exit depends on the privacy mode. The files themselves always stay.')),
+      group(tr('Files'), [
+        prefToggleRow(tr('Open PDFs in Prism'), tr('Otherwise the Windows PDF app opens.'), 'pdfjs.disabled', { invert: true, fallback: false }),
+      ]));
   }
 
   /* ---------- Sprache & Übersetzen ---------- */
@@ -694,14 +845,19 @@
 
   function renderSites(section) {
     if (!PRIVILEGED) return page(section, group(tr('Websites'), [note(tr('Only works inside Prism.'))]));
+    const modeChanged = () => { if (window.Prism.privacy) window.Prism.privacy.syncMode(); };
     const autoplay = segmented(tr('Autoplay'), S.prefs.getIntPref('media.autoplay.default', 1),
       [[0, tr('Allow')], [1, tr('Block audio')], [5, tr('Block all')]], (v) => { S.prefs.setIntPref('media.autoplay.default', v); toast(tr('Saved')); });
     return page(section,
       group(tr('Default for all sites'), [
+        blockRow(tr('Block notifications'), tr('“This site wants to send notifications” no longer appears.'), 'permissions.default.desktop-notification', modeChanged),
+        blockRow(tr('Block location'), tr('Sites can’t ask for your location.'), 'permissions.default.geo', modeChanged),
+        blockRow(tr('Block camera'), tr('Allow individually for video calls.'), 'permissions.default.camera', modeChanged),
+        blockRow(tr('Block microphone'), tr('Allow individually for calls.'), 'permissions.default.microphone', modeChanged),
         row(tr('Autoplay video and audio'), tr('Block audio: videos start muted or only after a click.'), autoplay),
         prefToggleRow(tr('Block pop-up windows'), tr('Windows that sites open without asking.'), 'dom.disable_open_during_load', { fallback: true }),
         prefToggleRow(tr('Warn when sites try to install add-ons'), null, 'xpinstall.whitelist.required', { fallback: true }),
-      ], tr('Notifications, location, camera and microphone are under Privacy.')),
+      ], tr('The privacy mode sets the first four; changing one here turns it into a custom selection. To allow a single site: click the lock in the address bar.')),
       group(tr('Exceptions for individual sites'), permissionEditor(), tr('New exceptions: click the lock on the left of the address bar.')),
       group(tr('Stored data'), siteDataEditor(), tr('What is cleared automatically on exit is set by the privacy mode.')));
   }
@@ -779,7 +935,9 @@
           h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/certManager.xhtml', 'mozilla:certmanager') }, icon('key'), tr('Manage'))),
         row(tr('Security devices'), tr('Smart cards and hardware keys (PKCS#11).'),
           h('button', { class: 'btn', onClick: () => openDialog('chrome://pippki/content/device_manager.xhtml', 'mozilla:devicemanager') }, icon('key'), tr('Manage'))),
-        prefToggleRow(tr('Check certificates online (OCSP)'), tr('Asks whether a certificate has been revoked.'), 'security.OCSP.enabled', { fallback: true }),
+        // security.OCSP.enabled ist eine Zahl: 0 = aus, 1 = an (2 = nur EV-Zertifikate)
+        row(tr('Check certificates online (OCSP)'), tr('Asks whether a certificate has been revoked.'),
+          toggle(tr('Check certificates online (OCSP)'), S.prefs.getIntPref('security.OCSP.enabled', 1) !== 0, (v) => S.prefs.setIntPref('security.OCSP.enabled', v ? 1 : 0))),
       ]));
   }
 
@@ -815,35 +973,43 @@
     const sizes = [12, 14, 16, 18, 20, 22, 24].map((n) => [n, tr(n === 16 ? '{0} px (default)' : '{0} px', n)]);
     const minSizes = [[0, tr('None')], ...[9, 10, 11, 12, 14, 16, 18].map((n) => [n, `${n} px`])];
 
-    const hwAccel = toggle(tr('Hardware acceleration'), !P.getBoolPref('layers.acceleration.disabled', false), (v) => {
-      P.setBoolPref('browser.preferences.defaultPerformanceSettings.enabled', false);
-      P.setBoolPref('layers.acceleration.disabled', !v);
-      toast(tr('Takes effect after restarting Prism'));
-    });
-
     return page(section,
-      ...performanceGroups(),
-      group(tr('Zoom and fonts'), [
+      group(tr('Zoom and page fonts'), [
         row(tr('Default zoom'), tr('For all sites. Individual sites remember their own zoom (Ctrl + mouse wheel).'), zoomSelect),
         prefToggleRow(tr('Zoom text only'), tr('Images keep their size.'), 'browser.zoom.full', { invert: true, fallback: true }),
         sizeRow(tr('Font size'), tr('When a site doesn’t set its own size.'), 'font.size.variable.x-western', sizes),
         sizeRow(tr('Minimum size'), tr('Smaller text is enlarged to this size.'), 'font.minimum-size.x-western', minSizes),
       ]),
-      group(tr('Browsing'), [
+      group(tr('Scrolling and keyboard'), [
         prefToggleRow(tr('Smooth scrolling'), null, 'general.smoothScroll', { fallback: true }),
         prefToggleRow(tr('Scroll with middle click'), tr('Hold the middle mouse button and move the mouse.'), 'general.autoScroll', { fallback: true }),
         prefToggleRow(tr('Ctrl+Tab in recently used order'), tr('Switches to the last used tab instead of the next one.'), 'browser.ctrlTab.sortByRecentlyUsed'),
         prefToggleRow(tr('Search for text when you start typing'), tr('Just start typing, no Ctrl+F needed.'), 'accessibility.typeaheadfind'),
         prefToggleRow(tr('Caret browsing (F7)'), tr('Move through text and select it with the arrow keys.'), 'accessibility.browsewithcaret'),
+      ]),
+      group(tr('Media'), [
         prefToggleRow(tr('Keyboard media keys'), tr('Play/Pause controls videos and music in Prism.'), 'media.hardwaremediakeys.enabled', { fallback: true }),
         prefToggleRow(tr('Picture-in-picture button on videos'), tr('Keep watching in a small floating window.'), 'media.videocontrols.picture-in-picture.video-toggle.enabled', { fallback: true }),
-        prefToggleRow(tr('Open PDFs in Prism'), tr('Otherwise the Windows PDF app opens.'), 'pdfjs.disabled', { invert: true, fallback: false }),
       ]),
       group(tr('Warnings'), [
         prefToggleRow(tr('Warn before closing multiple tabs'), null, 'browser.tabs.warnOnClose'),
         prefToggleRow(tr('Warn before quitting with Ctrl+Q'), null, 'browser.warnOnQuitShortcut', { fallback: true }),
-      ]),
-      group(tr('Performance'), [
+      ]));
+  }
+
+  /* ---------- Leistung ---------- */
+
+  function renderPerformance(section) {
+    if (!PRIVILEGED) return page(section, group(tr('Performance'), [note(tr('Only works inside Prism.'))]));
+    const P = S.prefs;
+    const hwAccel = toggle(tr('Hardware acceleration'), !P.getBoolPref('layers.acceleration.disabled', false), (v) => {
+      P.setBoolPref('browser.preferences.defaultPerformanceSettings.enabled', false);
+      P.setBoolPref('layers.acceleration.disabled', !v);
+      toast(tr('Takes effect after restarting Prism'));
+    });
+    return page(section,
+      ...performanceGroups(),
+      group(tr('Graphics'), [
         row(tr('Hardware acceleration'), tr('Uses the graphics card. Only turn off if pages flicker or stay black.'), hwAccel),
       ]));
   }
@@ -865,7 +1031,7 @@
       h('span', { class: 'mode-card__title' }, m.label, id === PF.DEFAULT_MODE ? h('small', {}, tr('Recommended')) : null),
       h('span', { class: 'mode-card__text' }, m.lead))));
     const custom = mode === 'custom'
-      ? h('p', { class: 'mode-custom' }, icon('check'), tr('Custom: changed individually (e.g. tab sleep under Customize Prism → Tabs).'))
+      ? h('p', { class: 'mode-custom' }, icon('check'), tr('Custom: changed individually below.'))
       : null;
 
     const usage = h('span', { class: 'row__value' }, '…');
@@ -884,7 +1050,7 @@
     const AB = window.Prism.adblock;
     const adNote = AB && AB.current() === 'full'
       ? row(tr('Ad blocker'), tr('uBlock Origin uses about 130 MB in every mode. uBlock Origin Lite blocks almost as well with only a few MB.'),
-        h('button', { class: 'btn', onClick: () => { location.hash = 'privacy'; } }, tr('Change under Privacy')))
+        h('button', { class: 'btn', onClick: () => { location.hash = 'privacy'; } }, icon('privacy'), tr('Privacy'), icon('chevron')))
       : null;
 
     return [
@@ -892,6 +1058,8 @@
         tr('Gaming suits playing or working in other apps: Prism then uses as little memory as possible. Fewer processes take effect as tabs are closed or put to sleep.')),
       group(tr('Memory'), [
         row(tr('Memory in use'), tr('All Prism processes together.'), h('div', { class: 'row__control' }, usage, free)),
+        segmentRow(tr('Put inactive tabs to sleep'), 'features.sleepAfter', [[0, tr('Never')], [10, tr('10 min')], [15, tr('15 min')], [30, tr('30 min')], [60, tr('1 hour')]],
+          tr('Saves memory. A sleeping tab reloads when you click it. Tabs playing audio stay awake.')),
         row(tr('Free memory in the background'), tr('When Prism is not in front, it gives unused memory back to Windows. Switching back can take a moment.'),
           segmented(tr('Free memory in the background'), String(PF.current().backgroundTrim),
             [['0', tr('Off')], ['10', tr('After 10 s')], ['30', tr('After 30 s')], ['120', tr('After 2 min')]],
@@ -1063,7 +1231,7 @@
         toggleRow(tr('Glass toolbars'), 'glass.chrome', tr('The wallpaper shows through tabs and address bar')),
         rangeRow(tr('Toolbar dimming'), 'glass.tint', { min: 0.2, max: 0.95, step: 0.05, format: pct }),
         rangeRow(tr('Blur'), 'glass.blur', { min: 0, max: 60, format: (v) => `${v} px` }),
-        rangeRow('Glas-Deckkraft', 'glass.opacity', { min: 0, max: 0.3, step: 0.01, format: pct, hint: tr('Tiles, search field, buttons') }),
+        rangeRow(tr('Glass opacity'), 'glass.opacity', { min: 0, max: 0.3, step: 0.01, format: pct, hint: tr('Tiles, search field, buttons') }),
       ]),
       group(tr('Shape'), [
         rangeRow(tr('Corner radius'), 'radius', { min: 0, max: 22, format: (v) => `${v} px` }),
@@ -1115,8 +1283,7 @@
     return page(section,
       group(tr('Usage'), [
         fontRow(tr('Interface'), 'fonts.ui', { sample: 'Tabs Aa' }),
-        fontRow(tr('Clock'), 'fonts.clock', { allowInherit: true, sample: '12:30' }),
-        fontRow(tr('Greeting'), 'fonts.greeting', { allowInherit: true, sample: tr('Hello') }),
+        jumpRow(tr('Clock and greeting'), tr('Their fonts are set with the clock'), 'clock'),
       ]),
       group(tr('Custom fonts'), [
         ...(items.length ? items : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No custom fonts yet.'))]),
@@ -1134,45 +1301,58 @@
         rangeRow(tr('Width'), 'tabs.width', { min: 120, max: 320, step: 10, format: (v) => `${v} px`, hint: tr('Only with tabs on top') }),
         segmentRow(tr('Close button'), 'tabs.closeButton', [['always', tr('Always')], ['hover', tr('On hover')]]),
         toggleRow(tr('Glow on the active tab'), 'tabs.glow'),
+        PRIVILEGED ? prefToggleRow(tr('Preview on hover'), tr('Shows a small image of the page when you hover over a tab.'), 'browser.tabs.hoverPreview.showThumbnails', { fallback: true }) : null,
+      ]),
+      group(tr('Toolbars'), [
+        toggleRow(tr('Compact mode'), 'features.autohide', tr('Tabs and address bar slide away and reappear when the mouse moves to the top.')),
+        toggleRow(tr('Workspace button'), 'features.workspaces', tr('Shows the current workspace on the left of the toolbar.')),
+        jumpRow(tr('Bookmarks toolbar'), tr('Always, only on new tabs, or never'), 'bookmarks'),
       ], tr('To move toolbar buttons: right-click the toolbar → “Customize Toolbar”.')));
   }
 
   /* ---------- Startseite ---------- */
 
-  function renderHome(section) {
+  function renderBackground(section) {
     const gallery = h('div', { class: 'gallery' });
     fillWallpapers(gallery);
-
     return page(section,
-      group(tr('Layout'), [
-        row(tr('Arrangement'), tr('Where clock, greeting, search and shortcuts sit'), h('button', { class: 'btn', onClick: () => { location.hash = 'arrange'; } }, icon('arrange'), tr('Arrange'))),
-      ]),
-      group(tr('Background'), [
-        gallery,
+      group(tr('Wallpaper'), [gallery], tr('Your own images: click “+” at the end. The window colors are set under Colors & Glass.')),
+      group(tr('Effect'), [
         rangeRow(tr('Dimming'), 'home.dim', { min: 0, max: 0.85, step: 0.05, format: (v) => `${Math.round(v * 100)} %` }),
         rangeRow(tr('Blur'), 'home.blur', { min: 0, max: 40, format: (v) => `${v} px` }),
-      ]),
-      group(tr('Search'), [
-        toggleRow(tr('Show search field'), 'home.search.show', tr('Searches with your default search engine')),
+      ]));
+  }
+
+  function renderSearchField(section) {
+    return page(section,
+      group(tr('Search field'), [
+        toggleRow(tr('Show search field'), 'home.search.show'),
         segmentRow(tr('Style'), 'home.search.style', [['glass', tr('Glass')], ['solid', tr('Filled')], ['outline', tr('Outline')]]),
         rangeRow(tr('Width'), 'home.search.width', { min: 320, max: 900, step: 10, format: (v) => `${v} px` }),
         textRow(tr('Placeholder'), 'home.search.placeholder', { maxlength: 50 }),
       ]),
-      group(tr('Shortcuts: appearance'), [
+      group(tr('Search engine'), [
+        jumpRow(tr('Search engine'), tr('The field searches with your default search engine'), 'search'),
+      ]));
+  }
+
+  function renderShortcuts(section) {
+    return page(section,
+      group(tr('Appearance'), [
         toggleRow(tr('Show shortcuts'), 'home.tiles.show'),
         segmentRow(tr('Shape'), 'home.tiles.shape', [['rounded', tr('Rounded')], ['circle', tr('Round')], ['square', tr('Square')]]),
         rangeRow(tr('Size'), 'home.tiles.size', { min: 64, max: 160, step: 4, format: (v) => `${v} px` }),
         rangeRow(tr('Per row'), 'home.tiles.columns', { min: 0, max: 10, format: (v) => (v ? String(v) : tr('Auto')) }),
-        toggleRow(tr('Show names'), 'home.tiles.labels'),
-        toggleRow('Glas-Kachel', 'home.tiles.glass', tr('Off: only the image or letter')),
-      ]),
+        toggleRow(tr('Show names'), 'home.tiles.labels', tr('Only for shortcuts. Bookmarks have their own switch.')),
+        toggleRow(tr('Glass tile'), 'home.tiles.glass', tr('Off: only the image or letter')),
+      ], tr('Shape, size and glass also apply to the bookmarks on the new tab. Grid, list or dock: under Arrangement.')),
       group(tr('Shortcuts'), shortcutEditor(), tr('Click the image on the left to choose your own.')));
   }
 
   /* ---------- Anordnung: Elemente in einer Live-Vorschau an eine von 9 Stellen ziehen ---------- */
 
   function renderArrange(section) {
-    const ITEMS = [['clock', tr('Clock')], ['greeting', tr('Greeting')], ['search', tr('Search')], ['tiles', tr('Shortcuts')]];
+    const ITEMS = [['clock', tr('Clock')], ['greeting', tr('Greeting')], ['search', tr('Search')], ['tiles', tr('Shortcuts')], ['bookmarks', tr('Bookmarks')]];
     const SLOT_NAMES = {
       tl: tr('top left'), tc: tr('top center'), tr: tr('top right'),
       ml: tr('middle left'), mc: tr('center'), mr: tr('middle right'),
@@ -1193,14 +1373,22 @@
       live.textContent = tr('{0}: {1}', ITEMS.find((i) => i[0] === key)[1], SLOT_NAMES[slot]);
     }
 
+    // Ausgeblendete Elemente bleiben verschiebbar, sind aber grau
+    const shown = {
+      clock: state.clock.show, greeting: state.greeting.show, search: state.home.search.show,
+      tiles: state.home.tiles.show, bookmarks: state.home.bookmarks.show && state.home.bookmarks.items.length > 0,
+    };
     function draw() {
       for (const id of theme.SLOTS) zones[id].replaceChildren();
-      for (const [key] of ITEMS) zones[place[key]].append(chips[key]);
+      for (const [key] of ITEMS) {
+        chips[key].classList.toggle('is-hidden', !shown[key]);
+        zones[place[key]].append(chips[key]);
+      }
     }
 
     for (const [key, label] of ITEMS) {
       const chip = h('button', { class: 'arrange__chip', type: 'button', title: tr('Drag, or use the arrow keys') }, label);
-      chip.setAttribute('aria-label', `${label} – ${tr('Drag, or use the arrow keys')}`);
+      chip.setAttribute('aria-label', `${label}${shown[key] ? '' : ` (${tr('hidden')})`} – ${tr('Drag, or use the arrow keys')}`);
       chips[key] = chip;
 
       // Ziehen mit Maus, Stift oder Finger
@@ -1246,27 +1434,21 @@
     draw();
 
     const LAYOUT_NAMES = [['center', tr('Center')], ['split', tr('Split')], ['top', tr('Top left')], ['dock', tr('Dock')], ['minimal', tr('Minimal')]];
-    const applyLayout = (layout) => theme.update({ home: { layout, place: { clock: '', greeting: '', search: '', tiles: '' }, tiles: { style: '' } } });
+    const applyLayout = (layout) => theme.update({ home: { layout, place: { clock: '', greeting: '', search: '', tiles: '', bookmarks: '' }, tiles: { style: '' } } });
 
     return page(section,
       group(tr('Drag into place'), [
         h('div', { class: 'arrange' }, h('div', { class: 'arrange__preview' }, frame), grid),
         live,
-      ], tr('Several elements in the same place are stacked: clock, greeting, search, shortcuts.')),
+      ], tr('Several elements in the same place are stacked: clock, greeting, search, shortcuts, bookmarks.')),
       group(tr('Starting point'), [
         row(tr('Layout'), tr('Puts everything back to a ready-made arrangement'), segmented(tr('Layout'), state.home.layout, LAYOUT_NAMES, applyLayout)),
         row(tr('Shortcuts as'), null, segmented(tr('Shortcuts as'), place.style, [['grid', tr('Grid')], ['list', tr('List')], ['dock', tr('Dock')]], (v) => save('home.tiles.style', v))),
       ]),
-      group(tr('Show and size'), [
-        toggleRow(tr('Clock'), 'clock.show'),
-        rangeRow(tr('Clock size'), 'clock.size', { min: 40, max: 180, step: 5, format: (v) => `${v} %` }),
-        toggleRow(tr('Greeting'), 'greeting.show'),
-        rangeRow(tr('Greeting size'), 'greeting.size', { min: 60, max: 200, step: 5, format: (v) => `${v} %` }),
-        toggleRow(tr('Search field'), 'home.search.show'),
-        rangeRow(tr('Search width'), 'home.search.width', { min: 320, max: 900, step: 10, format: (v) => `${v} px` }),
-        toggleRow(tr('Shortcuts'), 'home.tiles.show'),
-        rangeRow(tr('Shortcut size'), 'home.tiles.size', { min: 64, max: 160, step: 4, format: (v) => `${v} px` }),
-      ]));
+      group(tr('Show or hide'), [
+        jumpRow(tr('Clock'), null, 'clock'), jumpRow(tr('Greeting'), null, 'clock'),
+        jumpRow(tr('Search field'), null, 'searchbar'), jumpRow(tr('Shortcuts'), null, 'shortcuts'), jumpRow(tr('Bookmarks'), null, 'bookmarks'),
+      ], tr('Grey elements in the preview are hidden. Each one is switched on in its own area.')));
   }
 
   async function fillWallpapers(gallery) {
@@ -1425,7 +1607,7 @@
 
     return [
       group(tr('Mode'), [cards, custom].filter(Boolean),
-        tr('Each mode also sets “Protection” and “Website permissions”. Clearing applies from the next exit. Ads are blocked in every mode.')),
+        tr('Each mode also sets “Protection” and the website permissions under Websites. Clearing applies from the next exit. Ads are blocked in every mode.')),
       group(tr('Keep on exit'), items, tr('On = kept. Off = cleared when Prism closes. Any change turns this into a custom selection.')),
     ];
   }
@@ -1496,11 +1678,8 @@
       ]),
       ...adblockGroups(),
       group(tr('Website permissions'), [
-        blockRow(tr('Block notifications'), tr('“This site wants to send notifications” no longer appears.'), 'permissions.default.desktop-notification', modeChanged),
-        blockRow(tr('Block location'), tr('Sites can’t ask for your location.'), 'permissions.default.geo', modeChanged),
-        blockRow(tr('Block camera'), tr('Allow individually for video calls.'), 'permissions.default.camera', modeChanged),
-        blockRow(tr('Block microphone'), tr('Allow individually for calls.'), 'permissions.default.microphone', modeChanged),
-      ], tr('To allow for a single site: click the lock in the address bar.')),
+        jumpRow(tr('Notifications, location, camera, microphone'), tr('Set by the privacy mode, changeable under Websites.'), 'sites'),
+      ]),
       group(tr('Data'), [row(tr('Cookies, site data and cache'), tr('Clear immediately, e.g. when a site is stuck. You’ll be signed out everywhere, including “Stay signed in” sites.'), clearBtn)]),
       cookiesCleared
         ? group(tr('Stay signed in'), exceptionEditor(),
@@ -1522,7 +1701,7 @@
       const rows = origins().map((origin) => h('div', { class: 'list-item list-item--simple' },
         h('span', {}, origin),
         h('button', {
-          class: 'icon-btn', title: tr('Remove'), 'aria-label': `${origin} entfernen`,
+          class: 'icon-btn', title: tr('Remove'), 'aria-label': tr('Remove {0}', origin),
           onClick: () => { S.perms.removeFromPrincipal(S.scriptSecurityManager.createContentPrincipalFromOrigin(origin), 'cookie'); draw(); },
         }, icon('trash'))));
       listEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No sites yet.'))]));
@@ -1604,18 +1783,24 @@
   }
 
   function renderFeatures(section) {
+    const gestureList = h('div', { class: 'keys' }, [
+      ['←', tr('Back')], ['→', tr('Forward')], ['↑', tr('New tab')], ['↓ →', tr('Close tab')], ['↑ ↓', tr('Reload')], ['← ↑', tr('Reopen closed tab')],
+    ].map(([g, text]) => h('div', { class: 'keys__row' }, h('kbd', {}, g), h('span', {}, text))));
     return page(section,
-      group(tr('Toolbars'), [
-        toggleRow(tr('Compact mode'), 'features.autohide', tr('Tabs and address bar slide away and reappear when the mouse moves to the top.')),
-        toggleRow(tr('Command palette'), 'features.palette', tr('Find everything from the keyboard with Ctrl+K.')),
-        toggleRow(tr('Workspace button'), 'features.workspaces', tr('Shows the current workspace on the left of the toolbar.')),
+      group(tr('Mouse gestures'), [
+        toggleRow(tr('Use mouse gestures'), 'features.gestures', tr('Hold the right mouse button and drag.')),
+        gestureList,
+      ]),
+      group(tr('Command palette'), [
+        toggleRow(tr('Command palette'), 'features.palette', tr('Find tabs, bookmarks and commands from the keyboard with Ctrl+K.')),
       ]),
       group(tr('Workspaces'), workspaceEditor(),
-        tr('Each workspace has its own tabs, e.g. Personal, School, Project. Pinned tabs are visible everywhere.')),
+        tr('Each workspace has its own tabs, e.g. Personal, School, Project. Pinned tabs are visible everywhere. The toolbar button: under Tabs & Toolbars.')),
       group(tr('Containers'), containerEditor(),
         tr('Containers separate cookies and logins, e.g. two accounts on the same site. Open one: right-click “+” or Ctrl+K → “Container”. The disposable tab (Ctrl+Alt+D) uses its own container that clears everything when closed.')),
-      group(tr('Keyboard shortcuts'), keyEditor(), tr('Click a combination and press the new one. Applies immediately in all windows.')));
+      group(tr('Keyboard shortcuts'), keyEditor(), tr('Click a combination and press the new one. Applies immediately in all windows. Disposable tab, split view, tab groups, notes and translation are started from here or with Ctrl+K.')));
   }
+
 
   const CONTAINER_COLORS = [['blue', '#37adff'], ['turquoise', '#00c79a'], ['green', '#51cd00'], ['yellow', '#ffcb00'], ['orange', '#ff9f00'], ['red', '#ff613d'], ['pink', '#ff4bda'], ['purple', '#af51f5']];
   const CONTAINER_ICONS = [['fingerprint', tr('Fingerprint')], ['briefcase', tr('Work')], ['dollar', tr('Money')], ['cart', tr('Shopping')], ['vacation', tr('Vacation')], ['gift', tr('Gift')], ['food', tr('Food')], ['fruit', tr('Fruit')], ['pet', tr('Pet')], ['tree', tr('Tree')], ['chill', tr('Leisure')], ['circle', tr('Circle')], ['fence', tr('Fence')]];
@@ -1765,7 +1950,7 @@
       listEl.replaceChildren(...(addons.length ? addons.map((a) => h('div', { class: 'list-item list-item--simple' },
         h('span', {}, `${a.name} `, h('small', { class: 'muted' }, a.version + (a.isActive ? '' : ' · deaktiviert'))),
         h('button', {
-          class: 'icon-btn', title: tr('Remove'), 'aria-label': `${a.name} entfernen`,
+          class: 'icon-btn', title: tr('Remove'), 'aria-label': tr('Remove {0}', a.name),
           onClick: async () => { await crx.uninstall(a.id); drawList(); toast(`${a.name} entfernt`); },
         }, icon('trash')))) : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No Chrome extensions yet.'))]));
     }
@@ -1854,9 +2039,7 @@
         toggleRow(tr('Check at startup'), 'features.updateCheck', tr('At most once a day. If there’s an update, a notice appears at the top. Nothing is installed without a click.')),
         h('div', { class: 'list-foot' }, h('button', { class: 'btn', onClick: check }, icon('updates'), tr('Check for updates')), action),
         status,
-      ], tr('Without “Check at startup”, Prism never checks on its own. Only this button contacts GitHub.')),
-      group(tr('Setup'), [row(tr('Run setup again'), tr('Appearance, default browser and passwords in three steps.'),
-        h('button', { class: 'btn', onClick: () => browserWindow()?.openTrustedLinkIn('chrome://prism/content/welcome/index.html', 'tab') }, icon('reset'), tr('Start')))]));
+      ], tr('Without “Check at startup”, Prism never checks on its own. Only this button contacts GitHub.')));
   }
 
   /* ======================================================================
@@ -1864,7 +2047,19 @@
      ====================================================================== */
 
   function renderNav() {
-    nav.replaceChildren(...SECTIONS.map((s) => h('button', {
+    const searching = !!searchInput.value;
+    const items = [];
+    let lastGroup = null;
+    for (const s of SECTIONS) {
+      if (s.group !== lastGroup && !searching) items.push(h('h2', { class: 'nav__group' }, s.group));
+      lastGroup = s.group;
+      items.push(navButton(s));
+    }
+    nav.replaceChildren(...items);
+  }
+
+  function navButton(s) {
+    return h('button', {
       'aria-current': s.id === activeSection && !searchInput.value ? 'page' : null,
       onClick: () => {
         searchInput.value = '';
@@ -1874,7 +2069,7 @@
         renderSection();
         content.scrollTop = 0;
       },
-    }, icon(s.id), s.title)));
+    }, icon(s.id), s.title);
   }
 
   /* Die Prisma-Figur (Hairline). Wird bei jedem Neuzeichnen eines Bereichs wieder abgebaut. */
@@ -1935,7 +2130,8 @@
   /** Bereich aus der Adresse lesen. #extensions?install=<Link> kommt aus der Befehlspalette
       („Diese Chrome-Erweiterung hinzufügen“). Gilt beim Laden und wenn Prism den offenen Tab umlenkt. */
   function applyHash() {
-    const [fromHash, hashQuery = ''] = location.hash.slice(1).split('?');
+    let [fromHash, hashQuery = ''] = location.hash.slice(1).split('?');
+    if (ALIASES[fromHash]) { fromHash = ALIASES[fromHash]; history.replaceState(null, '', `#${fromHash}`); }
     const other = ALL_SECTIONS.find((s) => s.id === fromHash && s.app !== APP);
     if (other) { location.replace(PAGE_URL[other.app] + location.hash); return; }
     if (SECTIONS.some((s) => s.id === fromHash)) activeSection = fromHash;

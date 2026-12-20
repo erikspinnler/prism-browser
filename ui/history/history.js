@@ -91,7 +91,7 @@
     const img = h('img', { class: 'visit__icon', alt: '', src: 'page-icon:' + visit.url });
     img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
     const remove = h('button', {
-      class: 'icon-btn', type: 'button', title: tr('Remove from history'), 'aria-label': `${visit.title} entfernen`,
+      class: 'icon-btn', type: 'button', title: tr('Remove from history'), 'aria-label': tr('Remove {0}', visit.title),
       onClick: async (e) => {
         e.preventDefault();
         e.stopPropagation();

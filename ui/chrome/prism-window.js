@@ -537,8 +537,8 @@
     workspaceItems() {
       return workspaces.list().map((ws, i) => ({
         kind: tr('Workspace'), icon: 'workspace', color: ws.color,
-        title: ws.name + (ws.id === workspaces.active ? '  (aktiv)' : ''),
-        sub: tr('{0} tabs', workspaces.tabsOf(ws.id).length) + (i < 9 ? ` · Alt+${i + 1}` : ''),
+        title: ws.name + (ws.id === workspaces.active ? `  (${tr('active')})` : ''),
+        sub: tr(workspaces.tabsOf(ws.id).length === 1 ? '{0} tab' : '{0} tabs', workspaces.tabsOf(ws.id).length) + (i < 9 ? ` · Alt+${i + 1}` : ''),
         run: () => workspaces.switchTo(ws.id),
       }));
     },

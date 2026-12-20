@@ -157,27 +157,26 @@
 
   // Lesezeichen: importieren, Ordner als Kacheln, Leiste
   const bm = window.Prism.bookmarks;
-  const bmFolder = $('bm-folder');
+  const bmHome = $('bm-home');
   const bmStatus = $('bm-status');
-  async function fillBookmarks(t) {
-    if (!bm) { for (const id of ['bm-browser', 'bm-html', 'bm-folder', 'bm-bar']) $(id).disabled = true; return; }
-    $('bm-bar').value = bm.bar.get();
+  /** Ohne eigene Auswahl: der Inhalt der Lesezeichen-Symbolleiste */
+  async function defaultSelection() {
     try {
-      const list = await bm.folders();
-      bmFolder.replaceChildren(bmFolder.options[0]);
-      for (const f of list) {
-        const o = document.createElement('option');
-        o.value = f.guid;
-        o.textContent = `${f.label} (${f.count})`;
-        bmFolder.append(o);
-      }
-    } catch { /* keine Lesezeichen-Datenbank */ }
-    bmFolder.value = t.home.tiles.folder || '';
+      const bar = (await bm.tree()).find((n) => n.guid === 'toolbar_____');
+      return bar ? bar.children.slice(0, 12).map((n) => n.guid) : [];
+    } catch {
+      return [];
+    }
+  }
+  function fillBookmarks(t) {
+    if (!bm) { for (const id of ['bm-browser', 'bm-html', 'bm-home', 'bm-bar']) $(id).disabled = true; return; }
+    $('bm-bar').value = bm.bar.get();
+    bmHome.checked = t.home.bookmarks.show && t.home.bookmarks.items.length > 0;
   }
   if (bm) {
     $('bm-browser').addEventListener('click', () => {
       bm.importFromBrowser();
-      bmStatus.textContent = tr('After importing, pick a folder here.');
+      bmStatus.textContent = tr('After importing, switch on “Show bookmarks on the new tab”.');
     });
     $('bm-html').addEventListener('click', () => {
       const input = document.createElement('input');
@@ -196,9 +195,18 @@
       }, { once: true });
       input.click();
     });
-    bmFolder.addEventListener('change', () => theme.update({ home: { tiles: { folder: bmFolder.value, show: true } } }));
+    bmHome.addEventListener('change', async () => {
+      const on = bmHome.checked;
+      const cur = theme.get().home.bookmarks;
+      let items = cur.items;
+      if (on && !items.length) {
+        items = await defaultSelection();
+        if (!items.length) bmStatus.textContent = tr('No bookmarks yet. Import some first.');
+      }
+      theme.update({ home: { bookmarks: { show: on, items } } });
+    });
     $('bm-bar').addEventListener('change', (e) => bm.bar.set(e.target.value));
-    // Nach dem Import-Assistenten (eigenes Fenster) die Ordner neu einlesen
+    // Nach dem Import-Assistenten (eigenes Fenster) neu einlesen
     window.addEventListener('focus', () => { if (steps[current].dataset.step === 'bookmarks') fillBookmarks(theme.get()); });
   }
 

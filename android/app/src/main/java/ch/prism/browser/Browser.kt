@@ -191,15 +191,13 @@ class Browser(private val context: Context) {
     }
 
     companion object {
-        const val SEARCH = "https://duckduckgo.com/?q="
-
-        /** Eingabe → Adresse: URL wie sie ist, sonst eine DuckDuckGo-Suche */
+        /** Eingabe → Adresse: URL wie sie ist, sonst eine Suche mit der gewählten Suchmaschine */
         fun toUrl(input: String): String {
             val s = input.trim()
             if (s.isEmpty()) return "about:blank"
             if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(s) || s.startsWith("about:")) return s
             if (!s.contains(' ') && Regex("^[^/]+\\.[a-zA-Z]{2,}(/.*)?$").matches(s)) return "https://$s"
-            return SEARCH + Uri.encode(s)
+            return (if (settingsReady()) settings.searchUrl else ENGINES[0].third) + Uri.encode(s)
         }
     }
 }

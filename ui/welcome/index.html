@@ -65,13 +65,14 @@
 
     <section class="step" data-title="Bookmarks" data-step="bookmarks" data-preview>
       <h1>Bookmarks</h1>
-      <p class="step__lead">Bring your bookmarks along and use a folder as shortcuts.</p>
+      <p class="step__lead">Bring your bookmarks along and show them on the new tab.</p>
       <div class="rows">
         <div class="row"><span>Import bookmarks</span><span class="row__actions"><button class="btn" id="bm-browser" type="button">From a browser</button><button class="btn" id="bm-html" type="button">HTML file</button></span></div>
-        <label class="row"><span>Shortcuts from a folder</span><select class="field" id="bm-folder" autocomplete="off"><option value="">My own shortcuts</option></select></label>
+        <label class="row"><span>Show bookmarks on the new tab</span><input class="switch" type="checkbox" autocomplete="off" id="bm-home"></label>
         <label class="row"><span>Bookmarks toolbar</span><select class="field" id="bm-bar" autocomplete="off"><option value="always">Always</option><option value="newtab">On new tabs</option><option value="never">Never</option></select></label>
       </div>
       <p class="step__note" id="bm-status" aria-live="polite"></p>
+      <p class="step__note">Choose which bookmarks and folders appear later in Customize Prism → Bookmarks.</p>
     </section>
 
     <section class="step" data-title="Default browser" data-step="default">
