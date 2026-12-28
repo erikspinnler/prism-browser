@@ -977,7 +977,9 @@ class MainActivity : ComponentActivity(), SettingsHost {
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val url = tab?.url?.takeIf { it.startsWith("http") }
         val marked = url != null && bookmarks.byUrl(url) != null
-        ModalBottomSheet(onDismissRequest = onClose, containerColor = C.surface, dragHandle = { SheetHandle() }) {
+        // Gleich ganz öffnen: halb offen und dann hochgezogen nahm das Menü keine Tipps mehr an, wenn es den Bildschirm füllte
+        ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = C.surface, dragHandle = { SheetHandle() }) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 // Seite, um die es geht
                 if (tab != null && !tab.isHome) {
