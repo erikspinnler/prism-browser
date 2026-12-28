@@ -1316,7 +1316,7 @@
     const gallery = h('div', { class: 'gallery' });
     fillWallpapers(gallery);
     return page(section,
-      group(tr('Wallpaper'), [gallery], tr('Your own images: click “+” at the end. The window colors are set under Colors & Glass.')),
+      group(tr('Wallpaper'), [gallery], tr('Your images stay on your computer. The window colors are set under Colors & Glass.')),
       group(tr('Effect'), [
         rangeRow(tr('Dimming'), 'home.dim', { min: 0, max: 0.85, step: 0.05, format: (v) => `${Math.round(v * 100)} %` }),
         rangeRow(tr('Blur'), 'home.blur', { min: 0, max: 40, format: (v) => `${v} px` }),

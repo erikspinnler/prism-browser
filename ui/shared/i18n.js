@@ -936,7 +936,7 @@
     "Clock and greeting": "Uhr und Begrüssung",
     "Their fonts are set with the clock": "Ihre Schriften stellst du bei der Uhr ein",
     "Always, only on new tabs, or never": "Immer, nur auf neuen Tabs oder nie",
-    "Your own images: click “+” at the end. The window colors are set under Colors & Glass.": "Eigene Bilder: am Ende auf „+“ klicken. Die Fensterfarben stellst du unter Farben & Glas ein.",
+    "Your images stay on your computer. The window colors are set under Colors & Glass.": "Deine Bilder bleiben auf deinem Computer. Die Fensterfarben stellst du unter „Farben & Glas“ ein.",
     "Effect": "Wirkung",
     "The field searches with your default search engine": "Das Feld sucht mit deiner Standard-Suchmaschine",
     "Only for shortcuts. Bookmarks have their own switch.": "Nur für Kacheln. Lesezeichen haben einen eigenen Schalter.",
