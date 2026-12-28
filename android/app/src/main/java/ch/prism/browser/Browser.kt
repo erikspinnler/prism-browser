@@ -331,6 +331,10 @@ class Browser(private val context: Context) {
         override fun onAndroidPermissionsRequest(session: GeckoSession, permissions: Array<String>?, callback: PermissionDelegate.Callback) {
             val req = requestAndroidPermissions
             if (permissions == null || req == null) { callback.reject(); return }
+            // In Prism blockiert: Android gar nicht erst fragen lassen
+            val blocked = (android.Manifest.permission.CAMERA in permissions && settings.permCamera != "ask") ||
+                (android.Manifest.permission.RECORD_AUDIO in permissions && settings.permMicrophone != "ask")
+            if (blocked) { callback.reject(); return }
             req(permissions) { ok -> if (ok) callback.grant() else callback.reject() }
         }
 
