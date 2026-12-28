@@ -44,6 +44,7 @@ jobs:
           for t in scroll clicks functions settings-map switches bookmarks welcome controls uploads bookmarks-bar; do
             echo "== $t"; python run.py scripts/$t.js --shot ../mac-$t.png
           done
+          for t in update adblock; do echo "== $t"; python restart_switches.py $t; done
 
       - uses: actions/upload-artifact@v4
         if: always() # die .dmg auch dann aufheben, wenn ein Test hängt
