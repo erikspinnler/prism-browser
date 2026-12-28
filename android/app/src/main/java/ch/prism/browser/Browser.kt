@@ -365,8 +365,10 @@ class Browser(private val context: Context) {
             video: Array<PermissionDelegate.MediaSource>?, audio: Array<PermissionDelegate.MediaSource>?,
             callback: PermissionDelegate.MediaCallback,
         ) {
-            val wantVideo = !video.isNullOrEmpty() && settings.permCamera == "ask"
-            val wantAudio = !audio.isNullOrEmpty() && settings.permMicrophone == "ask"
+            // Hat Android Nein gesagt, fragt Prism nicht noch einmal
+            fun allowed(p: String) = activityContext?.checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val wantVideo = !video.isNullOrEmpty() && settings.permCamera == "ask" && allowed(android.Manifest.permission.CAMERA)
+            val wantAudio = !audio.isNullOrEmpty() && settings.permMicrophone == "ask" && allowed(android.Manifest.permission.RECORD_AUDIO)
             if (!wantVideo && !wantAudio) { callback.reject(); return }
             val what = when {
                 wantVideo && wantAudio -> t("Use camera and microphone?", "Kamera und Mikrofon verwenden?")

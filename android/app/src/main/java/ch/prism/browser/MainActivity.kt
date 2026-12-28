@@ -196,14 +196,6 @@ class MainActivity : ComponentActivity(), SettingsHost {
         handle(intent)
     }
 
-    /** Nach einem Dialog (z. B. Kamera erlauben) der Website den Fokus zurückgeben, sonst wartet sie bis zum nächsten Tipp */
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return
-        val tab = browser.tab ?: return
-        if (!tab.isHome && !tab.asleep && tab.session.isOpen) tab.session.setFocused(true)
-    }
-
     override fun onDestroy() {
         browser.activityContext = null
         if (isFinishing) { clearOnClose(); browser.forgetOnClose() }
