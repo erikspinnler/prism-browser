@@ -436,12 +436,16 @@ class Browser(private val context: Context) {
     }
 
     companion object {
+        private val LOCAL = Regex("^(localhost|(\\d{1,3}\\.){3}\\d{1,3})(:\\d{1,5})?([/?#]\\S*)?$", RegexOption.IGNORE_CASE)
+
         /** Eingabe → Adresse: URL wie sie ist, sonst eine Suche mit der gewählten Suchmaschine */
         fun toUrl(input: String): String {
             val s = input.trim()
             if (s.isEmpty()) return "about:blank"
             if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(s) || s.startsWith("about:")) return s
-            if (!s.contains(' ') && Regex("^[^/]+\\.[a-zA-Z]{2,}(/.*)?$").matches(s)) return "https://$s"
+            // Geräte im eigenen Netz (Router, NAS, localhost) nie an die Suchmaschine schicken; sie haben meist kein HTTPS
+            if (LOCAL.matches(s)) return "http://$s"
+            if (!s.contains(' ') && Regex("^[^/?#@]+\\.[a-zA-Z]{2,}(:\\d{1,5})?([/?#].*)?$").matches(s)) return "https://$s"
             return (if (settingsReady()) settings.searchUrl else ENGINES[0].third + "%s").replace("%s", Uri.encode(s))
         }
     }
