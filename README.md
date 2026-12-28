@@ -6,7 +6,7 @@
 
 ![Release](https://img.shields.io/github/v/release/erikspinnler/prism-browser?label=release&labelColor=0b1510&color=34d399&style=for-the-badge)
 ![License: MPL 2.0](https://img.shields.io/badge/license-MPL%202.0-10b981?labelColor=0b1510&style=for-the-badge)
-![Platform: Windows 10 and 11, macOS and Android as preview](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android%20(preview)-0d9488?labelColor=0b1510&style=for-the-badge)
+![Platform: Windows 10 and 11, macOS, Android](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Android-0d9488?labelColor=0b1510&style=for-the-badge)
 ![Engine: Firefox ESR 153](https://img.shields.io/badge/engine-Firefox%20ESR%20153-14b8a6?labelColor=0b1510&style=for-the-badge)
 
 <br>
@@ -33,7 +33,7 @@
 
 Prism keeps the Gecko engine of Firefox (no Chromium) and replaces everything around it. The interface, the new tab page and the settings are its own, data collection is removed, and privacy protection is on from the first start. Prism is in English by default; German can be selected under *Settings → Language & Translation*.
 
-Windows is the main platform. Versions for **macOS** and **Android** are available as previews: they share Prism's look, privacy defaults and new tab page, but not yet every feature.
+Windows is the main platform. The **macOS** version is built from the same code. The **Android** app shares Prism's look, privacy defaults and new tab page, but not every desktop feature.
 
 <a name="features"></a>
 
@@ -118,11 +118,11 @@ Windows is the main platform. Versions for **macOS** and **Android** are availab
 
 **Updates:** *Settings → About Prism → Check for updates* finds new releases on GitHub. **Uninstall:** Windows *Settings → Apps*; your profile is kept.
 
-### macOS (preview)
+### macOS
 
 Download `Prism-<version>-mac.dmg` (Apple silicon), open it and drag Prism into *Applications*. Prism is not notarized by Apple, so macOS blocks the first start: open *System Settings → Privacy & Security* and click **Open Anyway** next to the note about Prism. This is only needed once.
 
-### Android (preview)
+### Android
 
 Download `Prism-Android-<version>.apk` on your phone and open it. Android asks once to allow installing apps from your browser or file manager. Android 8 or newer.
 
@@ -161,11 +161,11 @@ Prism has two pages, both open from the ☰ menu or <kbd>Ctrl</kbd> + <kbd>K</kb
 | ***Appearance*** | |
 | Themes | Presets, your own themes, import and export |
 | Colors & Glass | Accent and colors, glass effect, corner radius, spacing |
-| Fonts | Interface font, upload your own fonts |
+| Fonts | Five built-in fonts, upload your own (TTF, OTF, WOFF, WOFF2) |
 | Tabs & Toolbars | Tabs on top or at the side, tab style, compact mode, workspace button |
 | ***New tab*** | |
 | Arrangement | Drag the elements into place, layout, grid / list / dock |
-| Background | Wallpaper or gradient, dimming, blur |
+| Background | Gradients or your own uploaded images, dimming, blur |
 | Clock & Greeting | Clock, greeting, their fonts and texts |
 | Search Field | Style, width, placeholder |
 | Shortcuts | Your tiles: sites, shape, size, names |
@@ -258,7 +258,7 @@ Prism collects no data. It only connects to other systems when a feature you use
 | `engine/` | Pinned ESR version, build options (`mozconfig`), branding and patches applied to the Firefox source |
 | `config/` | Locked preferences (`prism.cfg`), enterprise policies and the chrome manifest |
 | `ui/` | Prism interface: window features, start page, settings, setup, history |
-| `android/` | Prism for Android (preview): native app on GeckoView |
+| `android/` | Prism for Android: native app on GeckoView |
 | `branding/` | Logo source and generated icons |
 | `scripts/` | Toolchain setup, build (Windows and macOS), packaging, installer and release scripts |
 | `.github/workflows/` | Builds for macOS and Android |
@@ -275,4 +275,5 @@ Prism is licensed under the [Mozilla Public License 2.0](LICENSE), like the Fire
 Prism's own pages use these libraries, bundled in `ui/vendor/` and loaded only on those pages:
 - [GSAP](https://gsap.com) for animations, under the free [GSAP Standard License](https://gsap.com/standard-license).
 - [Lenis](https://github.com/darkroomengineering/lenis) for smooth scrolling, MIT.
+- Nunito, Inter, Oswald, Lora and JetBrains Mono, all under the [SIL Open Font License](ui/fonts/OFL.txt).
 - The [Hairline](https://github.com/lucasmarkes/hairline) kernel for the line-drawn prism figure, MIT.

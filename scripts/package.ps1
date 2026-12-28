@@ -3,7 +3,7 @@
   ----------------------------------------------------------------
   1. Nimmt das neueste obj-prism\dist\prism-*.zip (von build-engine.ps1)
   2. Entpackt es nach build\Prism
-  3. Legt die Prism-Schicht darauf (policies, prism.cfg, ui, Icons, Fonts/Wallpaper)
+  3. Legt die Prism-Schicht darauf (policies, prism.cfg, ui, Icons)
   4. Baut dist\Prism-Setup-<Version>.exe mit Inno Setup
 
   Aufruf:
@@ -11,7 +11,7 @@
     .\scripts\package.ps1 -NoInstaller
 #>
 [CmdletBinding()]
-param([switch]$NoInstaller, [string]$AssetsFrom = '')
+param([switch]$NoInstaller)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'engine-common.ps1')
@@ -78,7 +78,7 @@ foreach ($dll in 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntim
 Write-Host "   aus $($crtDir.FullName)"
 
 Step 'Fuege Prism-Schicht hinzu'
-Add-PrismLayer -Out $Out -Root $Root -AssetsFrom $AssetsFrom
+Add-PrismLayer -Out $Out -Root $Root
 [IO.File]::WriteAllText((Join-Path $Out 'prism\version.txt'), "Prism Phase B`nEngine: Firefox ESR $version ($(Get-PinnedEsrTag))`nBuild $(Get-Date -Format s)")
 
 Step 'Cookie-Banner-Regeln (EasyList Cookie List)'

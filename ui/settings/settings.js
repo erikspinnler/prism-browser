@@ -1454,10 +1454,6 @@
   async function fillWallpapers(gallery) {
     const selected = state.home.wallpaper;
     const items = Object.entries(theme.GRADIENTS).map(([id, g]) => ({ id: `gradient:${id}`, name: g.name }));
-    try {
-      const files = await (await fetch('../assets/backgrounds/list.json')).json();
-      files.forEach((file, i) => items.push({ id: `builtin:${file}`, name: tr('Image {0}', i + 1) }));
-    } catch { /* keine mitgelieferten Bilder */ }
     for (const a of assets.list('wallpaper')) items.push({ id: `asset:${a.id}`, name: a.name, assetId: a.id });
 
     const cards = items.map((item) => {
@@ -1497,7 +1493,7 @@
           toast(tr('Background added'));
         } catch (err) { toast(err.message); }
       },
-    }, icon('image'), tr('Custom image')));
+    }, icon('image'), tr('Upload your own image')));
     gallery.replaceChildren(...cards);
   }
 
@@ -1892,7 +1888,7 @@
           class: 'field', type: 'text', value: ws.name, maxlength: '40', 'aria-label': tr('Name'),
           onChange: (e) => { const name = e.target.value.trim(); if (!name) return; const l = workspaceList(); l[i].name = name; store(l); },
         }),
-        h('span', { class: 'ws-key' }, i < 9 ? `Alt+${i + 1}` : ''),
+        h('span', { class: 'ws-key' }, i < 9 ? tr('Alt+{0}', i + 1) : ''),
         h('button', {
           class: 'icon-btn', title: tr('Delete'), 'aria-label': tr('Delete {0}', ws.name), disabled: list.length < 2,
           onClick: () => { store(workspaceList().filter((w) => w.id !== ws.id)); draw(); toast(tr('“{0}” deleted – its tabs moved to another workspace', ws.name)); },

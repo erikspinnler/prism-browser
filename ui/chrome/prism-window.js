@@ -844,7 +844,7 @@
     run(dirs) {
       if (!theme().features.gestures) return false;
       const g = GESTURES[dirs];
-      if (!g) { hint(`Unbekannte Geste ${dirs.replace(/L/g, '←').replace(/R/g, '→').replace(/U/g, '↑').replace(/D/g, '↓')}`); return false; }
+      if (!g) { hint(tr('Unknown gesture {0}', dirs.replace(/L/g, '←').replace(/R/g, '→').replace(/U/g, '↑').replace(/D/g, '↓'))); return false; }
       hint(g[0]);
       try { g[1](); } catch (e) { log('Mausgeste', e); }
       return true;
@@ -1043,6 +1043,15 @@
     watchKeys();
     // Firefox setzt seine Tasten über die Übersetzung erst später → Konflikte danach nochmals prüfen
     doc.l10n?.ready.then(() => win.setTimeout(() => safe(tr('Keyboard shortcuts'), addKeys), 500));
+  });
+
+  // Lesezeichen-Leiste: Firefox beachtet die Einstellung erst beim nächsten Seitenwechsel → in jedem Fenster sofort umschalten
+  safe(tr('Bookmarks toolbar'), () => {
+    const BAR = 'browser.toolbars.bookmarks.visibility';
+    // Kurz warten: Firefox liest denselben Wert über einen eigenen Beobachter
+    const observer = () => win.setTimeout(() => safe(tr('Bookmarks toolbar'), () => win.updateBookmarkToolbarVisibility()), 0);
+    S.prefs.addObserver(BAR, observer);
+    win.addEventListener('unload', () => S.prefs.removeObserver(BAR, observer), { once: true });
   });
 
   win.PrismWindow = {

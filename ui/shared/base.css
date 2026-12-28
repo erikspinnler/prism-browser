@@ -4,17 +4,6 @@
    Design-Sprache aus tv-interface: Liquid Glass, dunkel, rund.
    ========================================================================== */
 
-/* SF Pro Rounded — wird beim Build aus tv-interface kopiert, falls vorhanden.
-   Fehlt die Datei, fällt der Stack auf Segoe UI Variable zurück. */
-@font-face { font-family: "Prism Rounded"; font-weight: 400; font-display: swap;
-  src: local("SF Pro Rounded Regular"), url("../assets/fonts/SF-Pro-Rounded-Regular.otf") format("opentype"); }
-@font-face { font-family: "Prism Rounded"; font-weight: 500; font-display: swap;
-  src: local("SF Pro Rounded Medium"), url("../assets/fonts/SF-Pro-Rounded-Medium.otf") format("opentype"); }
-@font-face { font-family: "Prism Rounded"; font-weight: 600; font-display: swap;
-  src: local("SF Pro Rounded Semibold"), url("../assets/fonts/SF-Pro-Rounded-Semibold.otf") format("opentype"); }
-@font-face { font-family: "Prism Rounded"; font-weight: 700; font-display: swap;
-  src: local("SF Pro Rounded Bold"), url("../assets/fonts/SF-Pro-Rounded-Bold.otf") format("opentype"); }
-
 /* Fünf eingebaute Schriften (SIL OFL, siehe ../fonts/OFL.txt). Variabel: jede Strichstärke.
    Dieselben Regeln stehen in chrome/prism-ui.css für die Browserleisten. */
 @font-face { font-family: "Prism Nunito"; font-weight: 200 1000; font-display: swap; src: url("../fonts/prism-rounded.ttf") format("truetype"); }
@@ -34,7 +23,7 @@
   --prism-glass: 0.08;
   --prism-blur: 28px;
   --prism-radius: 12px;
-  --prism-font: ui-rounded, "Prism Rounded", "Segoe UI Variable Display", system-ui, sans-serif;
+  --prism-font: "Prism Nunito", "Segoe UI Variable Display", system-ui, sans-serif;
 
   --text: var(--prism-text);
   --text-secondary: rgba(var(--prism-text-rgb), 0.64);

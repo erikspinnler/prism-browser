@@ -4,8 +4,7 @@
 function Add-PrismLayer {
   param(
     [Parameter(Mandatory)] [string]$Out,      # Programmordner (enthaelt firefox.exe bzw. prism.exe)
-    [Parameter(Mandatory)] [string]$Root,     # Repo-Wurzel
-    [string]$AssetsFrom = ''                   # optional: ..\tv-interface\assets
+    [Parameter(Mandatory)] [string]$Root      # Repo-Wurzel
   )
 
   $cfg = Join-Path $Root 'config'
@@ -29,28 +28,11 @@ function Add-PrismLayer {
   New-Item -ItemType Directory -Force $icons | Out-Null
   Copy-Item (Join-Path $Root 'branding\window-icons\*') $icons -Force
 
-  # Fonts + Wallpaper aus tv-interface (optional, nicht im Repo)
-  if (-not $AssetsFrom) { $AssetsFrom = Join-Path $Root '..\tv-interface\assets' }
-  $uiAssets = Join-Path $Out 'prism\ui\assets'
-  if (Test-Path $AssetsFrom) {
-    Write-Host "   Uebernehme Fonts + Wallpaper aus $AssetsFrom"
-    $fonts = Join-Path $AssetsFrom 'fonts'
-    if (Test-Path $fonts) {
-      New-Item -ItemType Directory -Force (Join-Path $uiAssets 'fonts') | Out-Null
-      Copy-Item (Join-Path $fonts '*.otf') (Join-Path $uiAssets 'fonts') -Force
-    }
-    $bgSource = Join-Path $AssetsFrom 'backgrounds'
-    if (Test-Path $bgSource) {
-      $bgTarget = Join-Path $uiAssets 'backgrounds'
-      New-Item -ItemType Directory -Force $bgTarget | Out-Null
-      $images = Get-ChildItem $bgSource -File | Where-Object { $_.Extension -match '^\.(jpe?g|png|webp|avif)$' }
-      $images | Copy-Item -Destination $bgTarget -Force
-      $json = ConvertTo-Json -InputObject @($images | ForEach-Object { $_.Name })
-      [IO.File]::WriteAllText((Join-Path $bgTarget 'list.json'), $json)
-      Write-Host "   $($images.Count) Wallpaper"
-    }
-  } else {
-    Write-Host '   (kein tv-interface gefunden, nur eingebaute Farbverlaeufe)'
+  # Nur frei lizenzierte Schriften (ui\fonts, SIL OFL) und eigene Farbverlaeufe ausliefern.
+  # Lokale Reste unter ui\assets (SF Pro, Bilder aus tv-interface) kommen nie ins Paket.
+  foreach ($d in 'fonts', 'backgrounds') {
+    $p = Join-Path $Out "prism\ui\assets\$d"
+    if (Test-Path $p) { Remove-Item $p -Recurse -Force }
   }
 }
 

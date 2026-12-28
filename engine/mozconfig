@@ -34,3 +34,5 @@ export MOZ_REQUIRE_SIGNING=
 export MOZ_TELEMETRY_REPORTING=
 
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-prism
+# Verlangt eine neue Firefox-Version einen kompletten Neubau, die alten Zwischendateien selbst löschen
+mk_add_options AUTOCLOBBER=1

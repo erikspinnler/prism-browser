@@ -79,6 +79,9 @@ Root: HKLM; Subkey: "Software\Prism"; ValueType: string; ValueName: "InstallDir"
 Root: HKLM; Subkey: "Software\Prism"; ValueType: string; ValueName: "Language"; ValueData: "{language}"
 
 [InstallDelete]
+; Bis 0.9.6 mitgelieferte Schrift und Bilder (ab 1.0.0 nur noch frei lizenzierte Schriften)
+Type: filesandordirs; Name: "{app}\prism\ui\assets\fonts"
+Type: filesandordirs; Name: "{app}\prism\ui\assets\backgrounds"
 ; Firefox-Hilfsprogramm aus alten Versionen (meldete sich als "Mozilla Developer Preview" an)
 Type: filesandordirs; Name: "{app}\uninstall"
 ; Verknuepfung "Privater Modus", die Firefox frueher selbst ins Startmenue geschrieben hat

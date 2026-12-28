@@ -102,7 +102,7 @@
     --link-color: #a5b4fc !important;
     --border-radius-medium: 12px !important;
     --border-radius-small: 10px !important;
-    font-family: "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif !important;
+    font-family: "Prism Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif !important;
   }
   body {
     background:
@@ -136,7 +136,7 @@
     border: 1px solid rgba(139, 157, 255, 0.35);
     background: rgba(139, 157, 255, 0.10);
     color: #f2f2f7;
-    font: 14px/1.5 "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    font: 14px/1.5 "Prism Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   }
 }
 

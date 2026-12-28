@@ -209,13 +209,13 @@
 
   const FONTS = {
     // Die fünf Standard-Schriften, gleich wie auf dem Handy (Dateien in ui/fonts, SIL OFL)
-    rounded: 'ui-rounded, "Prism Rounded", "Prism Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
+    rounded: '"Prism Nunito", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
     system: '"Prism Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif',
     tall: '"Prism Oswald", "Bahnschrift SemiCondensed", "Arial Narrow", sans-serif',
     serif: '"Prism Lora", "Iowan Old Style", "Palatino Linotype", Georgia, serif',
     mono: '"Prism JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace',
   };
-  const FONT_LABELS = { rounded: tr('Round'), system: tr('Clean (Inter)'), tall: tr('Tall (Oswald)'), serif: tr('Serif (Lora)'), mono: tr('Mono (JetBrains)') };
+  const FONT_LABELS = { rounded: tr('Round (Nunito)'), system: tr('Clean (Inter)'), tall: tr('Tall (Oswald)'), serif: tr('Serif (Lora)'), mono: tr('Mono (JetBrains)') };
 
   /* ---------- Hilfsfunktionen ---------- */
 
@@ -243,6 +243,8 @@
     const t = clone(raw);
     if (typeof t.font === 'string' && !t.fonts) t.fonts = { ui: t.font };
     if (isObject(t.home) && t.home.wallpaper === 'gradient:night') t.home.wallpaper = 'gradient:forest'; // Night Forest gibt es ab 0.9.4 nicht mehr
+    // Bis 0.9.6 lagen sechs Bilder bei (Lizenz unklar), ab 1.0.0 nur noch Farbverläufe und eigene Bilder
+    if (isObject(t.home) && /^builtin:/.test(t.home.wallpaper)) t.home.wallpaper = DEFAULTS.home.wallpaper;
     if (isObject(t.home) && typeof t.home.search === 'boolean') t.home.search = { show: t.home.search };
     if (isObject(t.home) && Array.isArray(t.home.shortcuts)) {
       t.home.shortcuts = t.home.shortcuts
@@ -403,21 +405,11 @@
     }
   }
 
-  /** Absolute URL eines mitgelieferten Bildes.
-   *  Absolut, weil url() in CSS-Variablen sonst relativ zur CSS-Datei aufgelöst wird. */
-  function builtinUrl(file) {
-    const docBase = global.document && global.document.baseURI;
-    // Im Browserfenster (chrome://browser/...) zeigt baseURI nicht auf die Prism-UI
-    const base = docBase && !docBase.startsWith('chrome://browser/') ? docBase : 'chrome://prism/content/home/';
-    return new URL(`../assets/backgrounds/${encodeURIComponent(file)}`, base).href;
-  }
-
-  /** CSS für den Hintergrund: Farbverlauf oder mitgeliefertes Bild.
+  /** CSS für den Hintergrund: eingebauter Farbverlauf.
    *  Eigene Bilder (asset:…) löst Prism.assets.wallpaperCss auf. */
   function wallpaperCss(id) {
     const [kind, value] = String(id).split(/:(.*)/s);
     if (kind === 'gradient') return (GRADIENTS[value] || GRADIENTS.aurora).css;
-    if (kind === 'builtin') return `url("${builtinUrl(value)}")`;
     if (kind === 'file' && /^file:\/\//.test(value)) return `url("${value.replace(/"/g, '%22')}")`;
     return GRADIENTS.aurora.css;
   }
@@ -428,6 +420,6 @@
     services: S, isDev: !!S.dev,
     get, update, replace, reset, subscribe, merge, clone, normalize,
     library, saveToLibrary, addToLibrary, applyFromLibrary, removeFromLibrary, subscribeLibrary,
-    cssVars, applyVars, applyToBrowserWindow, wallpaperCss, builtinUrl, hexToRgb,
+    cssVars, applyVars, applyToBrowserWindow, wallpaperCss, hexToRgb,
   };
 })(this);

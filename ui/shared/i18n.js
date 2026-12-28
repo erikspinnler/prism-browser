@@ -540,9 +540,8 @@
     "Show names": "Namen anzeigen",
     "Off: only the image or letter": "Aus: nur das Bild bzw. der Buchstabe",
     "Click the image on the left to choose your own.": "Klick auf das Bild links, um ein eigenes Bild zu wählen.",
-    "Image {0}": "Bild {0}",
     "Background added": "Hintergrund hinzugefügt",
-    "Custom image": "Eigenes Bild",
+    "Upload your own image": "Eigenes Bild hochladen",
     "Choose image": "Bild wählen",
     "Remove image": "Bild entfernen",
     "Move up": "Nach oben",
@@ -845,7 +844,7 @@
     "Like Brave: Prism keeps everything. Strict tracking protection, HTTPS only, cookie banners rejected, location and notifications blocked.": "Wie Brave: Prism merkt sich alles. Strenger Tracking-Schutz, nur HTTPS, Cookie-Banner werden abgelehnt, Standort und Benachrichtigungen blockiert.",
     "Nothing is kept: everything is cleared on exit. Every protection is on, camera and microphone are blocked too.": "Nichts wird gespeichert: beim Beenden wird alles gelöscht. Jeder Schutz ist an, auch Kamera und Mikrofon sind blockiert.",
     "Search with DuckDuckGo": "Mit DuckDuckGo suchen",
-    "Rounded (SF Rounded)": "Rund (SF Rounded)",
+    "Round (Nunito)": "Rund (Nunito)",
     "Round": "Rund",
     "Clean (Inter)": "Klar (Inter)",
     "Tall (Oswald)": "Hoch (Oswald)",
@@ -955,34 +954,49 @@
     "active": "aktiv",
     "{0} tab": "{0} Tab",
     "Glass opacity": "Glas-Deckkraft",
+    "Unknown gesture {0}": "Unbekannte Geste {0}",
   };
 
   const format = (s, args) => s.replace(/\{(\d+)\}/g, (m, i) => (args[i] !== undefined ? String(args[i]) : m));
 
   // macOS: Strg heisst dort ⌘ (Befehlstaste), Alt heisst ⌥ (Wahltaste)
   const MAC = (() => { try { return /Mac/i.test(global.navigator.platform); } catch (e) { return false; } })();
-  const macKeys = (s) => (MAC ? s.replace(/\b(Ctrl|Strg)\+/g, '⌘').replace(/\bAlt\+/g, '⌥').replace(/\b(Ctrl|Strg)\b/g, '⌘') : s);
+  const macKeys = (s) => (MAC ? s.replace(/\bAlt\+(?=\d|\$?\{0\})/g, '⌃').replace(/\b(Ctrl|Strg)\+/g, '⌘').replace(/\bAlt\+/g, '⌥').replace(/\b(Ctrl|Strg)\b/g, '⌘') : s);
+
+  // Texte, die das Betriebssystem nennen: am Mac eigene Fassung [Englisch, Deutsch]
+  const MAC_TEXT = {
+    'Same as Windows': ['Same as macOS', 'Wie macOS'],
+    'Otherwise the Windows PDF app opens.': ['Otherwise your Mac’s PDF app opens.', 'Sonst öffnet sich das PDF-Programm von macOS.'],
+    'When Prism is not in front, it gives unused memory back to Windows. Switching back can take a moment.':
+      ['When Prism is not in front, it gives unused memory back to macOS. Switching back can take a moment.', 'Ist Prism nicht im Vordergrund, gibt es ungenutzten Speicher an macOS zurück. Das Zurückwechseln kann einen Moment dauern.'],
+    'Windows: click “Set default” at the top': ['macOS asks you now: choose Prism', 'macOS fragt jetzt nach: Prism auswählen'],
+    'Prism opens its page in Windows Settings. Click “Set default” there.': ['macOS asks once whether to use Prism. Confirm there.', 'macOS fragt einmal nach, ob Prism verwendet werden soll. Dort bestätigen.'],
+    'Windows Settings is open: click “Set default” at the top.': ['macOS asks you now: choose Prism.', 'macOS fragt jetzt nach: Prism auswählen.'],
+    'Windows opens the right setting. Click “Set default” there.': ['macOS asks once whether to use Prism. Confirm there.', 'macOS fragt einmal nach, ob Prism verwendet werden soll. Dort bestätigen.'],
+  };
 
   function tr(text, ...args) {
-    const s = lang === 'de' && Object.prototype.hasOwnProperty.call(DE, text) ? DE[text] : text;
-    return macKeys(args.length ? format(s, args) : s);
+    let s = lang === 'de' && Object.prototype.hasOwnProperty.call(DE, text) ? DE[text] : text;
+    if (MAC && Object.prototype.hasOwnProperty.call(MAC_TEXT, text)) s = MAC_TEXT[text][lang === 'de' ? 1 : 0];
+    const out = macKeys(s);
+    return args.length ? format(out, args) : out;
   }
 
   /** Statisches HTML einer Seite übersetzen (nur exakte Treffer) */
   function translateDocument(doc) {
-    if (lang === 'en' || !doc) return;
+    if ((lang === 'en' && !MAC) || !doc) return; // am Mac auch Englisch: ⌘ statt Ctrl
     const walker = doc.createTreeWalker(doc.documentElement, 4 /* SHOW_TEXT */);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const t = n.nodeValue.trim();
-      if (t && Object.prototype.hasOwnProperty.call(DE, t)) n.nodeValue = n.nodeValue.replace(t, DE[t]);
+      if (t && Object.prototype.hasOwnProperty.call(DE, t)) n.nodeValue = n.nodeValue.replace(t, () => tr(t));
     }
     for (const el of doc.querySelectorAll('[title],[placeholder],[aria-label],[data-title]')) {
       for (const attr of ['title', 'placeholder', 'aria-label', 'data-title']) {
         const v = el.getAttribute(attr);
-        if (v && Object.prototype.hasOwnProperty.call(DE, v)) el.setAttribute(attr, DE[v]);
+        if (v && Object.prototype.hasOwnProperty.call(DE, v)) el.setAttribute(attr, tr(v));
       }
     }
-    doc.documentElement.lang = 'de';
+    doc.documentElement.lang = lang;
   }
 
   global.Prism = global.Prism || {};

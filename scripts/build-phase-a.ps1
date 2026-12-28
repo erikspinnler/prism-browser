@@ -5,8 +5,7 @@
   2. Prueft die digitale Signatur (muss "Mozilla Corporation" und gueltig sein)
   3. Entpackt es mit 7-Zip nach build\Prism
   4. Kopiert Prism hinein: policies.json, Autoconfig, prism.cfg, UI, Icon
-  5. Optional: Fonts + Wallpaper aus ..\tv-interface\assets
-  6. Baut dist\Prism-Setup.exe, falls Inno Setup installiert ist
+  5. Baut dist\Prism-Setup.exe, falls Inno Setup installiert ist
 
   Aufruf:
     .\scripts\build-phase-a.ps1               # normal (nutzt gespeichertes Setup, falls vorhanden)
@@ -17,12 +16,8 @@
 param(
   [switch]$Refresh,
   [switch]$NoInstaller,
-  [string]$Lang = 'de',
-  [string]$AssetsFrom = ''
+  [string]$Lang = 'de'
 )
-
-# PowerShell 5.1 kennt $PSScriptRoot in Parameter-Defaults noch nicht, deshalb erst hier
-if (-not $AssetsFrom) { $AssetsFrom = Join-Path $PSScriptRoot '..\..\tv-interface\assets' }
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest ist mit Fortschrittsbalken extrem langsam
@@ -84,7 +79,7 @@ Write-Host "   Firefox $version"
 # --- 4. Prism hineinkopieren -------------------------------------------------
 
 Step 'Fuege Prism hinzu'
-Add-PrismLayer -Out $Out -Root $Root -AssetsFrom $AssetsFrom
+Add-PrismLayer -Out $Out -Root $Root
 
 [IO.File]::WriteAllText((Join-Path $Out 'prism\version.txt'), "Prism Phase A`nFirefox $version`nBuild $(Get-Date -Format s)")
 

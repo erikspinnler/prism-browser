@@ -44,15 +44,10 @@ if (Test-Path (Join-Path $Root 'branding\window-icons')) {
   Copy-Item (Join-Path $Root 'branding\window-icons\*') $icons -Force
 }
 
-# ui\ verlinken statt kopieren (Fonts/Wallpaper aus dem Build bleiben erhalten)
+# ui\ verlinken statt kopieren
 $uiLink = Join-Path $Out 'prism\ui'
 $item = Get-Item $uiLink -ErrorAction SilentlyContinue
 if ($item -and -not ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-  foreach ($sub in 'fonts', 'backgrounds') {
-    $src = Join-Path $uiLink "assets\$sub"
-    $dst = Join-Path $Root "ui\assets\$sub"
-    if ((Test-Path $src) -and -not (Test-Path $dst)) { Copy-Item $src $dst -Recurse }
-  }
   Remove-Item $uiLink -Recurse -Force
   $item = $null
 }

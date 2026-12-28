@@ -70,7 +70,10 @@
    */
   function smoothScroll(wrapper, content) {
     if (calm() || !global.Lenis || !wrapper) return null;
-    const lenis = new global.Lenis({ wrapper, content: content || wrapper.firstElementChild || wrapper, autoRaf: false, lerp: 0.12, smoothWheel: true, anchors: true });
+    // naiveDimensions: Höhe immer frisch lesen. Sonst merkt sich Lenis die Höhe des ersten Bereichs (wrapper = content,
+    // dessen Grösse ändert sich nie) und längere Bereiche lassen sich nicht zu Ende scrollen.
+    // allowNestedScroll: Listen in der Seite (z. B. der Lesezeichen-Baum) scrollen selbst.
+    const lenis = new global.Lenis({ wrapper, content: content || wrapper.firstElementChild || wrapper, autoRaf: false, lerp: 0.12, smoothWheel: true, anchors: true, naiveDimensions: true, allowNestedScroll: true });
     let frame = 0;
     const loop = (t) => {
       lenis.raf(t);

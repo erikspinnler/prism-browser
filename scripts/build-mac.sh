@@ -88,9 +88,12 @@ cp "$ROOT/config/prism.cfg" "$RES/prism.cfg"
 cp "$ROOT/config/chrome.manifest" "$RES/prism/chrome.manifest"
 rm -rf "$RES/prism/ui"
 cp -R "$ROOT/ui" "$RES/prism/ui"
-rm -rf "$RES/prism/ui/dev"
+rm -rf "$RES/prism/ui/dev" "$RES/prism/ui/assets/fonts" "$RES/prism/ui/assets/backgrounds"
 ENGINE=$(grep -m1 '^Version=' "$RES/application.ini" | cut -d= -f2)
 printf '{"prism":"%s","engine":"%s"}' "$VERSION" "$ENGINE" > "$RES/prism/ui/version.json"
+
+step "Cookie-Banner-Regeln (EasyList Cookie List)"
+python3 -I "$ROOT/scripts/make-cookie-rules.py" --pc "$RES/prism/ui/cookies"
 
 step "Deutsches Sprachpaket (Firefox -> Prism)"
 mkdir -p "$ROOT/build/cache" "$RES/browser/extensions"

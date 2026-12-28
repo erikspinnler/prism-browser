@@ -41,13 +41,17 @@ jobs:
           cd tests/marionette
           python run.py scripts/ui.js --shot ../mac-ui.png
           python run.py scripts/perf.js
+          for t in scroll settings-map switches bookmarks welcome controls uploads bookmarks-bar; do
+            echo "== $t"; python run.py scripts/$t.js --shot ../mac-$t.png
+          done
 
       - uses: actions/upload-artifact@v4
+        if: always() # die .dmg auch dann aufheben, wenn ein Test hängt
         with:
           name: prism-mac
           path: |
             dist/*.dmg
-            tests/mac-ui.png
+            tests/mac-*.png
 
       - name: Attach to release
         if: ${{ inputs.attach_to_release }}

@@ -49,6 +49,7 @@ export class PrismCookiesChild extends JSWindowActorChild {
       const all = names(host);
       const hide = [];
       for (const [sel, except] of Object.entries(load('guarded.mjs'))) if (!except.some((d) => all.has(d))) hide.push(sel);
+      const sheets = [BASE + 'generic.css'];
       let local = false;
       const buckets = new Map();
       for (const n of all) { const b = hash(n); if (!buckets.has(b)) buckets.set(b, []); buckets.get(b).push(n); }
@@ -59,20 +60,41 @@ export class PrismCookiesChild extends JSWindowActorChild {
       // Jede Regel einzeln: ein ungültiger Selektor soll nicht alle anderen kippen
       if (hide.length) {
         const css = hide.map((s) => `${s}{display:none!important}`).join('\n');
-        utils.loadSheetUsingURIString('data:text/css;charset=utf-8,' + encodeURIComponent(css), utils.AUTHOR_SHEET);
+        sheets.push('data:text/css;charset=utf-8,' + encodeURIComponent(css));
+        utils.loadSheetUsingURIString(sheets[1], utils.AUTHOR_SHEET);
       }
-      if (local) this.#unlockLater(win);
+      if (win === win.top) this.#unlockLater(win, local, sheets);
     } catch (e) {}
   }
 
-  /* Manche Seiten sperren das Scrollen, solange ihr Banner offen ist. Nur wo eine Seitenregel
-     einen Banner ausgeblendet hat und die Seite trotzdem gesperrt bleibt, wird Scrollen wieder erlaubt. */
-  #unlockLater(win) {
+  /* Manche Seiten sperren das Scrollen, solange ihr Banner offen ist. Ist die Seite nach dem Laden
+     gesperrt und länger als das Fenster, wird Scrollen wieder erlaubt: immer bei einer Regel für genau
+     diese Seite, sonst nur, wenn wirklich ein schwebender Banner ausgeblendet wurde. */
+  #unlockLater(win, local, sheets) {
     win.addEventListener('load', () => win.setTimeout(() => {
-      const doc = win.document;
-      for (const el of [doc.documentElement, doc.body]) {
-        if (el && win.getComputedStyle(el).overflowY === 'hidden') el.style.setProperty('overflow', 'auto', 'important');
-      }
+      try {
+        const doc = win.document;
+        const locked = [doc.documentElement, doc.body].filter((el) => el && win.getComputedStyle(el).overflowY === 'hidden');
+        if (!locked.length || Math.max(doc.documentElement.scrollHeight, doc.body?.scrollHeight || 0) <= win.innerHeight) return;
+        if (!local && !this.#hidBanner(win, sheets)) return;
+        for (const el of locked) el.style.setProperty('overflow', 'auto', 'important');
+      } catch (e) {}
     }, 1500), { once: true });
+  }
+
+  /* Regeln kurz wegnehmen und schauen, ob dadurch etwas Schwebendes erscheint. Läuft in einem Zug,
+     auf dem Bildschirm ist davon nichts zu sehen. Nur auf gesperrten Seiten, also selten. */
+  #hidBanner(win, sheets) {
+    const utils = win.windowUtils;
+    const hidden = [...win.document.querySelectorAll('body *')].filter((el) => win.getComputedStyle(el).display === 'none');
+    if (!hidden.length) return false;
+    const each = (fn) => { for (const s of sheets) { try { utils[fn](s, utils.AUTHOR_SHEET); } catch (e) {} } };
+    each('removeSheetUsingURIString');
+    try {
+      return hidden.some((el) => {
+        if (win.getComputedStyle(el).display === 'none') return false;
+        return [el, ...el.querySelectorAll('*')].some((n) => win.getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().height > 0);
+      });
+    } finally { each('loadSheetUsingURIString'); }
   }
 }
