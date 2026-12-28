@@ -399,6 +399,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
             if (showBookmarks) FolderSheet(bookmarks.root) { showBookmarks = false }
             folder?.let { f -> FolderSheet(f) { folder = null } }
             if (showMenu) MenuSheet(
+                onTabs = { showMenu = false; showTabs = true },
                 onHistory = { showMenu = false; showHistory = true },
                 onDownloads = { showMenu = false; showDownloads = true },
                 onBookmarks = { showMenu = false; showBookmarks = true },
@@ -971,7 +972,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun MenuSheet(onHistory: () -> Unit, onDownloads: () -> Unit, onBookmarks: () -> Unit, onSettings: () -> Unit, onFind: () -> Unit, onClose: () -> Unit) {
+    private fun MenuSheet(onTabs: () -> Unit, onHistory: () -> Unit, onDownloads: () -> Unit, onBookmarks: () -> Unit, onSettings: () -> Unit, onFind: () -> Unit, onClose: () -> Unit) {
         val tab = browser.tab
         @Suppress("UNUSED_VARIABLE") val v = bookmarks.version
         val url = tab?.url?.takeIf { it.startsWith("http") }
@@ -1027,6 +1028,11 @@ class MainActivity : ComponentActivity(), SettingsHost {
                 }
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).background(C.text.copy(alpha = 0.04f)).border(1.dp, C.hairline, RoundedCornerShape(16.dp))) {
+                    // Ohne Tab-Zähler in der Leiste ist das der einzige Weg zu den Tabs
+                    if (!settings.showTabCount) {
+                        MenuItem(Icon.Tabs, t("Tabs", "Tabs") + " · ${browser.tabs.size}", onClick = onTabs)
+                        MenuDivider()
+                    }
                     MenuItem(Icon.Bookmarks, t("Bookmarks", "Lesezeichen"), onClick = onBookmarks)
                     MenuDivider()
                     MenuItem(Icon.History, t("History", "Verlauf"), onClick = onHistory)

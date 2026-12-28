@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
  * Zeichen wie ← und → sind je nach Schrift unterschiedlich gross.
  * Koordinaten in einem 24er-Raster, wie bei Lucide.
  */
-enum class Icon { Back, Forward, Reload, Star, StarFilled, Home, Share, Bookmarks, History, Settings, More, Close, Plus, Folder, Private, Search, Desktop, Up, Down }
+enum class Icon { Back, Forward, Reload, Star, StarFilled, Home, Share, Bookmarks, History, Settings, More, Close, Plus, Folder, Private, Search, Desktop, Tabs, Up, Down }
 
 @Composable
 fun PrismIcon(icon: Icon, color: Color, size: Dp = 22.dp, modifier: Modifier = Modifier) {
@@ -74,6 +74,7 @@ fun PrismIcon(icon: Icon, color: Color, size: Dp = 22.dp, modifier: Modifier = M
             Icon.Private -> { line(3f, 10f, 21f, 10f); line(5f, 10f, 7f, 5f, 17f, 5f, 19f, 10f); circle(7.5f, 15.5f, 3f); circle(16.5f, 15.5f, 3f); line(10.5f, 15f, 13.5f, 15f) }
             Icon.Search -> { circle(10.5f, 10.5f, 6.5f); line(15.5f, 15.5f, 20f, 20f) }
             Icon.Desktop -> { line(3f, 4.5f, 21f, 4.5f, 21f, 16f, 3f, 16f, close = true); line(9f, 20f, 15f, 20f); line(12f, 16f, 12f, 20f) }
+            Icon.Tabs -> { line(3.5f, 8f, 16f, 8f, 16f, 20.5f, 3.5f, 20.5f, close = true); line(8f, 8f, 8f, 3.5f, 20.5f, 3.5f, 20.5f, 16f, 16f, 16f) }
             Icon.Up -> line(6f, 15f, 12f, 9f, 18f, 15f)
             Icon.Down -> line(6f, 9f, 12f, 15f, 18f, 9f)
         }
