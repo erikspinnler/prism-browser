@@ -92,7 +92,9 @@ fun SettingsScreen(host: SettingsHost, onClose: () -> Unit) {
     val theme = currentTheme()
     val all = sections()
     val current = all.firstOrNull { it.id == page }
-    Column(Modifier.fillMaxSize().background(theme.base).systemBarsPadding().imePadding()) {
+    // pointerInput: die Einstellungen liegen über dem Browser. Ohne eigenen Empfänger gingen Tipps auf leere Stellen
+    // durch und trafen die Knöpfe dahinter (z. B. die Tab-Übersicht).
+    Column(Modifier.fillMaxSize().pointerInput(Unit) {}.background(theme.base).systemBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (page != null) page = null else onClose() }, contentAlignment = Alignment.Center) {
                 PrismIcon(Icon.Back, C.text, size = 22.dp)
@@ -805,7 +807,7 @@ private fun ShortcutsPage() {
         Panel {
             SwitchRow(t("Show shortcuts", "Kacheln anzeigen"), settings.showShortcuts) { settings.showShortcuts = it }
             Line()
-            ChoiceRow(t("Layout", "Darstellung"), listOf("grid" to t("Grid", "Raster"), "list" to t("List", "Liste")), settings.tilesStyle) { settings.tilesStyle = it }
+            ChoiceRow(t("Layout", "Darstellung"), listOf("grid" to t("Grid", "Raster"), "list" to t("List", "Liste"), "dock" to t("Dock", "Dock")), settings.tilesStyle) { settings.tilesStyle = it }
             ChoiceRow(t("Shape", "Form"), listOf("rounded" to t("Rounded", "Abgerundet"), "circle" to t("Circle", "Kreis"), "square" to t("Square", "Eckig")), settings.tilesShape) { settings.tilesShape = it }
             ChoiceRow(t("Size", "Grösse"), listOf("s" to "S", "m" to "M", "l" to "L"), settings.tilesSize) { settings.tilesSize = it }
             SliderRow(t("Per row", "Pro Reihe"), settings.tilesPerRow.toFloat(), 0f..6f, steps = 5,
@@ -1192,7 +1194,8 @@ private fun BrowsingPage(host: SettingsHost) = PageColumn {
     GroupTitle(t("Text and zoom", "Text und Zoom"))
     Panel {
         SliderRow(t("Text size", "Textgrösse"), settings.fontSize.toFloat(), 50f..200f, steps = 14, format = { "${it.roundToInt()} %" }) {
-            settings.fontSize = (it / 10).roundToInt() * 10; host.applyRuntime()
+            // Eine eigene Grösse wirkt nur ohne die Automatik
+            settings.fontSize = (it / 10).roundToInt() * 10; settings.autoFontSize = false; host.applyRuntime()
         }
         SwitchRow(t("Adjust text size automatically", "Textgrösse automatisch anpassen"), settings.autoFontSize, t("Follows the phone's text size", "Folgt der Textgrösse des Handys")) { settings.autoFontSize = it; host.applyRuntime() }
         Line()
