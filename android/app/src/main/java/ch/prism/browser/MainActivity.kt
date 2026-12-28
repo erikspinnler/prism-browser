@@ -350,6 +350,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
     private fun PrismScreen() {
         MaterialTheme(colorScheme = darkColorScheme(primary = C.accent, background = C.base, surface = C.surface, onSurface = C.text), typography = Fonts.typography()) {
             var showTabs by remember { mutableStateOf(false) }
+            val focus = LocalFocusManager.current  // sonst liegt die Tastatur der Adressleiste über den Einstellungen
             var showMenu by remember { mutableStateOf(false) }
             var showHistory by remember { mutableStateOf(false) }
             var showDownloads by remember { mutableStateOf(false) }
@@ -366,7 +367,7 @@ class MainActivity : ComponentActivity(), SettingsHost {
                 val bar: @Composable () -> Unit = {
                     if (!browser.fullScreen && tab != null) {
                         if (finding && !tab.isHome) FindBar(tab) { finding = false }
-                        else Toolbar(tab, bottom, onTabs = { showTabs = true }, onMenu = { showMenu = true })
+                        else Toolbar(tab, bottom, onTabs = { focus.clearFocus(); showTabs = true }, onMenu = { focus.clearFocus(); showMenu = true })
                     }
                 }
                 val progress: @Composable () -> Unit = {
