@@ -73,7 +73,7 @@
 
   /** Installer herunterladen und starten. Prism sollte danach geschlossen werden. */
   async function downloadAndRun(asset, progress = () => {}) {
-    if (!asset || !/^https:\/\/github\.com\//.test(asset.url)) throw new Error('Ungültiger Download');
+    if (!asset || !/^https:\/\/github\.com\//.test(asset.url)) throw new Error(tr('Invalid download'));
     progress(tr('Downloading installer …'));
     const response = await fetch(asset.url, { credentials: 'omit' });
     if (!response.ok) throw new Error(tr('Download failed ({0})', response.status));

@@ -41,7 +41,7 @@ jobs:
           cd tests/marionette
           python run.py scripts/ui.js --shot ../mac-ui.png
           python run.py scripts/perf.js
-          for t in scroll settings-map switches bookmarks welcome controls uploads bookmarks-bar; do
+          for t in scroll clicks functions settings-map switches bookmarks welcome controls uploads bookmarks-bar; do
             echo "== $t"; python run.py scripts/$t.js --shot ../mac-$t.png
           done
 

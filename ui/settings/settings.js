@@ -805,7 +805,7 @@
       const q = filter.value.trim().toLowerCase();
       const rows = entries().filter((p) => !q || p.principal.origin.toLowerCase().includes(q)).slice(0, 300).map((p) =>
         h('div', { class: 'list-item list-item--perm' },
-          h('span', { class: 'perm-site' }, p.principal.origin.replace(/^https?:\/\//, '')),
+          h('span', { class: 'perm-site' }, p.principal.origin.replace(/^https?:\/\//, '').replace(/\^privateBrowsingId=1$/, ` (${tr('private window')})`)),
           h('span', { class: 'perm-type' }, PERM_LABELS[p.type]),
           h('span', { class: `perm-cap${p.capability === S.perms.DENY_ACTION ? ' is-deny' : ''}` }, permissionLabel(p)),
           h('button', {
@@ -822,7 +822,7 @@
   /** Gespeicherte Website-Daten (Cookies, Speicher) mit Grösse, einzeln löschbar */
   function siteDataEditor() {
     const listEl = h('div', {}, note(tr('Loading …')));
-    const total = h('span', { class: 'path' }, '…');
+    const total = h('span', { class: 'path', style: 'direction:ltr' }, '…'); // .path schreibt sonst von rechts nach links
     let SDM;
     try { ({ SiteDataManager: SDM } = ChromeUtils.importESModule('resource:///modules/SiteDataManager.sys.mjs')); } catch (e) { return [note(tr('Not available.'))]; }
 
@@ -1705,7 +1705,7 @@
       listEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'empty', style: 'padding:18px' }, tr('No sites yet.'))]));
     }
 
-    const input = h('input', { class: 'field', type: 'text', placeholder: 'z. B. youtube.com', 'aria-label': tr('Add site'), style: 'flex:1' });
+    const input = h('input', { class: 'field', type: 'text', placeholder: tr('e.g. youtube.com'), 'aria-label': tr('Add site'), style: 'flex:1' });
     function add() {
       let host = '';
       const raw = input.value.trim();

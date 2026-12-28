@@ -1054,6 +1054,17 @@
     win.addEventListener('unload', () => S.prefs.removeObserver(BAR, observer), { once: true });
   });
 
+  // Tabs von der Seite zurück nach oben: Firefox lässt sonst links eine leere Leiste stehen
+  safe(tr('Tabs'), () => {
+    const SIDE = 'sidebar.verticalTabs';
+    const observer = () => win.setTimeout(() => safe(tr('Tabs'), () => {
+      const bar = win.SidebarController;
+      if (!S.prefs.getBoolPref(SIDE, false) && !bar.isOpen) bar._state.updateVisibility(false);
+    }), 300);
+    S.prefs.addObserver(SIDE, observer);
+    win.addEventListener('unload', () => S.prefs.removeObserver(SIDE, observer), { once: true });
+  });
+
   win.PrismWindow = {
     workspaces, containers, split, palette, sleep, groups, translate, notes, gestures, hint,
     openSettings: () => {},

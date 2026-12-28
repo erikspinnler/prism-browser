@@ -156,6 +156,22 @@ sidebar-main {
   background: var(--prism-surface) !important;
 }
 
+/* Klassisch mit Tabs an der Seite: flach und mit der Seite rechts verbunden */
+:root[prism-tabstyle="classic"] #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]) .tab-background {
+  border: 0 !important;
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+  margin-inline-end: 0 !important;
+  box-shadow: none !important;
+}
+
+:root[prism-tabstyle="classic"] #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab:not([pinned]) .tab-background[selected] {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)),
+    var(--prism-surface) !important;
+  box-shadow: inset 3px 0 0 var(--prism-accent) !important;
+}
+
 /* Minimal: keine Flächen, nur eine Linie am aktiven Tab */
 :root[prism-tabstyle="minimal"] .tab-background {
   background: none !important;
@@ -244,7 +260,9 @@ sidebar-main {
 }
 
 :root[prism-chromeglass][prism-tabstyle="classic"] #tabbrowser-tabs:not([orient="vertical"]) .tab-background[selected] {
-  background: rgba(var(--prism-surface-rgb), calc(var(--prism-tint) * 0.7)) !important;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)),
+    rgba(var(--prism-surface-rgb), calc(var(--prism-tint) * 0.7)) !important;
 }
 
 :root[prism-chromeglass][prism-tabstyle="minimal"] .tab-background[selected] {
